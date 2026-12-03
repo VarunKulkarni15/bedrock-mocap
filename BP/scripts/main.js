@@ -479,7 +479,7 @@ function ensureHooks() {
       });
       return;
     }
-    if (ent.typeId === "minecraft:item" && dist <= 4.5) {
+    if (ent.typeId === "minecraft:item" && dist <= 24) {
       const fromBreak = active.recentBreakPositions.some(
         (b) => active.tick - b.tick <= 2 && Math.hypot(ep.x - b.pos.x, ep.y - b.pos.y, ep.z - b.pos.z) < 2.2
       );
@@ -488,6 +488,33 @@ function ensureHooks() {
         const itemComp = ent.getComponent(EntityComponentTypes.Item);
         if (!itemComp) return;
         const st = itemComp.itemStack;
+        const fromMobDeath = active.mobDeaths.some(
+          (md) => active.tick - md.tick <= 4
+        );
+        if (fromMobDeath || dist > 4.5) {
+          let evVel = { x: 0, y: 0.15, z: 0 };
+          try {
+            const v = ent.getVelocity();
+            evVel = {
+              x: Number(v.x.toFixed(3)),
+              y: Number(v.y.toFixed(3)),
+              z: Number(v.z.toFixed(3))
+            };
+          } catch {
+          }
+          active.itemDrops.push({
+            tick: active.tick,
+            itemId: st.typeId,
+            count: st.amount,
+            pos: {
+              x: Number(ep.x.toFixed(3)),
+              y: Number(ep.y.toFixed(3)),
+              z: Number(ep.z.toFixed(3))
+            },
+            vel: evVel
+          });
+          return;
+        }
         triggerSwing(active.playerId);
         const vd = p.getViewDirection();
         const dropVel = {
