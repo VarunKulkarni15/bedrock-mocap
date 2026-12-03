@@ -132,7 +132,7 @@
           ]
         },
         "swimming": {
-          "animations": ["swimming", "swimming_legs"],
+          "animations": ["swimming"],
           "blend_transition": 0.12,
           "transitions": [
             {"standing": "!query.property('mocap:is_swimming')"}

@@ -550,10 +550,11 @@ function applyActorFrame(
     }
 
     const lookPt = lookTargetFromRot(sim.location, targetRot, frame.flags.isSneaking);
+    const inWater = Boolean(frame.flags.isSwimming) || sim.isInWater;
 
     if (paused || forceSnap || !active.firstApplied || dist > 3.2) {
       try {
-        if (paused && !frame.flags.isFlying && !sim.isOnGround) sim.fly();
+        if (paused && !frame.flags.isFlying && !sim.isOnGround && !inWater) sim.fly();
         else if (!paused && !frame.flags.isFlying) sim.stopFlying();
         sim.stopMoving();
         sim.clearVelocity();
@@ -566,40 +567,46 @@ function applyActorFrame(
         if (frame.flags.isFlying) sim.fly();
         else sim.stopFlying();
 
-        if (!frame.flags.isFlying && sim.isOnGround && dy > 0.15) {
+        if (!frame.flags.isFlying && !inWater && sim.isOnGround && dy > 0.15) {
           sim.jump();
         }
 
+        const errY = worldPos.y - cur.y;
         const isMovingHoriz =
           frame.limbSwingAmount > 0.06 ||
           Math.hypot(targetVelPos.x - cur.x, targetVelPos.z - cur.z) > 0.14;
 
-        if (!frame.flags.isFlying && sim.isOnGround && isMovingHoriz) {
-          // Vanilla Player sneaking already applies 0.3x internally; keep input speed full to prevent crouch lag
-          const moveSpeed = frame.flags.isSprinting
+        if (!frame.flags.isFlying && (sim.isOnGround || inWater) && isMovingHoriz) {
+          // Ground walking & active water swimming both use native navigation steering
+          const moveSpeed = frame.flags.isSprinting || frame.flags.isSneaking
             ? 1.0
-            : frame.flags.isSneaking
-              ? 1.0
-              : Math.min(1.0, Math.max(0.55, frame.limbSwingAmount));
+            : Math.min(1.0, Math.max(0.55, frame.limbSwingAmount));
           sim.moveToLocation(targetVelPos, { faceTarget: false, speed: moveSpeed });
-          if (dist > 1.1) {
+
+          if (inWater && Math.abs(errY) > 0.12) {
+            const curVel = sim.getVelocity();
+            const wantVy = Math.max(-0.22, Math.min(0.22, errY * 0.25));
+            sim.applyImpulse({ x: 0, y: wantVy - curVel.y, z: 0 });
+          } else if (dist > 1.1) {
             const errX = worldPos.x - cur.x;
             const errZ = worldPos.z - cur.z;
-            sim.applyImpulse({ x: errX * 0.14, y: 0, z: errZ * 0.14 });
+            sim.applyImpulse({ x: errX * 0.12, y: 0, z: errZ * 0.12 });
           }
         } else {
           if (!isMovingHoriz) sim.stopMoving();
           const curVel = sim.getVelocity();
           const errX = worldPos.x - cur.x;
-          const errY = worldPos.y - cur.y;
           const errZ = worldPos.z - cur.z;
-          const targetVx = (targetVelPos.x - worldPos.x) * 0.3 + errX * 0.25;
-          const targetVz = (targetVelPos.z - worldPos.z) * 0.3 + errZ * 0.25;
-          const targetVy = frame.flags.isFlying
-            ? (targetVelPos.y - worldPos.y) * 0.35 + errY * 0.35
-            : errY > 0.05 || !sim.isOnGround
-              ? (targetVelPos.y - worldPos.y) * 0.35 + errY * 0.3 + 0.06
-              : 0;
+          const targetVx = isMovingHoriz ? (targetVelPos.x - worldPos.x) * 0.35 + errX * 0.25 : errX * 0.2;
+          const targetVz = isMovingHoriz ? (targetVelPos.z - worldPos.z) * 0.35 + errZ * 0.25 : errZ * 0.2;
+          let targetVy = curVel.y;
+          if (frame.flags.isFlying) {
+            targetVy = (targetVelPos.y - worldPos.y) * 0.35 + errY * 0.35;
+          } else if (inWater && Math.abs(errY) > 0.12) {
+            targetVy = Math.max(-0.2, Math.min(0.2, errY * 0.25));
+          } else if (errY > 0.55) {
+            targetVy = Math.min(0.18, errY * 0.22);
+          }
           sim.applyImpulse({
             x: targetVx - curVel.x,
             y: targetVy - curVel.y,

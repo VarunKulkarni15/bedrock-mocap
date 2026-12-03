@@ -60,7 +60,7 @@ export interface SkinEntry {
 }
 
 export const SKIN_CATALOG: SkinEntry[] = [
-  { id: 0, name: "NotVictno (Default)", tag: "Slim / Your Skin", slim: true },
+  { id: 0, name: "NotVictno (Default)", tag: "Real Player / Your Skin", slim: false },
   { id: 1, name: "IgnacioBlades", tag: "NameMC Wide", slim: false },
   { id: 2, name: "Steve", tag: "Classic Wide", slim: false },
   { id: 3, name: "Alex", tag: "Classic Slim", slim: true },
