@@ -3,252 +3,367 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bedrock Mocap Studio — Bedrockmetica Skin &amp; Pack Patcher</title>
+  <title>Skin Studio &amp; Pack Patcher — Bedrock Mocap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-void: #06080d;
-      --frame-bg: #0b0e16;
-      --frame-bevel: #2a3a56;
-      --title-top: #182236;
-      --title-bot: #101622;
-      --banner-top: #1c2b45;
-      --banner-bot: #131b2b;
-      --banner-bevel: #2e4466;
-      --box-top: #0c111c;
-      --box-bot: #080b12;
-      --box-bevel: #1c273c;
-      --btn-top: #1d283d;
-      --btn-bot: #141b2a;
-      --btn-bevel: #26344e;
-      --cyan: #38bdf8;
-      --gold: #f5c542;
-      --green: #4ade80;
-      --red: #f87171;
-      --text: #eef2ff;
-      --muted: #94a3b8;
+      --main-card-bg: #212327;
+      --inner-container: #141518;
+      --sub-panel: #202226;
+      --input-badge: #434A59;
+      --icon-well: #303746;
+      --banner-blue: #0288D1;
+      --banner-blue-dark: #12608B;
+      --border-subtle: #2D313B;
+      --text-main: #EDEDED;
+      --text-muted: #9CA3AF;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
 
     body {
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background:
-        radial-gradient(circle at 20% 8%, rgba(56, 189, 248, 0.14), transparent 34%),
-        radial-gradient(circle at 82% 12%, rgba(245, 197, 66, 0.10), transparent 30%),
-        linear-gradient(180deg, #06080d 0%, #090d16 55%, #06080d 100%);
-      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: radial-gradient(circle at center, #181B20 0%, #0F1114 60%, #08090B 100%);
+      color: var(--text-main);
       min-height: 100vh;
-      line-height: 1.48;
-      padding: 20px 14px 48px;
+      padding: 20px 16px 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
     }
 
-    /* Bedrockmetica Outer 9-Slice Bevel Window */
-    .mocap-frame {
+    .font-calsans {
+      font-family: 'Cal Sans', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0.06em !important;
+      word-spacing: 0.08em;
+    }
+
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    .pixelated {
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+
+    .shell {
+      width: 100%;
       max-width: 1180px;
-      margin: 0 auto;
-      background: linear-gradient(180deg, #0e1320 0%, var(--frame-bg) 100%);
-      border: 2px solid var(--frame-bevel);
-      box-shadow:
-        0 0 0 2px var(--bg-void),
-        0 20px 60px rgba(0, 0, 0, 0.78),
-        inset 0 1px 0 rgba(148, 163, 184, 0.18);
-      border-radius: 6px;
-      padding: 6px;
-      display: grid;
-      gap: 6px;
-    }
-
-    /* Top Title Bar matching server_form.json mocap_header_bar */
-    .mocap-titlebar {
-      background: linear-gradient(180deg, var(--title-top) 0%, var(--title-bot) 100%);
-      border: 2px solid var(--frame-bevel);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      border-radius: 4px;
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .brand-icon {
-      width: 28px;
-      height: 28px;
-      background: #0f1422;
-      border: 2px solid var(--cyan);
-      border-radius: 3px;
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      color: var(--gold);
-      font-size: 13px;
-      letter-spacing: 0.4px;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
-    }
-
-    .brand-a {
-      font-weight: 900;
-      font-size: 1.05rem;
-      letter-spacing: 0.9px;
-      color: #f8fafc;
-    }
-
-    .brand-b {
-      font-weight: 800;
-      font-size: 0.86rem;
-      letter-spacing: 0.7px;
-      color: var(--gold);
-    }
-
-    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill {
-      background: linear-gradient(180deg, var(--btn-top), var(--btn-bot));
-      border: 1px solid var(--btn-bevel);
-      padding: 4px 10px;
-      border-radius: 3px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--cyan);
-      text-decoration: none;
-    }
-    .pill.gold { color: var(--gold); border-color: rgba(245, 197, 66, 0.45); }
-    .pill.green { color: var(--green); border-color: rgba(74, 222, 128, 0.4); }
-
-    /* Sub-Banner matching mocap_banner */
-    .mocap-banner {
-      background: linear-gradient(180deg, var(--banner-top) 0%, var(--banner-bot) 100%);
-      border: 2px solid var(--banner-bevel);
-      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.2);
-      border-radius: 4px;
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .mocap-banner h1 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      color: #ffffff;
-    }
-
-    .mocap-banner span {
-      font-size: 0.82rem;
-      color: #cbd5e1;
-    }
-
-    /* Inner Sunken Box matching mocap content_box */
-    .mocap-box {
-      background: linear-gradient(180deg, var(--box-top) 0%, var(--box-bot) 100%);
-      border: 2px solid var(--box-bevel);
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
-      border-radius: 4px;
-      padding: 14px;
+      background: var(--main-card-bg);
+      border: 1px solid #32363E;
+      border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      padding: 16px;
       display: grid;
       gap: 14px;
     }
 
-    .two-col {
+    /* Bedrockmetica Hero / Top Header */
+    .top-header {
+      background: linear-gradient(135deg, #1A1D22 0%, #14161A 100%);
+      border: 1px solid #32363E;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon-well {
+      width: 44px;
+      height: 44px;
+      background: var(--icon-well);
+      border: 1px solid #485266;
+      border-radius: 10px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.3rem;
+      color: #FFFFFF;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chamfer-badge {
+      clip-path: polygon(
+        5px 0, calc(100% - 5px) 0,
+        100% 5px, 100% calc(100% - 5px),
+        calc(100% - 5px) 100%, 5px 100%,
+        0 calc(100% - 5px), 0 5px
+      );
+      background: var(--input-badge);
+      padding: 6px 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #F3F4F6;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .chamfer-badge.blue { background: #12608B; color: #E0F2FE; }
+    .chamfer-badge.green { background: #236928; color: #DCFCE7; }
+
+    /* Millida Solid Top Tab Banners + Hybrid Boxes */
+    .millida-card { display: flex; flex-direction: column; }
+
+    .millida-card-top-blue {
+      background: linear-gradient(90deg, #0288D1 0%, #016DA8 100%);
+      border-bottom: 2px solid #12608B;
+      border-radius: 0px !important;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .millida-card-top-amber {
+      background: linear-gradient(90deg, #D97706 0%, #B45309 100%);
+      border-bottom: 2px solid #78350F;
+      border-radius: 0px !important;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .millida-card-top-green {
+      background: linear-gradient(90deg, #22C55E 0%, #16A34A 100%);
+      border-bottom: 2px solid #1B5E20;
+      border-radius: 0px !important;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tab-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: #FFFFFF;
+    }
+
+    .tab-sub {
+      font-size: 0.76rem;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 600;
+    }
+
+    .millida-hybrid-box {
+      border-top-left-radius: 0px !important;
+      border-top-right-radius: 0px !important;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+      background: var(--inner-container);
+      border: 1px solid var(--border-subtle);
+      border-top: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      padding: 14px;
+      display: grid;
       gap: 12px;
     }
 
-    .panel-card {
-      background: linear-gradient(180deg, #131b2b 0%, #0d121d 100%);
-      border: 2px solid var(--btn-bevel);
-      border-radius: 4px;
-      padding: 14px;
+    .grid-2 {
       display: grid;
-      gap: 8px;
-      align-content: start;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
     }
 
-    .panel-card h2 {
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: var(--gold);
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
-    }
-
-    .panel-card p, .panel-card li {
-      font-size: 0.84rem;
-      color: #cbd5e1;
-    }
-
-    .panel-card ul, .panel-card ol {
-      padding-left: 18px;
-      display: grid;
-      gap: 4px;
-    }
+    .body-copy { font-size: 0.83rem; color: #D1D5DB; line-height: 1.55; }
+    .body-list { padding-left: 18px; display: grid; gap: 6px; font-size: 0.83rem; color: #D1D5DB; }
 
     code {
-      background: #060911;
-      border: 1px solid #26344e;
-      padding: 1px 5px;
-      border-radius: 3px;
-      font-family: Consolas, Monaco, monospace;
-      font-size: 0.82em;
-      color: var(--cyan);
+      background: #202226;
+      border: 1px solid #32363E;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8em;
+      color: #7DD3FC;
     }
 
-    /* Dropzones matching Bedrockmetica hover glow */
-    .dropzone {
-      background: linear-gradient(180deg, #141d2e 0%, #0d1320 100%);
-      border: 2px dashed var(--banner-bevel);
-      border-radius: 4px;
+    /* Bedrockmetica L-Bracket Hover Reticle */
+    .l-bracket-box { position: relative; }
+    .l-bracket-box::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-top: 2px solid #FFFFFF;
+      border-left: 2px solid #FFFFFF;
+      border-radius: inherit;
+      clip-path: polygon(0 0, 16px 0, 16px 16px, 0 16px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease, clip-path 0.15s ease;
+      z-index: 30;
+    }
+    .l-bracket-box::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-bottom: 2px solid #FFFFFF;
+      border-right: 2px solid #FFFFFF;
+      border-radius: inherit;
+      clip-path: polygon(calc(100% - 16px) calc(100% - 16px), 100% calc(100% - 16px), 100% 100%, calc(100% - 16px) 100%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease, clip-path 0.15s ease;
+      z-index: 30;
+    }
+    .l-bracket-box:hover::before,
+    .l-bracket-box:hover::after,
+    .l-bracket-box:focus-within::before,
+    .l-bracket-box:focus-within::after { opacity: 1; }
+
+    /* Tactile 3D Bevel Buttons from Bedrockmetica */
+    .btn-3d-green {
+      background: linear-gradient(180deg, #4BB850 0%, #3F9A43 100%);
+      color: #FFFFFF;
+      font-family: 'Cal Sans', sans-serif;
+      box-shadow: 0 3px 0 #236928, 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 1px solid #57C75C;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.1s ease;
+    }
+    .btn-3d-green:hover:not(:disabled) { background: linear-gradient(180deg, #55C45A 0%, #44A748 100%); }
+    .btn-3d-green:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #236928; }
+
+    .btn-3d-blue {
+      background: linear-gradient(180deg, #3A92E4 0%, #2F83D2 100%);
+      color: #FFFFFF;
+      font-family: 'Cal Sans', sans-serif;
+      box-shadow: 0 3px 0 #185B9E, 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 1px solid #52A6F5;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.1s ease;
+    }
+    .btn-3d-blue:hover:not(:disabled) { background: linear-gradient(180deg, #4AA0F0 0%, #368EDF 100%); }
+    .btn-3d-blue:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #185B9E; }
+
+    .btn-3d-dark {
+      background: linear-gradient(180deg, #2D313A 0%, #202328 100%);
+      color: #FFFFFF;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #131518, 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 1px solid #3A404C;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.1s ease;
+    }
+    .btn-3d-dark:hover:not(:disabled) { background: linear-gradient(180deg, #373C47 0%, #262A31 100%); }
+    .btn-3d-dark:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #131518; }
+
+    .btn-3d-red {
+      background: linear-gradient(180deg, #D32F2F 0%, #B71C1C 100%);
+      color: #FFFFFF;
+      font-family: 'Cal Sans', sans-serif;
+      box-shadow: 0 3px 0 #7A0C0C, 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 1px solid #EF5350;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.1s ease;
+    }
+    .btn-3d-red:hover:not(:disabled) { background: linear-gradient(180deg, #E53935 0%, #C62828 100%); }
+    .btn-3d-red:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #7A0C0C; }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
+
+    /* Dropzones */
+    .drop-area {
+      background: var(--sub-panel);
+      border: 2px dashed #3A4150;
+      border-radius: 10px;
       padding: 18px 14px;
       text-align: center;
       cursor: pointer;
-      transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      transition: border-color 0.14s ease, background 0.14s ease;
     }
-
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--cyan);
-      background: linear-gradient(180deg, #1b2840 0%, #121b2d 100%);
-      box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.16);
+    .drop-area:hover, .drop-area.dragover {
+      border-color: #3A92E4;
+      background: #242832;
     }
+    .drop-area strong { font-size: 0.92rem; color: #FFFFFF; }
+    .drop-area span { font-size: 0.78rem; color: var(--text-muted); max-width: 640px; }
 
-    .dropzone.gold-zone { border-color: rgba(245, 197, 66, 0.55); }
-    .dropzone.gold-zone:hover, .dropzone.gold-zone.dragover {
-      border-color: var(--gold);
-      box-shadow: inset 0 0 18px rgba(245, 197, 66, 0.18);
-    }
-
-    .dropzone strong { color: #fff; font-size: 0.95rem; display: block; margin-bottom: 3px; }
-    .dropzone span { color: var(--muted); font-size: 0.8rem; display: block; }
-
-    .pack-badge {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 4px 10px;
-      border-radius: 3px;
-      font-size: 0.78rem;
+    .pack-status-pill {
+      margin-top: 4px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
       font-weight: 700;
-      background: #0a0f19;
-      border: 1px solid var(--btn-bevel);
-      color: var(--muted);
+      background: #141518;
+      border: 1px solid #32363E;
+      color: var(--text-muted);
     }
-    .pack-badge.ok { color: var(--green); border-color: rgba(74, 222, 128, 0.5); }
-    .pack-badge.err { color: var(--red); border-color: rgba(248, 113, 113, 0.5); }
+    .pack-status-pill.ok { color: #66D155; border-color: #236928; }
+    .pack-status-pill.err { color: #EF5350; border-color: #7A0C0C; }
 
-    /* Controls Bar */
-    .pack-options {
-      background: linear-gradient(180deg, #141c2c 0%, #0e1420 100%);
-      border: 2px solid var(--btn-bevel);
-      border-radius: 4px;
+    /* Toolbar Row */
+    .toolbar-row {
+      background: var(--sub-panel);
+      border: 1px solid #32363E;
+      border-radius: 10px;
       padding: 12px;
       display: flex;
       flex-wrap: wrap;
@@ -257,141 +372,88 @@
       gap: 12px;
     }
 
-    .opt-left {
+    .opt-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
     }
 
-    label.field {
+    .field-wrap {
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      font-size: 0.74rem;
-      color: var(--gold);
+      gap: 4px;
+      font-size: 0.72rem;
       font-weight: 700;
+      color: var(--text-muted);
       text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
     input[type="text"] {
-      background: #060911;
-      border: 2px solid var(--btn-bevel);
-      color: #fff;
-      padding: 7px 10px;
-      border-radius: 3px;
-      font-size: 0.85rem;
-      min-width: 220px;
+      background: var(--inner-container);
+      border: 1px solid #3A404C;
+      color: #FFFFFF;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      min-width: 225px;
       outline: none;
     }
-    input[type="text"]:focus { border-color: var(--cyan); }
+    input[type="text"]:focus { border-color: #3A92E4; }
+    input[type="text"]:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    label.checkbox {
-      display: flex;
+    .toggle-pill {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.8rem;
-      color: #e2e8f0;
-      cursor: pointer;
-      background: linear-gradient(180deg, var(--btn-top), var(--btn-bot));
-      border: 2px solid var(--btn-bevel);
-      padding: 7px 10px;
-      border-radius: 3px;
-    }
-    label.checkbox:hover { border-color: var(--cyan); }
-
-    input[type="checkbox"] {
-      width: 15px;
-      height: 15px;
-      accent-color: var(--cyan);
+      background: var(--inner-container);
+      border: 1px solid #32363E;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: #E5E7EB;
       cursor: pointer;
     }
+    .toggle-pill:hover { border-color: #4BB850; }
+    input[type="checkbox"] { width: 15px; height: 15px; accent-color: #4BB850; cursor: pointer; }
 
-    /* Bedrockmetica Tactile Buttons */
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-    button {
-      border: 2px solid var(--btn-bevel);
-      background: linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bot) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      color: #eef2ff;
-      padding: 9px 14px;
-      border-radius: 3px;
-      font-weight: 800;
-      font-size: 0.82rem;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-      transition: border-color 0.1s, background 0.1s, color 0.1s, transform 0.06s;
-    }
-    button:hover:not(:disabled) {
-      border-color: var(--cyan);
-      background: linear-gradient(180deg, #21304c 0%, #152035 100%);
-      color: var(--cyan);
-    }
-    button:active:not(:disabled) {
-      border-color: var(--gold);
-      color: var(--gold);
-      transform: translateY(1px);
-    }
-    button:disabled { opacity: 0.42; cursor: not-allowed; }
-
-    button.primary {
-      border-color: var(--cyan);
-      background: linear-gradient(180deg, #0b4a6f 0%, #07314b 100%);
-      color: #ffffff;
-    }
-    button.primary:hover:not(:disabled) {
-      border-color: #7dd3fc;
-      background: linear-gradient(180deg, #0f6292 0%, #0a4265 100%);
-      color: #ffffff;
-    }
-
-    button.gold-btn {
-      border-color: rgba(245, 197, 66, 0.7);
-      background: linear-gradient(180deg, #523b08 0%, #342505 100%);
-      color: var(--gold);
-    }
-    button.gold-btn:hover:not(:disabled) {
-      border-color: var(--gold);
-      color: #fff;
-    }
-
-    button.danger { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
-    button.danger:hover:not(:disabled) { border-color: var(--red); background: #2c1218; color: #fff; }
-
-    .status-bar {
-      padding: 10px 12px;
-      border-radius: 3px;
-      background: #0a0e18;
-      border: 2px solid var(--btn-bevel);
-      font-size: 0.82rem;
-      color: #cbd5e1;
+    .status-strip {
+      background: #1A1C21;
+      border: 1px solid #2D313B;
+      border-radius: 8px;
+      padding: 9px 12px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: #D1D5DB;
     }
 
-    /* Slot Cards Grid */
+    /* 8 Skin Cards */
     .slots-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 12px;
     }
 
     .slot-card {
-      background: linear-gradient(180deg, #161f31 0%, #0f1522 100%);
-      border: 2px solid var(--btn-bevel);
-      border-radius: 4px;
+      background: var(--sub-panel);
+      border: 1px solid #32363E;
+      border-radius: 10px;
       padding: 11px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      transition: border-color 0.12s;
     }
-    .slot-card.filled { border-color: rgba(56, 189, 248, 0.65); }
-    .slot-card.slot-zero { border-color: rgba(245, 197, 66, 0.65); }
+    .slot-card.filled { border-color: #2F83D2; }
 
     .slot-head {
       display: flex;
@@ -399,42 +461,37 @@
       justify-content: space-between;
       gap: 6px;
     }
-    .slot-id { font-weight: 900; font-size: 0.86rem; color: var(--gold); }
+    .slot-id { font-size: 0.88rem; color: #FFFFFF; }
     .slot-target {
-      font-family: Consolas, monospace;
+      font-family: 'JetBrains Mono', monospace;
       font-size: 0.72rem;
-      background: #060911;
-      border: 1px solid var(--btn-bevel);
-      padding: 2px 6px;
-      border-radius: 3px;
-      color: var(--cyan);
+      background: var(--inner-container);
+      border: 1px solid #32363E;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #7DD3FC;
     }
 
-    .slot-role { font-size: 0.74rem; color: var(--muted); min-height: 16px; }
+    .slot-role { font-size: 0.73rem; color: var(--text-muted); min-height: 16px; }
 
     .preview-box {
-      height: 140px;
-      background:
-        repeating-conic-gradient(#0b101b 0% 25%, #111828 0% 50%) 50% / 14px 14px;
-      border: 2px solid #1b2538;
-      border-radius: 3px;
+      height: 142px;
+      background: repeating-conic-gradient(#121419 0% 25%, #171A20 0% 50%) 50% / 14px 14px;
+      border: 1px solid #2D313B;
+      border-radius: 8px;
       display: grid;
       place-items: center;
       cursor: pointer;
     }
-    .preview-box:hover { border-color: var(--cyan); }
-    .preview-box canvas {
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      height: 124px;
-      width: auto;
-    }
+    .preview-box canvas { height: 124px; width: auto; }
 
     .empty-hint {
       text-align: center;
-      padding: 10px;
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: 0.76rem;
+      display: grid;
+      justify-items: center;
+      gap: 6px;
     }
 
     .meta-row {
@@ -443,129 +500,168 @@
       justify-content: space-between;
       gap: 6px;
       font-size: 0.73rem;
-      color: var(--muted);
     }
     .meta-name {
+      color: #E5E7EB;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 115px;
-      color: #e2e8f0;
+      max-width: 120px;
     }
-    .badge-ok { color: var(--green); font-weight: 700; }
-    .badge-slim { color: var(--cyan); font-weight: 700; }
-    .badge-warn { color: var(--gold); font-weight: 700; }
+    .tag-slim { color: #3A92E4; font-weight: 700; }
+    .tag-wide { color: #66D155; font-weight: 700; }
+    .tag-muted { color: var(--text-muted); }
 
     .slot-btns {
       display: grid;
       grid-template-columns: 1fr auto auto auto;
-      gap: 4px;
+      gap: 5px;
     }
-    .slot-btns button { padding: 5px 8px; font-size: 0.74rem; }
+    .slot-btns button { padding: 6px 8px; font-size: 0.75rem; }
 
-    footer {
+    .site-foot {
       text-align: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      padding: 6px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      padding-top: 2px;
     }
   </style>
 </head>
 <body>
-  <div class="mocap-frame">
-    <div class="mocap-titlebar">
-      <div class="brand-row">
-        <div class="brand-icon">MC</div>
-        <span class="brand-a">BEDROCK MOCAP</span>
-        <span class="brand-b">BETA v0.9.4  |  NOTVICTNO</span>
+  <div class="shell">
+    <!-- Top Header -->
+    <div class="top-header">
+      <div class="brand-left">
+        <div class="brand-icon-well">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="4" width="16" height="16" rx="2" stroke="#3A92E4" stroke-width="2" fill="#141518"/>
+            <rect x="7" y="8" width="4" height="4" fill="#66D155"/>
+            <rect x="13" y="8" width="4" height="4" fill="#66D155"/>
+            <rect x="8" y="14" width="8" height="2" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title font-calsans">BEDROCK MOCAP SKIN STUDIO</div>
+          <div class="brand-sub">Order skins into custom slots &amp; patch external animation packs locally</div>
+        </div>
       </div>
-      <div class="pill-row">
-        <span class="pill gold">24 SimulatedPlayer Skins</span>
-        <span class="pill green">Client-Side Pack Patcher</span>
-        <a class="pill" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">YouTube @NotVictno</a>
+
+      <div class="badge-row">
+        <span class="chamfer-badge blue font-mono-code">BETA v0.9.4</span>
+        <span class="chamfer-badge green">24 SIMULATEDPLAYER SKINS</span>
+        <a class="chamfer-badge" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#EF5350"><path d="M23 7s-.2-1.7-.9-2.4c-.9-.9-1.9-.9-2.4-1C16.3 3.3 12 3.3 12 3.3h0s-4.3 0-7.7.3c-.5.1-1.5.1-2.4 1C1.2 5.3 1 7 1 7S.8 9 .8 11v2c0 2 .2 4 .2 4s.2 1.7.9 2.4c.9.9 2.1.9 2.6 1 1.9.2 7.5.2 7.5.2s4.3 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.4.9-2.4s.2-2 .2-4v-2c0-2-.2-4-.2-4zM9.7 15.2V8.8l6.1 3.2-6.1 3.2z"/></svg>
+          NOTVICTNO
+        </a>
       </div>
     </div>
 
-    <div class="mocap-banner">
-      <div>
-        <h1>Skin Studio &amp; Animation Pack Patcher</h1>
-        <span>Bundle custom skins + merge external player animation packs (e.g. Actions &amp; Stuff) directly in your browser.</span>
-      </div>
-    </div>
-
-    <div class="mocap-box">
-      <div class="two-col">
-        <div class="panel-card">
-          <h2>1. Animation Pack Patcher (Optional)</h2>
-          <p>
-            External animation packs override <code>player.entity.json</code>, hiding Mocap's 24 skins on <code>SimulatedPlayer</code>.
-            Drop any animation <code>.mcpack</code> or <code>.zip</code> below and this tool injects Mocap's
-            <code>skin_0–skin_23</code> &amp; <code>customSlim</code> hooks <strong>straight into that pack's player setup</strong> without copying its assets!
+    <!-- Top Two Hybrid Millida Panels -->
+    <div class="grid-2">
+      <div class="millida-card">
+        <div class="millida-card-top-amber">
+          <div class="tab-heading font-calsans">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zm0 8l-10 5 10 5 10-5-10-5z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+            ANIMATION PACK MERGER
+          </div>
+          <span class="tab-sub font-mono-code">PRESERVES PACK NAME</span>
+        </div>
+        <div class="millida-hybrid-box">
+          <p class="body-copy">
+            Drop an animation <code>.mcpack</code> / <code>.zip</code> (e.g. Actions &amp; Stuff) to inject Mocap's <code>skin_0–23</code> &amp; <code>customSlim</code> directly into its <code>player.entity.json</code> &amp; subpacks. Keeps its <strong>exact original pack name, icon, &amp; files</strong>!
           </p>
-          <div class="dropzone gold-zone" id="animDropzone">
-            <strong>⚡ Drop Animation Pack Here (.mcpack / .zip) — Optional</strong>
-            <span>Reads <code>entity/player.entity.json</code> &amp; <code>render_controllers/player.render_controllers.json</code> locally and merges custom skins + Slim geometry.</span>
-            <div class="pack-badge" id="animPackStatus">No animation pack loaded (exports clean skin patch)</div>
+          <div class="drop-area l-bracket-box" id="animDropzone">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>Drop External Animation Pack (.mcpack / .zip)</strong>
+            <span>Patches root &amp; subpack player files cleanly in-browser</span>
+            <div class="pack-status-pill" id="animPackStatus">No animation pack loaded</div>
             <input type="file" id="animInput" accept=".mcpack,.zip,.mcaddon" hidden />
           </div>
-          <div class="actions" style="justify-content: flex-end;">
-            <button class="danger" id="clearAnimBtn" disabled>Remove Animation Pack</button>
+          <div class="actions" style="justify-content:flex-end;">
+            <button class="btn-3d-red l-bracket-box" id="clearAnimBtn" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 18L18 6M6 6l12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+              REMOVE PACK
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="millida-card">
+        <div class="millida-card-top-green">
+          <div class="tab-heading font-calsans">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+            BEDROCK ACTIVATION ORDER
+          </div>
+          <span class="tab-sub font-mono-code">TOP TO BOTTOM</span>
+        </div>
+        <div class="millida-hybrid-box">
+          <ol class="body-list">
+            <li><strong>When merging an animation pack:</strong> Activate the exported `.mcpack` (it keeps that pack's exact name &amp; icon + your custom skins!) <strong>ABOVE</strong> <code>Bedrock Motion Capture [RP]</code>. No separate duplicate pack is needed!</li>
+            <li><strong>Skin-only mode (no animation pack):</strong> Drop PNGs below into <code>custom_1..8.png</code> (Slots <code>16–23</code>) with auto-rendered front-view UI cards, and place the skin pack above <code>Bedrock Motion Capture [RP]</code>.</li>
+            <li>Each dropped skin auto-detects <strong>Slim (3px)</strong> vs <strong>Wide (4px)</strong> arms.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skin Slots Section -->
+    <div class="millida-card">
+      <div class="millida-card-top-blue">
+        <div class="tab-heading font-calsans">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="#fff" stroke-width="2"/><circle cx="12" cy="9" r="3" stroke="#fff" stroke-width="2"/><path d="M7 18c0-2.5 2.2-4 5-4s5 1.5 5 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+          CUSTOM SKIN SLOTS
+        </div>
+        <span class="tab-sub font-mono-code" id="filledCount">0 / 8 SLOTS LOADED</span>
+      </div>
+
+      <div class="millida-hybrid-box">
+        <div class="drop-area l-bracket-box" id="dropzone">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#3A92E4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <strong>Drop Minecraft Skin PNGs Here (Click to Browse Multiple)</strong>
+          <span>Supports 64×64 and 64×32 skins — assigns ordered slot filenames and renders crisp front-view preview cards</span>
+          <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
+        </div>
+
+        <div class="toolbar-row">
+          <div class="opt-group">
+            <label class="field-wrap">
+              <span id="packNameLabel">Skin Pack Name</span>
+              <input type="text" id="packNameInput" value="Custom Clone Skins" maxlength="48" />
+            </label>
+            <label class="toggle-pill">
+              <input type="checkbox" id="customFolderCheck" checked />
+              <span>Export to <code>custom/</code> (<code>custom_1..8.png</code> + UI Cards)</span>
+            </label>
+            <label class="toggle-pill">
+              <input type="checkbox" id="overrideSteveCheck" />
+              <span>Override <code>steve.png</code> with Slot #1</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="btn-3d-green l-bracket-box" id="exportMcpackBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              DOWNLOAD .MCPACK
+            </button>
+            <button class="btn-3d-blue l-bracket-box" id="exportPngsBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#fff" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5" fill="#fff"/><path d="M21 15l-5-5L5 21" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+              DOWNLOAD PNGS
+            </button>
+            <button class="btn-3d-red l-bracket-box" id="clearAllBtn">CLEAR SKINS</button>
           </div>
         </div>
 
-        <div class="panel-card">
-          <h2>2. Correct Bedrock Resource Pack Order</h2>
-          <ol>
-            <li><strong>Generated Patch Pack (<code>Mocap Custom Patch</code>)</strong> — <em>TOP</em> (supplies your skins, UI cards, &amp; merged player hooks).</li>
-            <li><strong>Your Animation Pack (if used)</strong> — <em>MIDDLE</em> (supplies all animations, sounds, &amp; textures).</li>
-            <li><strong>Bedrock Motion Capture [RP] (Beta)</strong> — <em>BOTTOM</em> (UI, items, built-in 24 skins).</li>
-          </ol>
-          <p>
-            No animation pack? Leave Step 1 empty — export your skins into <code>custom_1..8.png</code> (Slots 16–23) with auto-generated <code>card_16..23.png</code> previews!
-          </p>
-        </div>
-      </div>
-
-      <div class="dropzone" id="dropzone">
-        <strong>📂 Drop Minecraft Skin PNGs Here (Slots fill in selection order)</strong>
-        <span>Supports 64×64 and 64×32 PNG skins. Automatically detects <strong>Slim (3px)</strong> vs <strong>Wide (4px)</strong> arms and renders live in-game card previews.</span>
-        <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
-      </div>
-
-      <div class="pack-options">
-        <div class="opt-left">
-          <label class="field">
-            Output Patch Pack Name
-            <input type="text" id="packNameInput" value="Mocap Custom Patch" maxlength="48" />
-          </label>
-          <label class="checkbox" title="Export into RP/textures/entity/mocap/custom/custom_1..8.png (Skin IDs 16-23) with front-view UI cards.">
-            <input type="checkbox" id="customFolderCheck" checked />
-            Use Dedicated <code>custom/</code> Folder (<code>custom_1..8.png</code> + UI Cards)
-          </label>
-          <label class="checkbox" title="Also replace textures/entity/steve.png fallback with your 1st skin.">
-            <input type="checkbox" id="overrideSteveCheck" />
-            Also set <code>steve.png</code> fallback to Slot #1
-          </label>
+        <div class="status-strip">
+          <span id="statusText">Ready. Drop skin PNGs and/or an animation .mcpack above.</span>
         </div>
 
-        <div class="actions">
-          <button class="primary" id="exportMcpackBtn">⬇ Download .mcpack Patch</button>
-          <button class="gold-btn" id="exportPngsBtn">🖼 Download Renamed PNGs</button>
-          <button class="danger" id="clearAllBtn">Clear Skins</button>
-        </div>
+        <div class="slots-grid" id="slotsGrid"></div>
       </div>
-
-      <div class="status-bar">
-        <span id="statusText">Ready. Add PNG skins and/or drop an animation .mcpack to build your custom patch.</span>
-        <span id="filledCount">0 / 8 custom skins loaded</span>
-      </div>
-
-      <div class="slots-grid" id="slotsGrid"></div>
     </div>
 
-    <footer>
-      Bedrock Motion Capture Studio (Beta v0.9.4) • Made by <strong>NotVictno</strong> • Runs 100% locally in your browser.
-    </footer>
+    <div class="site-foot">
+      Bedrock Motion Capture Studio (Beta v0.9.4) — Made by NotVictno — Local client-side pack builder
+    </div>
   </div>
 
   <input type="file" id="singleInput" accept="image/png,.png" hidden />
@@ -587,8 +683,8 @@
     const slots = Array(SLOT_COUNT).fill(null);
     let activePickSlot = 0;
 
-    /** @type {{ fileName: string, playerEntity: any, playerEntityPath: string, playerRc: any, playerRcPath: string } | null} */
-    let mergedAnimPack = null;
+    /** @type {{ fileName: string, manifestName: string, entries: Array<{ name: string, method: number, crc: number, compSize: number, uncompSize: number, compressedBytes: Uint8Array, textData?: string }> } | null} */
+    let loadedPack = null;
 
     const slotsGrid = document.getElementById("slotsGrid");
     const dropzone = document.getElementById("dropzone");
@@ -601,6 +697,7 @@
     const statusText = document.getElementById("statusText");
     const filledCountEl = document.getElementById("filledCount");
     const packNameInput = document.getElementById("packNameInput");
+    const packNameLabel = document.getElementById("packNameLabel");
     const customFolderCheck = document.getElementById("customFolderCheck");
     const overrideSteveCheck = document.getElementById("overrideSteveCheck");
     const exportMcpackBtn = document.getElementById("exportMcpackBtn");
@@ -616,8 +713,7 @@
     function detectSlimFromImage(img) {
       if (img.naturalWidth !== 64 || img.naturalHeight !== 64) return false;
       const c = document.createElement("canvas");
-      c.width = 64;
-      c.height = 64;
+      c.width = 64; c.height = 64;
       const ctx = c.getContext("2d");
       ctx.drawImage(img, 0, 0);
       const data = ctx.getImageData(54, 20, 2, 12).data;
@@ -658,8 +754,7 @@
 
     function drawSkinPreview(canvas, skin) {
       const ctx = canvas.getContext("2d");
-      canvas.width = 16;
-      canvas.height = 32;
+      canvas.width = 16; canvas.height = 32;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 16, 32);
 
@@ -670,7 +765,6 @@
 
       ctx.drawImage(img, 8 * sx, 8 * sy, 8 * sx, 8 * sy, 4, 0, 8, 8);
       ctx.drawImage(img, 40 * sx, 8 * sy, 8 * sx, 8 * sy, 4, 0, 8, 8);
-
       ctx.drawImage(img, 20 * sx, 20 * sy, 8 * sx, 12 * sy, 4, 8, 8, 12);
       if (isModern) ctx.drawImage(img, 20 * sx, 36 * sy, 8 * sx, 12 * sy, 4, 8, 8, 12);
 
@@ -693,11 +787,19 @@
       }
     }
 
-    function updateExportButtons() {
+    function updateControlsState() {
       const loaded = slots.filter(Boolean).length;
-      filledCountEl.textContent = `${loaded} / ${SLOT_COUNT} custom skins loaded`;
-      exportMcpackBtn.disabled = loaded === 0 && !mergedAnimPack;
+      filledCountEl.textContent = `${loaded} / ${SLOT_COUNT} SLOTS LOADED`;
+      exportMcpackBtn.disabled = loaded === 0 && !loadedPack;
       exportPngsBtn.disabled = loaded === 0;
+      if (loadedPack) {
+        packNameInput.value = loadedPack.manifestName || loadedPack.fileName.replace(/\.mcpack$|\.zip$/i, "");
+        packNameInput.disabled = true;
+        packNameLabel.textContent = "Original Pack Name (Preserved)";
+      } else {
+        packNameInput.disabled = false;
+        packNameLabel.textContent = "Skin Pack Name";
+      }
     }
 
     function renderSlots() {
@@ -710,35 +812,31 @@
         const targetFile = useCustomFolder ? `custom_${i + 1}.png` : `skin_${i}.png`;
 
         const card = document.createElement("div");
-        card.className = `slot-card${i === 0 ? " slot-zero" : ""}${skin ? " filled" : ""}`;
+        card.className = `slot-card${skin ? " filled" : ""}`;
 
         const head = document.createElement("div");
         head.className = "slot-head";
-        head.innerHTML = `<span class="slot-id">Skin ID ${skinIdNum}</span><span class="slot-target">${targetFile}</span>`;
+        head.innerHTML = `<span class="slot-id font-calsans">SKIN ID ${skinIdNum}</span><span class="slot-target">${targetFile}</span>`;
         card.appendChild(head);
 
         const role = document.createElement("div");
         role.className = "slot-role";
-        role.textContent = useCustomFolder ? ROLE_LABELS[i] : (i === 0 ? "Default Creator Slot (Clone & Take)" : `Built-In Slot #${i}`);
+        role.textContent = useCustomFolder ? ROLE_LABELS[i] : (i === 0 ? "Creator Slot (Skin ID 0)" : `Built-In Slot #${i}`);
         card.appendChild(role);
 
         const preview = document.createElement("div");
-        preview.className = "preview-box";
-        preview.title = "Click to choose PNG for Skin ID " + skinIdNum;
-        preview.onclick = () => {
-          activePickSlot = i;
-          singleInput.value = "";
-          singleInput.click();
-        };
+        preview.className = "preview-box l-bracket-box";
+        preview.onclick = () => { activePickSlot = i; singleInput.value = ""; singleInput.click(); };
 
         if (skin) {
           const canvas = document.createElement("canvas");
+          canvas.className = "pixelated";
           drawSkinPreview(canvas, skin);
           preview.appendChild(canvas);
         } else {
           const hint = document.createElement("div");
           hint.className = "empty-hint";
-          hint.innerHTML = "Empty Slot<br/>Click to load PNG";
+          hint.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg><span>Click to load PNG</span>`;
           preview.appendChild(hint);
         }
         card.appendChild(preview);
@@ -746,11 +844,10 @@
         const meta = document.createElement("div");
         meta.className = "meta-row";
         if (skin) {
-          const validSize = (skin.width === 64 && (skin.height === 64 || skin.height === 32)) || (skin.width === 128 && skin.height === 128);
           meta.innerHTML = `<span class="meta-name" title="${skin.name}">${skin.name}</span>
-            <span class="${skin.isSlim ? "badge-slim" : (validSize ? "badge-ok" : "badge-warn")}">${skin.isSlim ? "Slim 3px" : "Wide 4px"}</span>`;
+            <span class="${skin.isSlim ? "tag-slim" : "tag-wide"}">${skin.isSlim ? "SLIM 3PX" : "WIDE 4PX"}</span>`;
         } else {
-          meta.innerHTML = `<span>Uses pack default</span><span>—</span>`;
+          meta.innerHTML = `<span class="tag-muted">Pack default</span><span class="tag-muted">--</span>`;
         }
         card.appendChild(meta);
 
@@ -758,60 +855,42 @@
         btns.className = "slot-btns";
 
         const pickBtn = document.createElement("button");
+        pickBtn.className = "btn-3d-dark l-bracket-box";
         pickBtn.textContent = skin ? "Replace" : "Upload";
-        pickBtn.onclick = () => {
-          activePickSlot = i;
-          singleInput.value = "";
-          singleInput.click();
-        };
+        pickBtn.onclick = () => { activePickSlot = i; singleInput.value = ""; singleInput.click(); };
 
         const upBtn = document.createElement("button");
-        upBtn.textContent = "↑";
+        upBtn.className = "btn-3d-dark";
+        upBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 19V5m0 0l-6 6m6-6l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         upBtn.disabled = i === 0 || (!skin && !slots[i - 1]);
-        upBtn.onclick = () => {
-          [slots[i - 1], slots[i]] = [slots[i], slots[i - 1]];
-          renderSlots();
-          setStatus(`Moved skin up to slot #${i}.`);
-        };
+        upBtn.onclick = () => { [slots[i - 1], slots[i]] = [slots[i], slots[i - 1]]; renderSlots(); setStatus(`Moved skin up to slot #${i}.`); };
 
         const downBtn = document.createElement("button");
-        downBtn.textContent = "↓";
+        downBtn.className = "btn-3d-dark";
+        downBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 5v14m0 0l6-6m-6 6l-6-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         downBtn.disabled = i === SLOT_COUNT - 1 || (!skin && !slots[i + 1]);
-        downBtn.onclick = () => {
-          [slots[i + 1], slots[i]] = [slots[i], slots[i + 1]];
-          renderSlots();
-          setStatus(`Moved skin down to slot #${i + 2}.`);
-        };
+        downBtn.onclick = () => { [slots[i + 1], slots[i]] = [slots[i], slots[i + 1]]; renderSlots(); setStatus(`Moved skin down to slot #${i + 2}.`); };
 
         const delBtn = document.createElement("button");
-        delBtn.className = "danger";
-        delBtn.textContent = "×";
+        delBtn.className = "btn-3d-red";
+        delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 18L18 6M6 6l12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
         delBtn.disabled = !skin;
-        delBtn.onclick = () => {
-          slots[i] = null;
-          renderSlots();
-          setStatus(`Cleared slot #${i + 1}.`);
-        };
+        delBtn.onclick = () => { slots[i] = null; renderSlots(); setStatus(`Cleared slot #${i + 1}.`); };
 
         btns.append(pickBtn, upBtn, downBtn, delBtn);
         card.appendChild(btns);
         slotsGrid.appendChild(card);
       }
-      updateExportButtons();
+      updateControlsState();
     }
 
     async function handleFilesInOrder(fileList, startSlot = null) {
       const files = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".png") || f.type === "image/png");
-      if (files.length === 0) {
-        setStatus("No PNG files found in selection.");
-        return;
-      }
+      if (files.length === 0) { setStatus("No PNG files found in selection."); return; }
       let target = startSlot !== null ? startSlot : 0;
       let assigned = 0;
       for (const file of files) {
-        if (startSlot === null) {
-          while (target < SLOT_COUNT && slots[target] !== null) target++;
-        }
+        if (startSlot === null) { while (target < SLOT_COUNT && slots[target] !== null) target++; }
         if (target >= SLOT_COUNT) break;
         try {
           slots[target] = await readSkinFile(file);
@@ -822,7 +901,7 @@
         }
       }
       renderSlots();
-      setStatus(`Loaded ${assigned} skin PNG(s) with Slim/Wide detection & card previews.`);
+      setStatus(`Loaded ${assigned} skin PNG(s) cleanly.`);
     }
 
     dropzone.addEventListener("click", () => { multiInput.value = ""; multiInput.click(); });
@@ -843,13 +922,9 @@
       }
     });
 
-    clearAllBtn.addEventListener("click", () => {
-      slots.fill(null);
-      renderSlots();
-      setStatus("Cleared all custom skin slots.");
-    });
+    clearAllBtn.addEventListener("click", () => { slots.fill(null); renderSlots(); setStatus("Cleared all skin slots."); });
 
-    // ---- Client-Side ZIP Reader (STORED & DEFLATE via DecompressionStream) ----
+    // ---- JSONC Stripper & Full ZIP Pass-Through Reader ----
     function stripJsonComments(str) {
       let out = "", inStr = false, esc = false;
       for (let i = 0; i < str.length; i++) {
@@ -869,7 +944,24 @@
       return out.replace(/,\s*([}\]])/g, "$1");
     }
 
-    async function readZipPlayerConfigs(buf) {
+    async function inflateSlice(entry, u8, view) {
+      const lNameLen = view.getUint16(entry.localOff + 26, true);
+      const lExtraLen = view.getUint16(entry.localOff + 28, true);
+      const dataStart = entry.localOff + 30 + lNameLen + lExtraLen;
+      const slice = u8.subarray(dataStart, dataStart + entry.compSize);
+      if (entry.method === 0) return slice;
+      if (entry.method === 8) {
+        if (typeof DecompressionStream === "undefined") throw new Error("Browser lacks DecompressionStream deflate-raw.");
+        const ds = new DecompressionStream("deflate-raw");
+        const w = ds.writable.getWriter();
+        w.write(slice);
+        w.close();
+        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      }
+      throw new Error(`Unsupported ZIP compression method (${entry.method}).`);
+    }
+
+    async function parseFullMcpack(buf, fileName) {
       const view = new DataView(buf);
       const u8 = new Uint8Array(buf);
       let eocd = -1;
@@ -882,93 +974,65 @@
       let cdOff = view.getUint32(eocd + 16, true);
       const dec = new TextDecoder("utf-8");
 
-      const findFile = [];
+      const entries = [];
       for (let i = 0; i < totalEntries; i++) {
         if (view.getUint32(cdOff, true) !== 0x02014b50) break;
         const method = view.getUint16(cdOff + 10, true);
+        const crc = view.getUint32(cdOff + 16, true);
         const compSize = view.getUint32(cdOff + 20, true);
+        const uncompSize = view.getUint32(cdOff + 24, true);
         const nameLen = view.getUint16(cdOff + 28, true);
         const extraLen = view.getUint16(cdOff + 30, true);
         const commentLen = view.getUint16(cdOff + 32, true);
         const localOff = view.getUint32(cdOff + 42, true);
         const name = dec.decode(u8.subarray(cdOff + 46, cdOff + 46 + nameLen)).replace(/\\/g, "/");
         cdOff += 46 + nameLen + extraLen + commentLen;
+        if (name.endsWith("/")) continue;
 
-        const lower = name.toLowerCase();
-        if (lower.endsWith("entity/player.entity.json") || lower.endsWith("render_controllers/player.render_controllers.json")) {
-          findFile.push({ name, lower, method, compSize, localOff });
+        const lNameLen = view.getUint16(localOff + 26, true);
+        const lExtraLen = view.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        entries.push({
+          name,
+          lower: name.toLowerCase(),
+          method,
+          crc,
+          compSize,
+          uncompSize,
+          localOff,
+          compressedBytes: u8.subarray(dataStart, dataStart + compSize)
+        });
+      }
+
+      const peCount = entries.filter((e) => e.lower.endsWith("entity/player.entity.json")).length;
+      if (peCount === 0) throw new Error("Pack has no entity/player.entity.json — no patching needed!");
+
+      // Read manifest.json (if present) purely to display its original pack name
+      let manifestName = fileName.replace(/\.mcpack$|\.zip$/i, "");
+      const mEntry = entries.find((e) => e.lower === "manifest.json");
+      if (mEntry) {
+        try {
+          const raw = dec.decode(await inflateSlice(mEntry, u8, view));
+          const m = JSON.parse(stripJsonComments(raw));
+          if (m?.header?.name) manifestName = String(m.header.name);
+        } catch { /* ignore */ }
+      }
+
+      // Decode all root + subpack player.entity.json and player.render_controllers.json files for patching
+      for (const e of entries) {
+        if (e.lower.endsWith("entity/player.entity.json") || e.lower.endsWith("render_controllers/player.render_controllers.json")) {
+          e.textData = dec.decode(await inflateSlice(e, u8, view));
         }
       }
 
-      async function extractText(entry) {
-        const lNameLen = view.getUint16(entry.localOff + 26, true);
-        const lExtraLen = view.getUint16(entry.localOff + 28, true);
-        const dataStart = entry.localOff + 30 + lNameLen + lExtraLen;
-        const slice = u8.subarray(dataStart, dataStart + entry.compSize);
-        if (entry.method === 0) return dec.decode(slice);
-        if (entry.method === 8) {
-          if (typeof DecompressionStream === "undefined") throw new Error("Browser does not support DecompressionStream deflate-raw.");
-          const ds = new DecompressionStream("deflate-raw");
-          const writer = ds.writable.getWriter();
-          writer.write(slice);
-          writer.close();
-          const outBuf = await new Response(ds.readable).arrayBuffer();
-          return dec.decode(outBuf);
-        }
-        throw new Error(`Unsupported ZIP compression method (${entry.method}).`);
-      }
-
-      const peEntry = findFile.find((f) => f.lower.endsWith("entity/player.entity.json"));
-      const rcEntry = findFile.find((f) => f.lower.endsWith("render_controllers/player.render_controllers.json"));
-      if (!peEntry) throw new Error("This pack does not modify entity/player.entity.json — no patching needed! Just place Mocap above it.");
-
-      const playerEntity = JSON.parse(stripJsonComments(await extractText(peEntry)));
-      const playerRc = rcEntry ? JSON.parse(stripJsonComments(await extractText(rcEntry))) : null;
-      return { playerEntity, playerEntityPath: peEntry.name, playerRc, playerRcPath: rcEntry?.name || "render_controllers/player.render_controllers.json" };
+      return { fileName, manifestName, entries };
     }
 
-    async function handleAnimPack(file) {
-      try {
-        animPackStatus.className = "pack-badge";
-        animPackStatus.textContent = `Parsing '${file.name}'...`;
-        const parsed = await readZipPlayerConfigs(await file.arrayBuffer());
-        mergedAnimPack = { fileName: file.name, ...parsed };
-        animPackStatus.className = "pack-badge ok";
-        animPackStatus.textContent = `Ready to merge '${file.name}' (Preserving all pack animations + 24 skins!)`;
-        clearAnimBtn.disabled = false;
-        setStatus(`Loaded '${file.name}' into Pack Patcher! Export .mcpack to apply Mocap skins on top of its animations.`);
-        updateExportButtons();
-      } catch (err) {
-        mergedAnimPack = null;
-        animPackStatus.className = "pack-badge err";
-        animPackStatus.textContent = err.message;
-        clearAnimBtn.disabled = true;
-        setStatus(err.message);
-        updateExportButtons();
-      }
-    }
-
-    animDropzone.addEventListener("click", () => { animInput.value = ""; animInput.click(); });
-    animDropzone.addEventListener("dragover", (e) => { e.preventDefault(); animDropzone.classList.add("dragover"); });
-    animDropzone.addEventListener("dragleave", () => animDropzone.classList.remove("dragover"));
-    animDropzone.addEventListener("drop", (e) => {
-      e.preventDefault(); animDropzone.classList.remove("dragover");
-      if (e.dataTransfer.files[0]) handleAnimPack(e.dataTransfer.files[0]);
-    });
-    animInput.addEventListener("change", (e) => { if (e.target.files[0]) handleAnimPack(e.target.files[0]); });
-    clearAnimBtn.addEventListener("click", () => {
-      mergedAnimPack = null;
-      animPackStatus.className = "pack-badge";
-      animPackStatus.textContent = "No animation pack loaded (exports clean skin patch)";
-      clearAnimBtn.disabled = true;
-      updateExportButtons();
-      setStatus("Removed external animation pack from patcher.");
-    });
-
-    function buildPatchedPlayerFiles(src) {
-      const pe = structuredClone(src.playerEntity);
+    function patchPlayerEntityString(rawText) {
+      const pe = JSON.parse(stripJsonComments(rawText));
       const desc = pe["minecraft:client_entity"]?.description;
-      if (!desc) throw new Error("Invalid player.entity.json format.");
+      if (!desc) return rawText;
+
       desc.geometry = desc.geometry || {};
       if (!desc.geometry.slim) desc.geometry.slim = "geometry.humanoid.customSlim";
       desc.textures = desc.textures || {};
@@ -976,18 +1040,6 @@
       for (let i = 1; i <= 8; i++) desc.textures[`skin_${15 + i}`] = `textures/entity/mocap/custom/custom_${i}`;
 
       const patchedRcList = [];
-      let inheritedPv = [
-        { "*": true },
-        { "helmet": "variable.helmet_layer_visible" },
-        { "leftLegging": "variable.leg_layer_visible" },
-        { "rightLegging": "variable.leg_layer_visible" },
-        { "leftBoot": "variable.boot_layer_visible" },
-        { "rightBoot": "variable.boot_layer_visible" },
-        { "bodyArmor": "variable.chest_layer_visible" },
-        { "leftArmArmor": "variable.chest_layer_visible" },
-        { "rightArmArmor": "variable.chest_layer_visible" }
-      ];
-
       let addedSimRc = false;
       for (const rcEntry of (desc.render_controllers || [])) {
         if (typeof rcEntry === "string") {
@@ -1011,25 +1063,33 @@
           }
           patchedRcList.push(obj);
           if (matchedThird) {
-            patchedRcList.push({
-              "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0"
-            });
+            patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
             addedSimRc = true;
           }
         }
       }
       if (!addedSimRc) {
-        patchedRcList.push({
-          "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0"
-        });
+        patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
       }
       desc.render_controllers = patchedRcList;
+      return JSON.stringify(pe, null, 2);
+    }
 
-      const rcOut = src.playerRc ? structuredClone(src.playerRc) : { format_version: "1.8.0", render_controllers: {} };
+    function patchPlayerRcString(rawText) {
+      const rcOut = rawText ? JSON.parse(stripJsonComments(rawText)) : { format_version: "1.8.0", render_controllers: {} };
       rcOut.render_controllers = rcOut.render_controllers || {};
       const thirdCtrl = rcOut.render_controllers["controller.render.player.third_person"];
-      if (thirdCtrl?.part_visibility) inheritedPv = thirdCtrl.part_visibility;
-
+      const inheritedPv = thirdCtrl?.part_visibility || [
+        { "*": true },
+        { "helmet": "variable.helmet_layer_visible" },
+        { "leftLegging": "variable.leg_layer_visible" },
+        { "rightLegging": "variable.leg_layer_visible" },
+        { "leftBoot": "variable.boot_layer_visible" },
+        { "rightBoot": "variable.boot_layer_visible" },
+        { "bodyArmor": "variable.chest_layer_visible" },
+        { "leftArmArmor": "variable.chest_layer_visible" },
+        { "rightArmArmor": "variable.chest_layer_visible" }
+      ];
       rcOut.render_controllers["controller.render.mocap.sim_player"] = {
         arrays: {
           geometries: { "Array.geos": ["Geometry.default", "Geometry.slim"] },
@@ -1040,11 +1100,46 @@
         textures: ["Array.skins[math.clamp(query.property('mocap:skin_id'), 0, 23)]"],
         part_visibility: inheritedPv
       };
-
-      return { playerEntityJson: JSON.stringify(pe, null, 2), playerRcJson: JSON.stringify(rcOut, null, 2) };
+      return JSON.stringify(rcOut, null, 2);
     }
 
-    // ---- Uncompressed STORED ZIP Builder ----
+    async function handleAnimPack(file) {
+      try {
+        animPackStatus.className = "pack-status-pill";
+        animPackStatus.textContent = `Scanning '${file.name}'...`;
+        loadedPack = await parseFullMcpack(await file.arrayBuffer(), file.name);
+        const targets = loadedPack.entries.filter((e) => e.lower.endsWith("entity/player.entity.json")).length;
+        animPackStatus.className = "pack-status-pill ok";
+        animPackStatus.textContent = `Loaded '${loadedPack.manifestName}' (${targets} player file(s) ready to patch)`;
+        clearAnimBtn.disabled = false;
+        updateControlsState();
+        setStatus(`Ready to export '${loadedPack.fileName}' with its original name & icon preserved + Mocap 24-skin hooks.`);
+      } catch (err) {
+        loadedPack = null;
+        animPackStatus.className = "pack-status-pill err";
+        animPackStatus.textContent = err.message;
+        clearAnimBtn.disabled = true;
+        updateControlsState();
+        setStatus(err.message);
+      }
+    }
+
+    animDropzone.addEventListener("click", () => { animInput.value = ""; animInput.click(); });
+    animDropzone.addEventListener("dragover", (e) => { e.preventDefault(); animDropzone.classList.add("dragover"); });
+    animDropzone.addEventListener("dragleave", () => animDropzone.classList.remove("dragover"));
+    animDropzone.addEventListener("drop", (e) => { e.preventDefault(); animDropzone.classList.remove("dragover"); if (e.dataTransfer.files[0]) handleAnimPack(e.dataTransfer.files[0]); });
+    animInput.addEventListener("change", (e) => { if (e.target.files[0]) handleAnimPack(e.target.files[0]); });
+    clearAnimBtn.addEventListener("click", () => {
+      loadedPack = null;
+      animPackStatus.className = "pack-status-pill";
+      animPackStatus.textContent = "No animation pack loaded";
+      clearAnimBtn.disabled = true;
+      packNameInput.value = "Custom Clone Skins";
+      updateControlsState();
+      setStatus("Removed external pack.");
+    });
+
+    // ---- Hybrid ZIP Writer (Preserves Original Compressed Payloads + Stored New Files) ----
     const crcTable = (() => {
       const tbl = new Uint32Array(256);
       for (let i = 0; i < 256; i++) {
@@ -1061,32 +1156,36 @@
       return (c ^ 0xFFFFFFFF) >>> 0;
     }
 
-    function makeZip(entries) {
+    function buildHybridZip(entries) {
       const encoder = new TextEncoder();
       const chunks = [], central = [];
       let offset = 0;
       for (const entry of entries) {
         const nameBytes = encoder.encode(entry.path);
-        const data = entry.bytes;
-        const crc = crc32(data);
+        const method = entry.method ?? 0;
+        const payload = entry.compressedBytes ?? entry.bytes;
+        const crc = entry.crc !== undefined ? entry.crc : crc32(entry.bytes);
+        const uncompSize = entry.uncompSize !== undefined ? entry.uncompSize : entry.bytes.length;
+        const compSize = payload.length;
+
         const local = new Uint8Array(30 + nameBytes.length);
         const lv = new DataView(local.buffer);
         lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
-        lv.setUint16(8, 0, true); lv.setUint16(12, 0x5421, true); lv.setUint32(14, crc, true);
-        lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+        lv.setUint16(8, method, true); lv.setUint16(12, 0x5421, true); lv.setUint32(14, crc, true);
+        lv.setUint32(18, compSize, true); lv.setUint32(22, uncompSize, true);
         lv.setUint16(26, nameBytes.length, true);
         local.set(nameBytes, 30);
-        chunks.push(local, data);
+        chunks.push(local, payload);
 
         const ch = new Uint8Array(46 + nameBytes.length);
         const cv = new DataView(ch.buffer);
         cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-        cv.setUint16(8, 0x0800, true); cv.setUint16(14, 0x5421, true); cv.setUint32(16, crc, true);
-        cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+        cv.setUint16(8, 0x0800, true); cv.setUint16(10, method, true); cv.setUint16(14, 0x5421, true);
+        cv.setUint32(16, crc, true); cv.setUint32(20, compSize, true); cv.setUint32(24, uncompSize, true);
         cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true);
         ch.set(nameBytes, 46);
         central.push(ch);
-        offset += local.length + data.length;
+        offset += local.length + payload.length;
       }
       const centralSize = central.reduce((s, c) => s + c.length, 0);
       const eocd = new Uint8Array(22);
@@ -1108,8 +1207,8 @@
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#0b0e16"; ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 236, 236);
+      ctx.fillStyle = "#141518"; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "#3A92E4"; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 236, 236);
       const firstSkin = slots.find(Boolean);
       if (firstSkin) {
         ctx.imageSmoothingEnabled = false;
@@ -1117,10 +1216,8 @@
         ctx.drawImage(firstSkin.img, 8 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 38, 160, 160);
         ctx.drawImage(firstSkin.img, 40 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 38, 160, 160);
       } else {
-        ctx.fillStyle = "#f5c542"; ctx.font = "bold 44px sans-serif"; ctx.textAlign = "center"; ctx.fillText("MOCAP", 128, 134);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 40px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SKINS", 128, 138);
       }
-      ctx.fillStyle = "#f5c542"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(mergedAnimPack ? "ANIM PATCH" : "MOCAP SKINS", 128, 232);
       const blob = await new Promise((res) => c.toBlob(res, "image/png"));
       return new Uint8Array(await blob.arrayBuffer());
     }
@@ -1129,7 +1226,7 @@
       const c = document.createElement("canvas");
       c.width = 64; c.height = 64;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#0f1422"; ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = "#141518"; ctx.fillRect(0, 0, 64, 64);
       const p = document.createElement("canvas");
       drawSkinPreview(p, skin);
       ctx.imageSmoothingEnabled = false;
@@ -1148,60 +1245,89 @@
     }
 
     exportMcpackBtn.addEventListener("click", async () => {
-      const packName = packNameInput.value.trim() || "Mocap Custom Patch";
-      const entries = [];
       const enc = new TextEncoder();
+      const useCustomFolder = customFolderCheck.checked;
+      const skinEntries = new Map();
 
+      let count = 0;
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        if (!slots[i]) continue;
+        const texPath = useCustomFolder ? `textures/entity/mocap/custom/custom_${i + 1}.png` : `textures/entity/mocap/skin_${i}.png`;
+        const cardId = useCustomFolder ? 16 + i : i;
+        skinEntries.set(texPath, slots[i].bytes);
+        skinEntries.set(`textures/ui/mocap/skins/card_${cardId}.png`, await buildCardPreviewBytes(slots[i]));
+        count++;
+      }
+      if (overrideSteveCheck.checked && slots[0]) {
+        skinEntries.set("textures/entity/steve.png", slots[0].bytes);
+        skinEntries.set("textures/entity/alex.png", slots[0].bytes);
+      }
+
+      if (loadedPack) {
+        // Preserve EXACT original pack manifest name, icon, files & patch every root/subpack player JSON in-place!
+        const outEntries = [];
+        const rcPrefixesDone = new Set();
+
+        for (const orig of loadedPack.entries) {
+          if (skinEntries.has(orig.name)) continue; // will be replaced with user skin below
+
+          if (orig.lower.endsWith("entity/player.entity.json") && orig.textData) {
+            const patchedStr = patchPlayerEntityString(orig.textData);
+            outEntries.push({ path: orig.name, bytes: enc.encode(patchedStr) });
+            const prefix = orig.name.slice(0, orig.name.length - "entity/player.entity.json".length);
+            const rcPath = `${prefix}render_controllers/player.render_controllers.json`;
+            const matchingRc = loadedPack.entries.find((e) => e.lower === rcPath.toLowerCase());
+            if (!matchingRc) {
+              outEntries.push({ path: rcPath, bytes: enc.encode(patchPlayerRcString(null)) });
+              rcPrefixesDone.add(rcPath.toLowerCase());
+            }
+          } else if (orig.lower.endsWith("render_controllers/player.render_controllers.json") && orig.textData) {
+            outEntries.push({ path: orig.name, bytes: enc.encode(patchPlayerRcString(orig.textData)) });
+            rcPrefixesDone.add(orig.lower);
+          } else {
+            // Zero-copy raw compressed payload pass-through
+            outEntries.push({
+              path: orig.name,
+              method: orig.method,
+              crc: orig.crc,
+              uncompSize: orig.uncompSize,
+              compressedBytes: orig.compressedBytes
+            });
+          }
+        }
+
+        for (const [p, b] of skinEntries.entries()) {
+          outEntries.push({ path: p, bytes: b });
+        }
+
+        const outBlob = buildHybridZip(outEntries);
+        triggerDownload(outBlob, loadedPack.fileName);
+        setStatus(`Exported patched '${loadedPack.fileName}' (${count} custom skin(s), original name & icon preserved)!`);
+        return;
+      }
+
+      // Skin-only pack mode
+      const packName = packNameInput.value.trim() || "Custom Clone Skins";
+      const outEntries = [];
       const manifest = {
         format_version: 2,
         header: {
           name: packName,
-          description: mergedAnimPack
-            ? `Custom Skins + Animation Compatibility Patch for ${mergedAnimPack.fileName}. Place at TOP of Resource Packs. Made by NotVictno.`
-            : "Custom Clone Skins + UI Cards for Bedrock Motion Capture. Place ABOVE Bedrock Mocap [RP]. Made by NotVictno.",
+          description: "Custom Clone Skins + Front-View UI Cards.",
           uuid: uuidv4(),
           version: [1, 0, 0],
           min_engine_version: [1, 21, 50]
         },
         modules: [{ type: "resources", uuid: uuidv4(), version: [1, 0, 0] }]
       };
+      outEntries.push({ path: "manifest.json", bytes: enc.encode(JSON.stringify(manifest, null, 2)) });
+      outEntries.push({ path: "pack_icon.png", bytes: await buildPackIconBytes() });
+      for (const [p, b] of skinEntries.entries()) outEntries.push({ path: p, bytes: b });
 
-      entries.push({ path: "manifest.json", bytes: enc.encode(JSON.stringify(manifest, null, 2)) });
-      entries.push({ path: "pack_icon.png", bytes: await buildPackIconBytes() });
-
-      const useCustomFolder = customFolderCheck.checked;
-      let count = 0;
-      for (let i = 0; i < SLOT_COUNT; i++) {
-        if (!slots[i]) continue;
-        const texPath = useCustomFolder ? `textures/entity/mocap/custom/custom_${i + 1}.png` : `textures/entity/mocap/skin_${i}.png`;
-        const cardId = useCustomFolder ? 16 + i : i;
-        entries.push({ path: texPath, bytes: slots[i].bytes });
-        entries.push({ path: `textures/ui/mocap/skins/card_${cardId}.png`, bytes: await buildCardPreviewBytes(slots[i]) });
-        count++;
-      }
-
-      if (overrideSteveCheck.checked && slots[0]) {
-        entries.push({ path: "textures/entity/steve.png", bytes: slots[0].bytes });
-        entries.push({ path: "textures/entity/alex.png", bytes: slots[0].bytes });
-      }
-
-      if (mergedAnimPack) {
-        try {
-          const patched = buildPatchedPlayerFiles(mergedAnimPack);
-          entries.push({ path: "entity/player.entity.json", bytes: enc.encode(patched.playerEntityJson) });
-          entries.push({ path: "render_controllers/player.render_controllers.json", bytes: enc.encode(patched.playerRcJson) });
-        } catch (err) {
-          setStatus(`Error patching player files: ${err.message}`);
-          return;
-        }
-      }
-
-      const zipBlob = makeZip(entries);
+      const outBlob = buildHybridZip(outEntries);
       const safeName = packName.replace(/[^a-z0-9_-]+/gi, "_");
-      triggerDownload(zipBlob, `${safeName}.mcpack`);
-      setStatus(
-        `Exported ${safeName}.mcpack (${count} skin(s)${mergedAnimPack ? ` + patched ${mergedAnimPack.fileName}` : ""})! Stack at TOP of Resource Packs.`
-      );
+      triggerDownload(outBlob, `${safeName}.mcpack`);
+      setStatus(`Exported ${safeName}.mcpack with ${count} custom skin(s) + UI preview cards.`);
     });
 
     exportPngsBtn.addEventListener("click", () => {
