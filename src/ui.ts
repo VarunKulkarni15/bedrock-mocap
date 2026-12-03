@@ -463,30 +463,38 @@ export async function openStaticNpcManager(player: Player): Promise<void> {
     .title("mcp:Static NPCs")
     .body(`§f${npcs.length} Static NPC(s) spawned. Edit skin, cape, gear, or remove anytime.`);
 
+  if (npcs.length > 0) {
+    form.button(`Clear All Static NPCs (${npcs.length})`, "textures/ui/mocap/trash");
+  }
   form.button("Summon Another Static NPC", "textures/items/clone_tool");
   for (let i = 0; i < npcs.length; i++) {
     const n = npcs[i];
     form.button(`Edit #${i + 1} ${n.actorName} (${skinName(n.skinId)})`, skinCardIcon(n.skinId));
   }
-  if (npcs.length > 0) {
-    form.button(`Clear All Static NPCs (${npcs.length})`, "textures/ui/mocap/trash");
-  }
 
   const res = await form.show(player);
   if (res.canceled || res.selection === undefined) return;
 
-  if (res.selection === 0) {
-    await openSummonStaticCloneModal(player);
+  if (npcs.length > 0) {
+    if (res.selection === 0) {
+      const okClear = await confirmDeleteModal(player, `Clear ALL ${npcs.length} Static NPC(s)?`);
+      if (okClear) {
+        const removed = clearAllStaticNpcs();
+        player.sendMessage(`§c[NPC] Cleared ${removed} Static NPC(s).`);
+      }
+      return;
+    }
+    if (res.selection === 1) {
+      await openSummonStaticCloneModal(player);
+      return;
+    }
+    const npcIdx = res.selection - 2;
+    const draft = getStudioDraft();
+    await openQuickEditActiveCloneActions(player, draft.tracks.length + npcIdx);
     return;
   }
-  if (npcs.length > 0 && res.selection === npcs.length + 1) {
-    const removed = clearAllStaticNpcs();
-    player.sendMessage(`§c[NPC] Cleared ${removed} Static NPC(s).`);
-    return;
-  }
-  const npcIdx = res.selection - 1;
-  const draft = getStudioDraft();
-  await openQuickEditActiveCloneActions(player, draft.tracks.length + npcIdx);
+
+  await openSummonStaticCloneModal(player);
 }
 
 function normalizeItemSpec(raw: string): { spec?: SerializedItem; invalid?: string } {
@@ -868,13 +876,13 @@ async function openSavedStudioManager(player: Player): Promise<void> {
   const pick = new ActionFormData()
     .title("mcp:Manage Saved Studios")
     .body("§fPick a Studio to Play, Edit Clones, Rename, Delete, or Clear All.");
+  pick.button(`Clear All Studios & Cache (${scenes.length})`, "textures/ui/mocap/trash");
   for (const s of scenes) {
     pick.button(`.${s} (${getSceneTrackCount(s)} clones)`, "textures/items/clone_tool");
   }
-  pick.button(`Clear All Studios & Cache (${scenes.length})`, "textures/ui/mocap/trash");
   const r = await pick.show(player);
   if (r.canceled || r.selection === undefined) return;
-  if (r.selection === scenes.length) {
+  if (r.selection === 0) {
     const okClear = await confirmDeleteModal(
       player,
       `Clear ALL ${scenes.length} Studio(s) & studio cache? (Pack & Single Takes stay safe)`
@@ -887,7 +895,7 @@ async function openSavedStudioManager(player: Player): Promise<void> {
     }
     return;
   }
-  const sceneName = scenes[r.selection];
+  const sceneName = scenes[r.selection - 1];
   const scene = loadScene(sceneName);
   if (!scene) {
     player.sendMessage(`§e[Studio] '.${sceneName}' not found.`);
@@ -1473,15 +1481,15 @@ async function openSavedSingleTakeManager(player: Player): Promise<void> {
   const pick = new ActionFormData()
     .title("mcp:Manage Single Takes")
     .body("§fPick a recording to Play, Change Skin Cards, Toggle Slim, Rename, Delete, or Clear All.");
+  pick.button(`Clear All Single Recordings (${singles.length})`, "textures/ui/mocap/trash");
   for (const r of singles) {
     const meta = getRecordingMeta(r);
     const label = meta && meta.actorName !== r ? `${r} (${meta.actorName})` : r;
     pick.button(`${label} [${meta?.ticks ?? 0}t]`, skinCardIcon(meta?.skinId ?? 0));
   }
-  pick.button(`Clear All Single Recordings (${singles.length})`, "textures/ui/mocap/trash");
   const r = await pick.show(player);
   if (r.canceled || r.selection === undefined) return;
-  if (r.selection === singles.length) {
+  if (r.selection === 0) {
     const okClear = await confirmDeleteModal(
       player,
       `Clear ALL ${singles.length} Single Recording(s)? (Studios & pack stay safe)`
@@ -1493,7 +1501,7 @@ async function openSavedSingleTakeManager(player: Player): Promise<void> {
     }
     return;
   }
-  const recName = singles[r.selection];
+  const recName = singles[r.selection - 1];
   const meta = getRecordingMeta(recName);
   const currentSkin = meta?.skinId ?? 0;
   const currentCape = meta?.capeId ?? 0;

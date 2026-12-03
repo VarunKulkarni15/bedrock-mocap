@@ -492,49 +492,82 @@ function ensureHooks(): void {
 
   world.beforeEvents.explosion.subscribe((ev) => {
     const dimId = ev.dimension.id;
+    const srcType = ev.source?.typeId ?? "";
+    const isWindCharge = srcType.includes("wind_charge");
+
     if (active && active.dimensionId === dimId) {
+      if (isWindCharge) return;
+      const recRef = active;
+      const tickAt = recRef.tick;
       const impacted = ev.getImpactedBlocks();
-      let sumX = 0;
-      let sumY = 0;
-      let sumZ = 0;
-      let count = 0;
+      const snapshots: Array<{
+        loc: Vec3;
+        beforeBlockId: string;
+        beforeStates: Record<string, string | number | boolean>;
+      }> = [];
       for (const blk of impacted) {
         try {
           const perm = blk.permutation;
           if (perm.type.id === "minecraft:air") continue;
           const loc = blk.location;
-          sumX += loc.x + 0.5;
-          sumY += loc.y + 0.5;
-          sumZ += loc.z + 0.5;
-          count++;
-          active.recentBreakPositions.push({ tick: active.tick, pos: { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 } });
-          if (active.recentBreakPositions.length > 64) active.recentBreakPositions.shift();
-          active.blockChanges.push({
-            tick: active.tick,
-            pos: { x: loc.x, y: loc.y, z: loc.z },
+          snapshots.push({
+            loc: { x: loc.x, y: loc.y, z: loc.z },
             beforeBlockId: perm.type.id,
-            beforeStates: perm.getAllStates(),
-            afterBlockId: "minecraft:air",
-            afterStates: {}
+            beforeStates: perm.getAllStates()
           });
         } catch {
           // Ignore unloaded edge
         }
       }
-      if (count > 0) {
-        active.explosions.push({
-          tick: active.tick,
-          pos: {
-            x: Number((sumX / count).toFixed(2)),
-            y: Number((sumY / count).toFixed(2)),
-            z: Number((sumZ / count).toFixed(2))
+      if (snapshots.length > 0) {
+        system.runTimeout(() => {
+          let sumX = 0;
+          let sumY = 0;
+          let sumZ = 0;
+          let count = 0;
+          for (const snap of snapshots) {
+            try {
+              const blk = ev.dimension.getBlock(snap.loc);
+              const afterId = blk?.typeId ?? "minecraft:air";
+              if (afterId === snap.beforeBlockId) continue;
+              const afterStates = blk ? blk.permutation.getAllStates() : {};
+              sumX += snap.loc.x + 0.5;
+              sumY += snap.loc.y + 0.5;
+              sumZ += snap.loc.z + 0.5;
+              count++;
+              recRef.recentBreakPositions.push({
+                tick: tickAt,
+                pos: { x: snap.loc.x + 0.5, y: snap.loc.y + 0.5, z: snap.loc.z + 0.5 }
+              });
+              if (recRef.recentBreakPositions.length > 64) recRef.recentBreakPositions.shift();
+              recRef.blockChanges.push({
+                tick: tickAt,
+                pos: snap.loc,
+                beforeBlockId: snap.beforeBlockId,
+                beforeStates: snap.beforeStates,
+                afterBlockId: afterId,
+                afterStates
+              });
+            } catch {
+              // Ignore unloaded edge
+            }
           }
-        });
+          if (count > 0) {
+            recRef.explosions.push({
+              tick: tickAt,
+              pos: {
+                x: Number((sumX / count).toFixed(2)),
+                y: Number((sumY / count).toFixed(2)),
+                z: Number((sumZ / count).toFixed(2))
+              }
+            });
+          }
+        }, 1);
       }
       return;
     }
 
-    if (suppressExplosionForPlayback?.(dimId)) {
+    if (!isWindCharge && suppressExplosionForPlayback?.(dimId)) {
       ev.setImpactedBlocks([]);
     }
   });

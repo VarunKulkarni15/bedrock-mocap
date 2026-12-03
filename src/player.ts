@@ -62,6 +62,7 @@ interface ActiveTrack {
   mobEntities: Map<string, Entity>;
   mobEquipHashes: Map<string, string>;
   deadMobIds: Set<string>;
+  hiddenRealMobIds: Set<string>;
   tempEntities: Entity[];
   dropCleanupSpots: Vec3[];
   eatSoundTick: number;
@@ -354,11 +355,6 @@ function spawnAccurateMob(dim: Dimension, m: MobSnapshot, pos: Vec3): Entity {
     } catch {
       // Not ageable
     }
-    try {
-      mobEnt.addEffect("regeneration", 20000000, { amplifier: 5, showParticles: false });
-    } catch {
-      // Ignore
-    }
   }
 
   if (m.color !== undefined) {
@@ -409,6 +405,15 @@ function syncNearbyMobs(active: ActiveTrack, mobs: MobSnapshot[] | undefined, di
         mobEnt = spawnAccurateMob(dim, m, pos);
         active.mobEntities.set(m.id, mobEnt);
         active.mobEquipHashes.delete(m.id);
+        if (!active.hiddenRealMobIds.has(m.id)) {
+          try {
+            const realMob = world.getEntity(m.id);
+            if (realMob && realMob.isValid && !realMob.hasTag("mocap_mob")) {
+              realMob.addEffect("invisibility", 20000000, { amplifier: 1, showParticles: false });
+              active.hiddenRealMobIds.add(m.id);
+            }
+          } catch { }
+        }
         if (active.hadFirstMobSync) {
           if (m.typeId === "minecraft:armor_stand") {
             try { dim.playSound("mob.armor_stand.place", pos, { volume: 0.8 }); } catch { }
@@ -478,9 +483,12 @@ function syncNearbyMobs(active: ActiveTrack, mobs: MobSnapshot[] | undefined, di
   }
 }
 
-function triggerSimSwingAnimation(sim: SimulatedPlayer, active: ActiveTrack, tickKey: number): void {
+function triggerSimSwingAnimation(sim: SimulatedPlayer, active: ActiveTrack, tickKey: number, doSimAttack = false): void {
   if (tickKey - active.lastSwingPlayTick < 4) return;
   active.lastSwingPlayTick = tickKey;
+  if (doSimAttack) {
+    try { sim.attack(); } catch { }
+  }
   try {
     sim.playAnimation("animation.player.attack.rotations", { blendOutTime: 0.12 });
     sim.playAnimation("animation.player.attack.positions", { blendOutTime: 0.12 });
@@ -762,6 +770,10 @@ function applyActorFrame(
       }
     }
 
+    if (!paused && frame.swingProgress > 0) {
+      triggerSimSwingAnimation(sim, active, system.currentTick, true);
+    }
+
     syncEquipment(sim, active, frame.equipment, dim, worldPos);
     syncNearbyMobs(active, frame.mobs, dim);
     return;
@@ -1000,7 +1012,7 @@ function applyBlockAndMobEventsUpTo(active: ActiveTrack, localTick: number, dim:
     const originLoc = sim ? sim.location : active.entity?.isValid ? active.entity.location : undefined;
     if (sim && originLoc) {
       try {
-        const nearby = dim.getEntities({ type: pr.typeId, location: originLoc, maxDistance: 4.0 });
+        const nearby = dim.getEntities({ type: pr.typeId, location: originLoc, maxDistance: 10.0 });
         if (nearby.length > 0) continue;
       } catch { }
     }
@@ -1194,6 +1206,15 @@ function cleanupTrackMobs(tr: ActiveTrack, dim?: Dimension): void {
   }
   tr.mobEntities.clear();
   tr.mobEquipHashes.clear();
+  for (const realId of tr.hiddenRealMobIds) {
+    try {
+      const realMob = world.getEntity(realId);
+      if (realMob && realMob.isValid) {
+        realMob.removeEffect("invisibility");
+      }
+    } catch { }
+  }
+  tr.hiddenRealMobIds.clear();
   for (const ent of tr.tempEntities) {
     if (ent.isValid) {
       try {
@@ -1214,6 +1235,17 @@ function cleanupTrackMobs(tr: ActiveTrack, dim?: Dimension): void {
     }
   }
   if (dim) {
+    try {
+      for (const leftover of dim.getEntities({ tags: ["mocap_mob"] })) {
+        try {
+          leftover.remove();
+        } catch {
+          // Ignore
+        }
+      }
+    } catch {
+      // Ignore unloaded dimension
+    }
     for (const ex of tr.recording.explosions ?? []) {
       const ep = { x: ex.pos.x + tr.track.offset.x, y: ex.pos.y + tr.track.offset.y, z: ex.pos.z + tr.track.offset.z };
       try {
@@ -1291,6 +1323,7 @@ function makeActiveTrack(track: MocapTrack, recording: MocapRecording): ActiveTr
     mobEntities: new Map(),
     mobEquipHashes: new Map(),
     deadMobIds: new Set(),
+    hiddenRealMobIds: new Set(),
     tempEntities: [],
     dropCleanupSpots: [],
     eatSoundTick: 0,

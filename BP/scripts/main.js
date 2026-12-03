@@ -637,47 +637,74 @@ function ensureHooks() {
   });
   world2.beforeEvents.explosion.subscribe((ev) => {
     const dimId = ev.dimension.id;
+    const srcType = ev.source?.typeId ?? "";
+    const isWindCharge = srcType.includes("wind_charge");
     if (active && active.dimensionId === dimId) {
+      if (isWindCharge) return;
+      const recRef = active;
+      const tickAt = recRef.tick;
       const impacted = ev.getImpactedBlocks();
-      let sumX = 0;
-      let sumY = 0;
-      let sumZ = 0;
-      let count = 0;
+      const snapshots = [];
       for (const blk of impacted) {
         try {
           const perm = blk.permutation;
           if (perm.type.id === "minecraft:air") continue;
           const loc = blk.location;
-          sumX += loc.x + 0.5;
-          sumY += loc.y + 0.5;
-          sumZ += loc.z + 0.5;
-          count++;
-          active.recentBreakPositions.push({ tick: active.tick, pos: { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 } });
-          if (active.recentBreakPositions.length > 64) active.recentBreakPositions.shift();
-          active.blockChanges.push({
-            tick: active.tick,
-            pos: { x: loc.x, y: loc.y, z: loc.z },
+          snapshots.push({
+            loc: { x: loc.x, y: loc.y, z: loc.z },
             beforeBlockId: perm.type.id,
-            beforeStates: perm.getAllStates(),
-            afterBlockId: "minecraft:air",
-            afterStates: {}
+            beforeStates: perm.getAllStates()
           });
         } catch {
         }
       }
-      if (count > 0) {
-        active.explosions.push({
-          tick: active.tick,
-          pos: {
-            x: Number((sumX / count).toFixed(2)),
-            y: Number((sumY / count).toFixed(2)),
-            z: Number((sumZ / count).toFixed(2))
+      if (snapshots.length > 0) {
+        system.runTimeout(() => {
+          let sumX = 0;
+          let sumY = 0;
+          let sumZ = 0;
+          let count = 0;
+          for (const snap of snapshots) {
+            try {
+              const blk = ev.dimension.getBlock(snap.loc);
+              const afterId = blk?.typeId ?? "minecraft:air";
+              if (afterId === snap.beforeBlockId) continue;
+              const afterStates = blk ? blk.permutation.getAllStates() : {};
+              sumX += snap.loc.x + 0.5;
+              sumY += snap.loc.y + 0.5;
+              sumZ += snap.loc.z + 0.5;
+              count++;
+              recRef.recentBreakPositions.push({
+                tick: tickAt,
+                pos: { x: snap.loc.x + 0.5, y: snap.loc.y + 0.5, z: snap.loc.z + 0.5 }
+              });
+              if (recRef.recentBreakPositions.length > 64) recRef.recentBreakPositions.shift();
+              recRef.blockChanges.push({
+                tick: tickAt,
+                pos: snap.loc,
+                beforeBlockId: snap.beforeBlockId,
+                beforeStates: snap.beforeStates,
+                afterBlockId: afterId,
+                afterStates
+              });
+            } catch {
+            }
           }
-        });
+          if (count > 0) {
+            recRef.explosions.push({
+              tick: tickAt,
+              pos: {
+                x: Number((sumX / count).toFixed(2)),
+                y: Number((sumY / count).toFixed(2)),
+                z: Number((sumZ / count).toFixed(2))
+              }
+            });
+          }
+        }, 1);
       }
       return;
     }
-    if (suppressExplosionForPlayback?.(dimId)) {
+    if (!isWindCharge && suppressExplosionForPlayback?.(dimId)) {
       ev.setImpactedBlocks([]);
     }
   });
@@ -1161,10 +1188,6 @@ function spawnAccurateMob(dim, m, pos) {
       mobEnt.triggerEvent(m.isBaby ? "minecraft:entity_born" : "minecraft:ageable_grow_up");
     } catch {
     }
-    try {
-      mobEnt.addEffect("regeneration", 2e7, { amplifier: 5, showParticles: false });
-    } catch {
-    }
   }
   if (m.color !== void 0) {
     try {
@@ -1210,6 +1233,16 @@ function syncNearbyMobs(active2, mobs, dim) {
         mobEnt = spawnAccurateMob(dim, m, pos);
         active2.mobEntities.set(m.id, mobEnt);
         active2.mobEquipHashes.delete(m.id);
+        if (!active2.hiddenRealMobIds.has(m.id)) {
+          try {
+            const realMob = world3.getEntity(m.id);
+            if (realMob && realMob.isValid && !realMob.hasTag("mocap_mob")) {
+              realMob.addEffect("invisibility", 2e7, { amplifier: 1, showParticles: false });
+              active2.hiddenRealMobIds.add(m.id);
+            }
+          } catch {
+          }
+        }
         if (active2.hadFirstMobSync) {
           if (m.typeId === "minecraft:armor_stand") {
             try {
@@ -1286,9 +1319,15 @@ function syncNearbyMobs(active2, mobs, dim) {
     }
   }
 }
-function triggerSimSwingAnimation(sim, active2, tickKey) {
+function triggerSimSwingAnimation(sim, active2, tickKey, doSimAttack = false) {
   if (tickKey - active2.lastSwingPlayTick < 4) return;
   active2.lastSwingPlayTick = tickKey;
+  if (doSimAttack) {
+    try {
+      sim.attack();
+    } catch {
+    }
+  }
   try {
     sim.playAnimation("animation.player.attack.rotations", { blendOutTime: 0.12 });
     sim.playAnimation("animation.player.attack.positions", { blendOutTime: 0.12 });
@@ -1546,6 +1585,9 @@ function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPo
         active2.eatSoundTick = 0;
       }
     }
+    if (!paused && frame.swingProgress > 0) {
+      triggerSimSwingAnimation(sim, active2, system2.currentTick, true);
+    }
     syncEquipment(sim, active2, frame.equipment, dim, worldPos);
     syncNearbyMobs(active2, frame.mobs, dim);
     return;
@@ -1764,7 +1806,7 @@ function applyBlockAndMobEventsUpTo(active2, localTick, dim) {
     const originLoc = sim ? sim.location : active2.entity?.isValid ? active2.entity.location : void 0;
     if (sim && originLoc) {
       try {
-        const nearby = dim.getEntities({ type: pr.typeId, location: originLoc, maxDistance: 4 });
+        const nearby = dim.getEntities({ type: pr.typeId, location: originLoc, maxDistance: 10 });
         if (nearby.length > 0) continue;
       } catch {
       }
@@ -1944,6 +1986,16 @@ function cleanupTrackMobs(tr, dim) {
   }
   tr.mobEntities.clear();
   tr.mobEquipHashes.clear();
+  for (const realId of tr.hiddenRealMobIds) {
+    try {
+      const realMob = world3.getEntity(realId);
+      if (realMob && realMob.isValid) {
+        realMob.removeEffect("invisibility");
+      }
+    } catch {
+    }
+  }
+  tr.hiddenRealMobIds.clear();
   for (const ent of tr.tempEntities) {
     if (ent.isValid) {
       try {
@@ -1962,6 +2014,15 @@ function cleanupTrackMobs(tr, dim) {
     }
   }
   if (dim) {
+    try {
+      for (const leftover of dim.getEntities({ tags: ["mocap_mob"] })) {
+        try {
+          leftover.remove();
+        } catch {
+        }
+      }
+    } catch {
+    }
     for (const ex of tr.recording.explosions ?? []) {
       const ep = { x: ex.pos.x + tr.track.offset.x, y: ex.pos.y + tr.track.offset.y, z: ex.pos.z + tr.track.offset.z };
       try {
@@ -2048,6 +2109,7 @@ function makeActiveTrack(track, recording) {
     mobEntities: /* @__PURE__ */ new Map(),
     mobEquipHashes: /* @__PURE__ */ new Map(),
     deadMobIds: /* @__PURE__ */ new Set(),
+    hiddenRealMobIds: /* @__PURE__ */ new Set(),
     tempEntities: [],
     dropCleanupSpots: [],
     eatSoundTick: 0,
@@ -3307,28 +3369,35 @@ async function openCloneToolMenu(player) {
 async function openStaticNpcManager(player) {
   const npcs = getStaticNpcs();
   const form = new ActionFormData().title("mcp:Static NPCs").body(`\xA7f${npcs.length} Static NPC(s) spawned. Edit skin, cape, gear, or remove anytime.`);
+  if (npcs.length > 0) {
+    form.button(`Clear All Static NPCs (${npcs.length})`, "textures/ui/mocap/trash");
+  }
   form.button("Summon Another Static NPC", "textures/items/clone_tool");
   for (let i = 0; i < npcs.length; i++) {
     const n = npcs[i];
     form.button(`Edit #${i + 1} ${n.actorName} (${skinName(n.skinId)})`, skinCardIcon(n.skinId));
   }
-  if (npcs.length > 0) {
-    form.button(`Clear All Static NPCs (${npcs.length})`, "textures/ui/mocap/trash");
-  }
   const res = await form.show(player);
   if (res.canceled || res.selection === void 0) return;
-  if (res.selection === 0) {
-    await openSummonStaticCloneModal(player);
+  if (npcs.length > 0) {
+    if (res.selection === 0) {
+      const okClear = await confirmDeleteModal(player, `Clear ALL ${npcs.length} Static NPC(s)?`);
+      if (okClear) {
+        const removed = clearAllStaticNpcs();
+        player.sendMessage(`\xA7c[NPC] Cleared ${removed} Static NPC(s).`);
+      }
+      return;
+    }
+    if (res.selection === 1) {
+      await openSummonStaticCloneModal(player);
+      return;
+    }
+    const npcIdx = res.selection - 2;
+    const draft2 = getStudioDraft();
+    await openQuickEditActiveCloneActions(player, draft2.tracks.length + npcIdx);
     return;
   }
-  if (npcs.length > 0 && res.selection === npcs.length + 1) {
-    const removed = clearAllStaticNpcs();
-    player.sendMessage(`\xA7c[NPC] Cleared ${removed} Static NPC(s).`);
-    return;
-  }
-  const npcIdx = res.selection - 1;
-  const draft2 = getStudioDraft();
-  await openQuickEditActiveCloneActions(player, draft2.tracks.length + npcIdx);
+  await openSummonStaticCloneModal(player);
 }
 function normalizeItemSpec(raw) {
   let clean = raw.trim().toLowerCase();
@@ -3626,13 +3695,13 @@ async function openSavedStudioManager(player) {
     return;
   }
   const pick = new ActionFormData().title("mcp:Manage Saved Studios").body("\xA7fPick a Studio to Play, Edit Clones, Rename, Delete, or Clear All.");
+  pick.button(`Clear All Studios & Cache (${scenes.length})`, "textures/ui/mocap/trash");
   for (const s of scenes) {
     pick.button(`.${s} (${getSceneTrackCount(s)} clones)`, "textures/items/clone_tool");
   }
-  pick.button(`Clear All Studios & Cache (${scenes.length})`, "textures/ui/mocap/trash");
   const r = await pick.show(player);
   if (r.canceled || r.selection === void 0) return;
-  if (r.selection === scenes.length) {
+  if (r.selection === 0) {
     const okClear = await confirmDeleteModal(
       player,
       `Clear ALL ${scenes.length} Studio(s) & studio cache? (Pack & Single Takes stay safe)`
@@ -3645,7 +3714,7 @@ async function openSavedStudioManager(player) {
     }
     return;
   }
-  const sceneName = scenes[r.selection];
+  const sceneName = scenes[r.selection - 1];
   const scene = loadScene(sceneName);
   if (!scene) {
     player.sendMessage(`\xA7e[Studio] '.${sceneName}' not found.`);
@@ -4131,15 +4200,15 @@ async function openSavedSingleTakeManager(player) {
     return;
   }
   const pick = new ActionFormData().title("mcp:Manage Single Takes").body("\xA7fPick a recording to Play, Change Skin Cards, Toggle Slim, Rename, Delete, or Clear All.");
+  pick.button(`Clear All Single Recordings (${singles.length})`, "textures/ui/mocap/trash");
   for (const r2 of singles) {
     const meta2 = getRecordingMeta(r2);
     const label = meta2 && meta2.actorName !== r2 ? `${r2} (${meta2.actorName})` : r2;
     pick.button(`${label} [${meta2?.ticks ?? 0}t]`, skinCardIcon(meta2?.skinId ?? 0));
   }
-  pick.button(`Clear All Single Recordings (${singles.length})`, "textures/ui/mocap/trash");
   const r = await pick.show(player);
   if (r.canceled || r.selection === void 0) return;
-  if (r.selection === singles.length) {
+  if (r.selection === 0) {
     const okClear = await confirmDeleteModal(
       player,
       `Clear ALL ${singles.length} Single Recording(s)? (Studios & pack stay safe)`
@@ -4151,7 +4220,7 @@ async function openSavedSingleTakeManager(player) {
     }
     return;
   }
-  const recName = singles[r.selection];
+  const recName = singles[r.selection - 1];
   const meta = getRecordingMeta(recName);
   const currentSkin = meta?.skinId ?? 0;
   const currentCape = meta?.capeId ?? 0;
