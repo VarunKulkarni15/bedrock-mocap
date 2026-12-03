@@ -3,664 +3,537 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skin Studio &amp; Pack Patcher — Bedrock Mocap</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <title>Bedrock Mocap — Skin &amp; Pack Studio</title>
   <style>
-    :root {
-      --main-card-bg: #212327;
-      --inner-container: #141518;
-      --sub-panel: #202226;
-      --input-badge: #434A59;
-      --icon-well: #303746;
-      --banner-blue: #0288D1;
-      --banner-blue-dark: #12608B;
-      --border-subtle: #2D313B;
-      --text-main: #EDEDED;
-      --text-muted: #9CA3AF;
+    @font-face {
+      font-family: 'MinecraftFive';
+      src: url('./fonts/minecraft-five-bold.otf') format('opentype');
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'PoppinsUi';
+      src: url('./fonts/Poppins-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'PoppinsUi';
+      src: url('./fonts/Poppins-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-display: swap;
     }
 
-    * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      background: radial-gradient(circle at center, #181B20 0%, #0F1114 60%, #08090B 100%);
-      color: var(--text-main);
+      font-family: 'PoppinsUi', 'Segoe UI', sans-serif;
+      font-weight: 500;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(56, 166, 240, 0.08), transparent 45%),
+        #0a0c12;
+      color: #eef4ff;
       min-height: 100vh;
-      padding: 20px 16px 56px;
+      padding: 20px 14px 48px;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      overflow-x: hidden;
+      justify-content: center;
+      align-items: flex-start;
     }
 
-    .font-calsans {
-      font-family: 'Cal Sans', 'Plus Jakarta Sans', sans-serif;
-      letter-spacing: 0.06em !important;
-      word-spacing: 0.08em;
+    .font-display {
+      font-family: 'MinecraftFive', 'PoppinsUi', sans-serif;
+      letter-spacing: 0.05em;
     }
-
-    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
 
     .pixelated {
       image-rendering: pixelated;
-      image-rendering: -moz-crisp-edges;
       image-rendering: crisp-edges;
     }
 
-    .shell {
+    /* Authentic Bedrockmetica 45-degree Chamfered Outer Plate */
+    .plate-window {
       width: 100%;
-      max-width: 1180px;
-      background: var(--main-card-bg);
-      border: 1px solid #32363E;
-      border-radius: 14px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-      padding: 16px;
+      max-width: 1160px;
+      background: #0a0c12;
+      padding: 4px;
+      clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+
+    .plate-window-inner {
+      background: linear-gradient(180deg, #1a1f2d 0%, #141824 100%);
+      border-top: 2px solid #485470;
+      border-bottom: 2px solid #0c0f16;
+      padding: 14px;
+      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
       display: grid;
       gap: 14px;
     }
 
-    /* Bedrockmetica Hero / Top Header */
-    .top-header {
-      background: linear-gradient(135deg, #1A1D22 0%, #14161A 100%);
-      border: 1px solid #32363E;
-      border-radius: 12px;
-      padding: 16px 20px;
+    /* Top Header Plate */
+    .plate-header {
+      background: #0a3666;
+      padding: 3px;
+      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+    }
+
+    .plate-header-inner {
+      background: linear-gradient(180deg, #38a6f0 0%, #38a6f0 50%, #1e86d6 50%, #1e86d6 100%);
+      border-top: 2px solid #9ce2ff;
+      border-bottom: 2px solid #105292;
+      padding: 10px 14px;
+      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 10px;
     }
 
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .brand-icon-well {
-      width: 44px;
-      height: 44px;
-      background: var(--icon-well);
-      border: 1px solid #485266;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
+    .brand-left { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 34px; height: 34px;
+      background: #0e1119;
+      border: 2px solid #0a3666;
+      display: grid; place-items: center;
       flex-shrink: 0;
     }
 
-    .brand-title {
-      font-size: 1.3rem;
-      color: #FFFFFF;
+    .header-title {
+      font-size: 1.12rem;
+      color: #ffffff;
+      text-shadow: 0 2px 0 #0a3666;
       line-height: 1.15;
     }
 
-    .brand-sub {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: 3px;
+    .header-sub {
+      font-size: 0.78rem;
+      color: #e6f5ff;
+      font-weight: 500;
+      margin-top: 2px;
     }
 
-    .badge-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-    .chamfer-badge {
-      clip-path: polygon(
-        5px 0, calc(100% - 5px) 0,
-        100% 5px, 100% calc(100% - 5px),
-        calc(100% - 5px) 100%, 5px 100%,
-        0 calc(100% - 5px), 0 5px
-      );
-      background: var(--input-badge);
-      padding: 6px 12px;
-      font-size: 0.74rem;
+    .plate-pill {
+      padding: 2px;
+      background: #683e04;
+      clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+      text-decoration: none;
+      display: inline-block;
+    }
+    .plate-pill-inner {
+      background: linear-gradient(180deg, #fcc638 0%, #fcc638 50%, #eca018 50%, #eca018 100%);
+      border-top: 1px solid #ffec94;
+      border-bottom: 1px solid #aa6c0c;
+      color: #2b1802;
+      padding: 4px 10px;
+      font-size: 0.72rem;
       font-weight: 700;
-      color: #F3F4F6;
+      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      text-decoration: none;
+    }
+    .plate-pill.slate { background: #0c0f16; }
+    .plate-pill.slate .plate-pill-inner {
+      background: linear-gradient(180deg, #2e364c 0%, #2e364c 50%, #22283a 50%, #22283a 100%);
+      border-top-color: #566486;
+      border-bottom-color: #141822;
+      color: #eef4ff;
     }
 
-    .chamfer-badge.blue { background: #12608B; color: #E0F2FE; }
-    .chamfer-badge.green { background: #236928; color: #DCFCE7; }
-
-    /* Millida Solid Top Tab Banners + Hybrid Boxes */
-    .millida-card { display: flex; flex-direction: column; }
-
-    .millida-card-top-blue {
-      background: linear-gradient(90deg, #0288D1 0%, #016DA8 100%);
-      border-bottom: 2px solid #12608B;
-      border-radius: 0px !important;
-      padding: 9px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    /* Main Split Studio Grid */
+    .studio-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .studio-layout { grid-template-columns: 1fr; }
     }
 
-    .millida-card-top-amber {
-      background: linear-gradient(90deg, #D97706 0%, #B45309 100%);
-      border-bottom: 2px solid #78350F;
-      border-radius: 0px !important;
-      padding: 9px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    /* Slate Card Plates */
+    .plate-card {
+      background: #0c0f16;
+      padding: 3px;
+      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
     }
-
-    .millida-card-top-green {
-      background: linear-gradient(90deg, #22C55E 0%, #16A34A 100%);
-      border-bottom: 2px solid #1B5E20;
-      border-radius: 0px !important;
-      padding: 9px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .tab-heading {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.92rem;
-      color: #FFFFFF;
-    }
-
-    .tab-sub {
-      font-size: 0.76rem;
-      color: rgba(255, 255, 255, 0.85);
-      font-weight: 600;
-    }
-
-    .millida-hybrid-box {
-      border-top-left-radius: 0px !important;
-      border-top-right-radius: 0px !important;
-      border-bottom-left-radius: 12px;
-      border-bottom-right-radius: 12px;
-      background: var(--inner-container);
-      border: 1px solid var(--border-subtle);
-      border-top: none;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    .plate-card-inner {
+      background: linear-gradient(180deg, #202636 0%, #181d2a 100%);
+      border-top: 2px solid #424e6c;
+      border-bottom: 2px solid #10131c;
       padding: 14px;
+      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
       display: grid;
       gap: 12px;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 14px;
-    }
-
-    .body-copy { font-size: 0.83rem; color: #D1D5DB; line-height: 1.55; }
-    .body-list { padding-left: 18px; display: grid; gap: 6px; font-size: 0.83rem; color: #D1D5DB; }
-
-    code {
-      background: #202226;
-      border: 1px solid #32363E;
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8em;
-      color: #7DD3FC;
-    }
-
-    /* Bedrockmetica L-Bracket Hover Reticle */
-    .l-bracket-box { position: relative; }
-    .l-bracket-box::before {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      border-top: 2px solid #FFFFFF;
-      border-left: 2px solid #FFFFFF;
-      border-radius: inherit;
-      clip-path: polygon(0 0, 16px 0, 16px 16px, 0 16px);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.15s ease, clip-path 0.15s ease;
-      z-index: 30;
-    }
-    .l-bracket-box::after {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      border-bottom: 2px solid #FFFFFF;
-      border-right: 2px solid #FFFFFF;
-      border-radius: inherit;
-      clip-path: polygon(calc(100% - 16px) calc(100% - 16px), 100% calc(100% - 16px), 100% 100%, calc(100% - 16px) 100%);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.15s ease, clip-path 0.15s ease;
-      z-index: 30;
-    }
-    .l-bracket-box:hover::before,
-    .l-bracket-box:hover::after,
-    .l-bracket-box:focus-within::before,
-    .l-bracket-box:focus-within::after { opacity: 1; }
-
-    /* Tactile 3D Bevel Buttons from Bedrockmetica */
-    .btn-3d-green {
-      background: linear-gradient(180deg, #4BB850 0%, #3F9A43 100%);
-      color: #FFFFFF;
-      font-family: 'Cal Sans', sans-serif;
-      box-shadow: 0 3px 0 #236928, 0 4px 10px rgba(0, 0, 0, 0.35);
-      border: 1px solid #57C75C;
-      border-radius: 10px;
-      padding: 9px 16px;
+    .sec-title {
       font-size: 0.85rem;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      display: inline-flex;
+      color: #fcc638;
+      display: flex;
       align-items: center;
-      gap: 7px;
-      transition: background 0.1s ease;
+      gap: 8px;
     }
-    .btn-3d-green:hover:not(:disabled) { background: linear-gradient(180deg, #55C45A 0%, #44A748 100%); }
-    .btn-3d-green:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #236928; }
 
-    .btn-3d-blue {
-      background: linear-gradient(180deg, #3A92E4 0%, #2F83D2 100%);
-      color: #FFFFFF;
-      font-family: 'Cal Sans', sans-serif;
-      box-shadow: 0 3px 0 #185B9E, 0 4px 10px rgba(0, 0, 0, 0.35);
-      border: 1px solid #52A6F5;
-      border-radius: 10px;
-      padding: 9px 16px;
-      font-size: 0.85rem;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: background 0.1s ease;
-    }
-    .btn-3d-blue:hover:not(:disabled) { background: linear-gradient(180deg, #4AA0F0 0%, #368EDF 100%); }
-    .btn-3d-blue:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #185B9E; }
-
-    .btn-3d-dark {
-      background: linear-gradient(180deg, #2D313A 0%, #202328 100%);
-      color: #FFFFFF;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 700;
-      box-shadow: 0 3px 0 #131518, 0 4px 10px rgba(0, 0, 0, 0.35);
-      border: 1px solid #3A404C;
-      border-radius: 10px;
-      padding: 8px 13px;
+    .hint-copy {
       font-size: 0.8rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.1s ease;
+      color: #cbd5e1;
+      line-height: 1.5;
     }
-    .btn-3d-dark:hover:not(:disabled) { background: linear-gradient(180deg, #373C47 0%, #262A31 100%); }
-    .btn-3d-dark:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #131518; }
 
-    .btn-3d-red {
-      background: linear-gradient(180deg, #D32F2F 0%, #B71C1C 100%);
-      color: #FFFFFF;
-      font-family: 'Cal Sans', sans-serif;
-      box-shadow: 0 3px 0 #7A0C0C, 0 4px 10px rgba(0, 0, 0, 0.35);
-      border: 1px solid #EF5350;
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 0.82rem;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.1s ease;
+    /* Dark Inset Dropzones matching PlateId::DarkInset */
+    .plate-inset {
+      background: #0a0c12;
+      padding: 2px;
+      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
     }
-    .btn-3d-red:hover:not(:disabled) { background: linear-gradient(180deg, #E53935 0%, #C62828 100%); }
-    .btn-3d-red:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #7A0C0C; }
-
-    button:disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
-
-    /* Dropzones */
-    .drop-area {
-      background: var(--sub-panel);
-      border: 2px dashed #3A4150;
-      border-radius: 10px;
-      padding: 18px 14px;
+    .drop-well {
+      background: #0e1119;
+      border-top: 2px solid #242c3e;
+      padding: 16px 12px;
       text-align: center;
       cursor: pointer;
       display: grid;
       justify-items: center;
       gap: 6px;
-      transition: border-color 0.14s ease, background 0.14s ease;
+      transition: background 0.12s, border-color 0.12s;
     }
-    .drop-area:hover, .drop-area.dragover {
-      border-color: #3A92E4;
-      background: #242832;
+    .drop-well:hover, .drop-well.dragover {
+      background: #141926;
+      border-top-color: #38a6f0;
     }
-    .drop-area strong { font-size: 0.92rem; color: #FFFFFF; }
-    .drop-area span { font-size: 0.78rem; color: var(--text-muted); max-width: 640px; }
+    .drop-well strong { font-size: 0.84rem; color: #ffffff; font-weight: 600; }
+    .drop-well span { font-size: 0.74rem; color: #94a3b8; }
 
-    .pack-status-pill {
-      margin-top: 4px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      background: #141518;
-      border: 1px solid #32363E;
-      color: var(--text-muted);
+    .status-chip {
+      padding: 6px 10px;
+      background: #0e1119;
+      border: 1px solid #242c3e;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      word-break: break-word;
     }
-    .pack-status-pill.ok { color: #66D155; border-color: #236928; }
-    .pack-status-pill.err { color: #EF5350; border-color: #7A0C0C; }
+    .status-chip.ok { border-color: #167636; color: #42dc70; }
+    .status-chip.err { border-color: #6b1216; color: #ff7a7a; }
 
-    /* Toolbar Row */
-    .toolbar-row {
-      background: var(--sub-panel);
-      border: 1px solid #32363E;
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .opt-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .field-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    /* Form Controls */
+    .field-lbl {
+      display: grid;
+      gap: 5px;
       font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      color: #cbd5e1;
+      font-weight: 600;
     }
 
     input[type="text"] {
-      background: var(--inner-container);
-      border: 1px solid #3A404C;
-      color: #FFFFFF;
+      background: #0e1119;
+      border: 2px solid #242c3e;
+      color: #ffffff;
       padding: 8px 10px;
-      border-radius: 8px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 0.84rem;
-      font-weight: 600;
-      min-width: 225px;
+      font-family: 'PoppinsUi', sans-serif;
+      font-size: 0.82rem;
       outline: none;
+      width: 100%;
     }
-    input[type="text"]:focus { border-color: #3A92E4; }
+    input[type="text"]:focus { border-color: #38a6f0; }
     input[type="text"]:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .toggle-pill {
-      display: inline-flex;
+    .check-row {
+      display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--inner-container);
-      border: 1px solid #32363E;
-      padding: 8px 11px;
-      border-radius: 8px;
-      font-size: 0.79rem;
-      font-weight: 600;
-      color: #E5E7EB;
+      background: #0e1119;
+      border: 1px solid #242c3e;
+      padding: 8px 10px;
+      font-size: 0.77rem;
+      color: #e2e8f0;
       cursor: pointer;
     }
-    .toggle-pill:hover { border-color: #4BB850; }
-    input[type="checkbox"] { width: 15px; height: 15px; accent-color: #4BB850; cursor: pointer; }
+    .check-row:hover { border-color: #38a6f0; }
+    input[type="checkbox"] { width: 15px; height: 15px; accent-color: #42dc70; cursor: pointer; }
 
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    /* Authentic Two-Tone Chamfered Action Buttons from UiAssets.cpp */
+    .btn-wrap {
+      display: inline-block;
+      padding: 3px;
+      cursor: pointer;
+      clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+      border: none;
+      transition: filter 0.1s, transform 0.06s;
+    }
+    .btn-wrap:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-wrap:active:not(:disabled) { transform: translateY(1px); }
+    .btn-wrap:disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
 
-    .status-strip {
-      background: #1A1C21;
-      border: 1px solid #2D313B;
-      border-radius: 8px;
-      padding: 9px 12px;
+    .btn-face {
+      padding: 8px 13px;
+      clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: #ffffff;
+    }
+
+    .btn-green { background: #0e4e22; }
+    .btn-green .btn-face {
+      background: linear-gradient(180deg, #42dc70 0%, #42dc70 50%, #26b652 50%, #26b652 100%);
+      border-top: 2px solid #b0ffc8;
+      border-bottom: 2px solid #147434;
+      color: #062811;
+    }
+
+    .btn-blue { background: #0a3666; }
+    .btn-blue .btn-face {
+      background: linear-gradient(180deg, #38a6f0 0%, #38a6f0 50%, #1e86d6 50%, #1e86d6 100%);
+      border-top: 2px solid #9ce2ff;
+      border-bottom: 2px solid #105292;
+      color: #ffffff;
+    }
+
+    .btn-red { background: #6b1216; }
+    .btn-red .btn-face {
+      background: linear-gradient(180deg, #ec4646 0%, #ec4646 50%, #d42a2e 50%, #d42a2e 100%);
+      border-top: 2px solid #ffa498;
+      border-bottom: 2px solid #91181c;
+      color: #ffffff;
+    }
+
+    .btn-slate { background: #0e1119; }
+    .btn-slate .btn-face {
+      background: linear-gradient(180deg, #2e364c 0%, #2e364c 50%, #22283a 50%, #22283a 100%);
+      border-top: 2px solid #566486;
+      border-bottom: 2px solid #141822;
+      color: #eef4ff;
+    }
+
+    .stack-btns { display: grid; gap: 8px; }
+    .stack-btns .btn-wrap { width: 100%; }
+
+    /* Skin Cards Grid */
+    .slots-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-size: 0.8rem;
-      color: #D1D5DB;
     }
 
-    /* 8 Skin Cards */
     .slots-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
     }
 
-    .slot-card {
-      background: var(--sub-panel);
-      border: 1px solid #32363E;
-      border-radius: 10px;
-      padding: 11px;
-      display: flex;
-      flex-direction: column;
+    .slot-item {
+      background: #0c0f16;
+      padding: 2px;
+      clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+    }
+    .slot-item.filled { background: #1e86d6; }
+
+    .slot-item-inner {
+      background: #141824;
+      border-top: 2px solid #30394e;
+      padding: 10px;
+      clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+      display: grid;
       gap: 8px;
     }
-    .slot-card.filled { border-color: #2F83D2; }
 
     .slot-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      font-size: 0.76rem;
     }
-    .slot-id { font-size: 0.88rem; color: #FFFFFF; }
-    .slot-target {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.72rem;
-      background: var(--inner-container);
-      border: 1px solid #32363E;
-      padding: 2px 7px;
-      border-radius: 5px;
-      color: #7DD3FC;
-    }
+    .slot-num { color: #fcc638; }
+    .slot-arm { font-size: 0.68rem; font-weight: 600; color: #94a3b8; }
+    .slot-arm.slim { color: #38a6f0; }
+    .slot-arm.wide { color: #42dc70; }
 
-    .slot-role { font-size: 0.73rem; color: var(--text-muted); min-height: 16px; }
-
-    .preview-box {
-      height: 142px;
-      background: repeating-conic-gradient(#121419 0% 25%, #171A20 0% 50%) 50% / 14px 14px;
-      border: 1px solid #2D313B;
-      border-radius: 8px;
+    .preview-well {
+      height: 124px;
+      background: #0a0c12;
+      border: 2px solid #22293a;
       display: grid;
       place-items: center;
       cursor: pointer;
     }
-    .preview-box canvas { height: 124px; width: auto; }
+    .preview-well:hover { border-color: #38a6f0; }
+    .preview-well canvas { height: 108px; width: auto; }
 
-    .empty-hint {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.76rem;
+    .empty-slot-msg {
       display: grid;
       justify-items: center;
-      gap: 6px;
+      gap: 4px;
+      color: #64748b;
+      font-size: 0.72rem;
     }
 
-    .meta-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 0.73rem;
-    }
-    .meta-name {
-      color: #E5E7EB;
+    .slot-name {
+      font-size: 0.72rem;
+      color: #cbd5e1;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 120px;
+      min-height: 16px;
     }
-    .tag-slim { color: #3A92E4; font-weight: 700; }
-    .tag-wide { color: #66D155; font-weight: 700; }
-    .tag-muted { color: var(--text-muted); }
 
-    .slot-btns {
+    .slot-controls {
       display: grid;
       grid-template-columns: 1fr auto auto auto;
-      gap: 5px;
+      gap: 4px;
     }
-    .slot-btns button { padding: 6px 8px; font-size: 0.75rem; }
+    .slot-controls .btn-wrap { padding: 2px; }
+    .slot-controls .btn-face { padding: 5px 7px; font-size: 0.7rem; }
 
-    .site-foot {
-      text-align: center;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      padding-top: 2px;
+    .steps-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      border-top: 1px solid #262e42;
+      padding-top: 10px;
     }
+    .steps-strip strong { color: #eef4ff; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <!-- Top Header -->
-    <div class="top-header">
-      <div class="brand-left">
-        <div class="brand-icon-well">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <rect x="4" y="4" width="16" height="16" rx="2" stroke="#3A92E4" stroke-width="2" fill="#141518"/>
-            <rect x="7" y="8" width="4" height="4" fill="#66D155"/>
-            <rect x="13" y="8" width="4" height="4" fill="#66D155"/>
-            <rect x="8" y="14" width="8" height="2" fill="#FFFFFF"/>
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title font-calsans">BEDROCK MOCAP SKIN STUDIO</div>
-          <div class="brand-sub">Order skins into custom slots &amp; patch external animation packs locally</div>
+  <div class="plate-window">
+    <div class="plate-window-inner">
+      <!-- Title Plate -->
+      <div class="plate-header">
+        <div class="plate-header-inner">
+          <div class="brand-left">
+            <div class="brand-logo">
+              <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <rect width="16" height="16" fill="#0E1119"/>
+                <rect x="12" y="2" width="2" height="2" fill="#EC4646"/>
+                <rect x="2" y="4" width="3" height="3" fill="#342270"/>
+                <rect x="5" y="4" width="3" height="3" fill="#8A5CF4"/>
+                <rect x="8" y="4" width="4" height="4" fill="#F5F8FF"/>
+                <rect x="8" y="8" width="4" height="4" fill="#C6D2E8"/>
+                <rect x="4" y="8" width="3" height="4" fill="#8A5CF4"/>
+                <rect x="2" y="8" width="2" height="4" fill="#342270"/>
+                <rect x="8" y="12" width="1" height="2" fill="#F5F8FF"/>
+                <rect x="11" y="12" width="1" height="2" fill="#F5F8FF"/>
+              </svg>
+            </div>
+            <div>
+              <div class="header-title font-display">BEDROCK MOCAP SKIN STUDIO</div>
+              <div class="header-sub">Create a custom clone skin pack or combine your skins with any animation pack.</div>
+            </div>
+          </div>
+
+          <div class="header-pills">
+            <span class="plate-pill slate"><span class="plate-pill-inner font-display">BETA v0.9.4</span></span>
+            <a class="plate-pill" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">
+              <span class="plate-pill-inner font-display">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#2b1802"><path d="M23 7s-.2-1.7-.9-2.4c-.9-.9-1.9-.9-2.4-1C16.3 3.3 12 3.3 12 3.3h0s-4.3 0-7.7.3c-.5.1-1.5.1-2.4 1C1.2 5.3 1 7 1 7S.8 9 .8 11v2c0 2 .2 4 .2 4s.2 1.7.9 2.4c.9.9 2.1.9 2.6 1 1.9.2 7.5.2 7.5.2s4.3 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.4.9-2.4s.2-2 .2-4v-2c0-2-.2-4-.2-4zM9.7 15.2V8.8l6.1 3.2-6.1 3.2z"/></svg>
+                NOTVICTNO
+              </span>
+            </a>
+          </div>
         </div>
       </div>
 
-      <div class="badge-row">
-        <span class="chamfer-badge blue font-mono-code">BETA v0.9.4</span>
-        <span class="chamfer-badge green">24 SIMULATEDPLAYER SKINS</span>
-        <a class="chamfer-badge" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="#EF5350"><path d="M23 7s-.2-1.7-.9-2.4c-.9-.9-1.9-.9-2.4-1C16.3 3.3 12 3.3 12 3.3h0s-4.3 0-7.7.3c-.5.1-1.5.1-2.4 1C1.2 5.3 1 7 1 7S.8 9 .8 11v2c0 2 .2 4 .2 4s.2 1.7.9 2.4c.9.9 2.1.9 2.6 1 1.9.2 7.5.2 7.5.2s4.3 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.4.9-2.4s.2-2 .2-4v-2c0-2-.2-4-.2-4zM9.7 15.2V8.8l6.1 3.2-6.1 3.2z"/></svg>
-          NOTVICTNO
-        </a>
-      </div>
-    </div>
+      <!-- Studio Workspace -->
+      <div class="studio-layout">
+        <!-- Left Sidebar: Animation Pack + Export Controls -->
+        <div class="plate-card">
+          <div class="plate-card-inner">
+            <div class="sec-title font-display">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zm0 10l-10 5 10 5 10-5-10-5z" stroke="#fcc638" stroke-width="2" stroke-linejoin="round"/></svg>
+              ANIMATION PACK (OPTIONAL)
+            </div>
+            <p class="hint-copy">
+              Already use Actions &amp; Stuff or another player animation pack? Drop it here so it keeps working alongside your Mocap skins.
+            </p>
 
-    <!-- Top Two Hybrid Millida Panels -->
-    <div class="grid-2">
-      <div class="millida-card">
-        <div class="millida-card-top-amber">
-          <div class="tab-heading font-calsans">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zm0 8l-10 5 10 5 10-5-10-5z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
-            ANIMATION PACK MERGER
-          </div>
-          <span class="tab-sub font-mono-code">PRESERVES PACK NAME</span>
-        </div>
-        <div class="millida-hybrid-box">
-          <p class="body-copy">
-            Drop an animation <code>.mcpack</code> / <code>.zip</code> (e.g. Actions &amp; Stuff) to inject Mocap's <code>skin_0–23</code> &amp; <code>customSlim</code> directly into its <code>player.entity.json</code> &amp; subpacks. Keeps its <strong>exact original pack name, icon, &amp; files</strong>!
-          </p>
-          <div class="drop-area l-bracket-box" id="animDropzone">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <strong>Drop External Animation Pack (.mcpack / .zip)</strong>
-            <span>Patches root &amp; subpack player files cleanly in-browser</span>
-            <div class="pack-status-pill" id="animPackStatus">No animation pack loaded</div>
-            <input type="file" id="animInput" accept=".mcpack,.zip,.mcaddon" hidden />
-          </div>
-          <div class="actions" style="justify-content:flex-end;">
-            <button class="btn-3d-red l-bracket-box" id="clearAnimBtn" disabled>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 18L18 6M6 6l12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
-              REMOVE PACK
+            <div class="plate-inset">
+              <div class="drop-well" id="animDropzone">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#fcc638" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <strong>Drop .mcpack or .zip</strong>
+                <span>Click to browse</span>
+                <input type="file" id="animInput" accept=".mcpack,.zip,.mcaddon" hidden />
+              </div>
+            </div>
+
+            <div class="status-chip" id="animPackStatus">No animation pack selected</div>
+
+            <button class="btn-wrap btn-red" id="clearAnimBtn" disabled style="width:100%;">
+              <span class="btn-face font-display">REMOVE ANIMATION PACK</span>
             </button>
-          </div>
-        </div>
-      </div>
 
-      <div class="millida-card">
-        <div class="millida-card-top-green">
-          <div class="tab-heading font-calsans">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-            BEDROCK ACTIVATION ORDER
-          </div>
-          <span class="tab-sub font-mono-code">TOP TO BOTTOM</span>
-        </div>
-        <div class="millida-hybrid-box">
-          <ol class="body-list">
-            <li><strong>When merging an animation pack:</strong> Activate the exported `.mcpack` (it keeps that pack's exact name &amp; icon + your custom skins!) <strong>ABOVE</strong> <code>Bedrock Motion Capture [RP]</code>. No separate duplicate pack is needed!</li>
-            <li><strong>Skin-only mode (no animation pack):</strong> Drop PNGs below into <code>custom_1..8.png</code> (Slots <code>16–23</code>) with auto-rendered front-view UI cards, and place the skin pack above <code>Bedrock Motion Capture [RP]</code>.</li>
-            <li>Each dropped skin auto-detects <strong>Slim (3px)</strong> vs <strong>Wide (4px)</strong> arms.</li>
-          </ol>
-        </div>
-      </div>
-    </div>
+            <hr style="border:none; border-top:1px solid #262e42; margin: 2px 0;" />
 
-    <!-- Skin Slots Section -->
-    <div class="millida-card">
-      <div class="millida-card-top-blue">
-        <div class="tab-heading font-calsans">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="#fff" stroke-width="2"/><circle cx="12" cy="9" r="3" stroke="#fff" stroke-width="2"/><path d="M7 18c0-2.5 2.2-4 5-4s5 1.5 5 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-          CUSTOM SKIN SLOTS
-        </div>
-        <span class="tab-sub font-mono-code" id="filledCount">0 / 8 SLOTS LOADED</span>
-      </div>
+            <div class="sec-title font-display">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="#fcc638" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              EXPORT PACK
+            </div>
 
-      <div class="millida-hybrid-box">
-        <div class="drop-area l-bracket-box" id="dropzone">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#3A92E4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <strong>Drop Minecraft Skin PNGs Here (Click to Browse Multiple)</strong>
-          <span>Supports 64×64 and 64×32 skins — assigns ordered slot filenames and renders crisp front-view preview cards</span>
-          <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
-        </div>
-
-        <div class="toolbar-row">
-          <div class="opt-group">
-            <label class="field-wrap">
-              <span id="packNameLabel">Skin Pack Name</span>
+            <label class="field-lbl">
+              <span id="packNameLabel">Pack Name</span>
               <input type="text" id="packNameInput" value="Custom Clone Skins" maxlength="48" />
             </label>
-            <label class="toggle-pill">
-              <input type="checkbox" id="customFolderCheck" checked />
-              <span>Export to <code>custom/</code> (<code>custom_1..8.png</code> + UI Cards)</span>
-            </label>
-            <label class="toggle-pill">
+
+            <label class="check-row">
               <input type="checkbox" id="overrideSteveCheck" />
-              <span>Override <code>steve.png</code> with Slot #1</span>
+              <span>Use Skin #1 as default player fallback</span>
             </label>
-          </div>
 
-          <div class="actions">
-            <button class="btn-3d-green l-bracket-box" id="exportMcpackBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              DOWNLOAD .MCPACK
-            </button>
-            <button class="btn-3d-blue l-bracket-box" id="exportPngsBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#fff" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5" fill="#fff"/><path d="M21 15l-5-5L5 21" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-              DOWNLOAD PNGS
-            </button>
-            <button class="btn-3d-red l-bracket-box" id="clearAllBtn">CLEAR SKINS</button>
+            <input type="checkbox" id="customFolderCheck" checked hidden />
+
+            <div class="stack-btns">
+              <button class="btn-wrap btn-green" id="exportMcpackBtn">
+                <span class="btn-face font-display">DOWNLOAD .MCPACK</span>
+              </button>
+              <button class="btn-wrap btn-blue" id="exportPngsBtn">
+                <span class="btn-face font-display">DOWNLOAD PNG FILES</span>
+              </button>
+              <button class="btn-wrap btn-red" id="clearAllBtn">
+                <span class="btn-face font-display">CLEAR ALL SKINS</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="status-strip">
-          <span id="statusText">Ready. Drop skin PNGs and/or an animation .mcpack above.</span>
-        </div>
+        <!-- Right Panel: 8 Ordered Skin Slots -->
+        <div class="plate-card">
+          <div class="plate-card-inner">
+            <div class="slots-top">
+              <div class="sec-title font-display">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="#fcc638" stroke-width="2"/><circle cx="12" cy="9" r="3" stroke="#fcc638" stroke-width="2"/><path d="M7 18c0-2.5 2.2-4 5-4s5 1.5 5 4" stroke="#fcc638" stroke-width="2" stroke-linecap="round"/></svg>
+                CUSTOM CLONE SKINS (<span id="filledCount">0 / 8</span>)
+              </div>
+              <span class="hint-copy" id="statusText">Drop Minecraft skin PNGs below in order.</span>
+            </div>
 
-        <div class="slots-grid" id="slotsGrid"></div>
+            <div class="plate-inset">
+              <div class="drop-well" id="dropzone">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#38a6f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <strong>Drop Skin PNG Files Here (or Click to Browse)</strong>
+                <span>Standard 64x64 or 64x32 PNG files — reordered slots update automatically</span>
+                <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
+              </div>
+            </div>
+
+            <div class="slots-grid" id="slotsGrid"></div>
+
+            <div class="steps-strip">
+              <span><strong>1.</strong> Add your skins in order.</span>
+              <span><strong>2.</strong> Optionally attach an animation pack on the left.</span>
+              <span><strong>3.</strong> Download, double-click to import into Minecraft, and place it above Bedrock Motion Capture.</span>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-
-    <div class="site-foot">
-      Bedrock Motion Capture Studio (Beta v0.9.4) — Made by NotVictno — Local client-side pack builder
     </div>
   </div>
 
@@ -668,22 +541,12 @@
 
   <script>
     const SLOT_COUNT = 8;
-    const ROLE_LABELS = [
-      "Custom Slot #1 (Skin ID 16)",
-      "Custom Slot #2 (Skin ID 17)",
-      "Custom Slot #3 (Skin ID 18)",
-      "Custom Slot #4 (Skin ID 19)",
-      "Custom Slot #5 (Skin ID 20)",
-      "Custom Slot #6 (Skin ID 21)",
-      "Custom Slot #7 (Skin ID 22)",
-      "Custom Slot #8 (Skin ID 23)"
-    ];
 
     /** @type {Array<{ name: string, bytes: Uint8Array, width: number, height: number, isSlim: boolean, img: HTMLImageElement } | null>} */
     const slots = Array(SLOT_COUNT).fill(null);
     let activePickSlot = 0;
 
-    /** @type {{ fileName: string, manifestName: string, entries: Array<{ name: string, method: number, crc: number, compSize: number, uncompSize: number, compressedBytes: Uint8Array, textData?: string }> } | null} */
+    /** @type {{ fileName: string, manifestName: string, entries: Array<{ name: string, lower: string, method: number, crc: number, compSize: number, uncompSize: number, localOff: number, compressedBytes: Uint8Array, textData?: string }> } | null} */
     let loadedPack = null;
 
     const slotsGrid = document.getElementById("slotsGrid");
@@ -703,8 +566,6 @@
     const exportMcpackBtn = document.getElementById("exportMcpackBtn");
     const exportPngsBtn = document.getElementById("exportPngsBtn");
     const clearAllBtn = document.getElementById("clearAllBtn");
-
-    customFolderCheck.addEventListener("change", () => renderSlots());
 
     function setStatus(msg) {
       statusText.textContent = msg;
@@ -789,45 +650,48 @@
 
     function updateControlsState() {
       const loaded = slots.filter(Boolean).length;
-      filledCountEl.textContent = `${loaded} / ${SLOT_COUNT} SLOTS LOADED`;
+      filledCountEl.textContent = `${loaded} / ${SLOT_COUNT}`;
       exportMcpackBtn.disabled = loaded === 0 && !loadedPack;
       exportPngsBtn.disabled = loaded === 0;
       if (loadedPack) {
         packNameInput.value = loadedPack.manifestName || loadedPack.fileName.replace(/\.mcpack$|\.zip$/i, "");
         packNameInput.disabled = true;
-        packNameLabel.textContent = "Original Pack Name (Preserved)";
+        packNameLabel.textContent = "Pack Name (from uploaded pack)";
       } else {
         packNameInput.disabled = false;
-        packNameLabel.textContent = "Skin Pack Name";
+        packNameLabel.textContent = "Pack Name";
       }
+    }
+
+    function makeSmallBtn(cls, html, title, disabled, onClick) {
+      const btn = document.createElement("button");
+      btn.className = `btn-wrap ${cls}`;
+      btn.title = title;
+      btn.disabled = disabled;
+      btn.innerHTML = `<span class="btn-face font-display">${html}</span>`;
+      btn.onclick = onClick;
+      return btn;
     }
 
     function renderSlots() {
       slotsGrid.innerHTML = "";
-      const useCustomFolder = customFolderCheck.checked;
-
       for (let i = 0; i < SLOT_COUNT; i++) {
         const skin = slots[i];
-        const skinIdNum = useCustomFolder ? 16 + i : i;
-        const targetFile = useCustomFolder ? `custom_${i + 1}.png` : `skin_${i}.png`;
-
         const card = document.createElement("div");
-        card.className = `slot-card${skin ? " filled" : ""}`;
+        card.className = `slot-item${skin ? " filled" : ""}`;
+
+        const inner = document.createElement("div");
+        inner.className = "slot-item-inner";
 
         const head = document.createElement("div");
         head.className = "slot-head";
-        head.innerHTML = `<span class="slot-id font-calsans">SKIN ID ${skinIdNum}</span><span class="slot-target">${targetFile}</span>`;
-        card.appendChild(head);
-
-        const role = document.createElement("div");
-        role.className = "slot-role";
-        role.textContent = useCustomFolder ? ROLE_LABELS[i] : (i === 0 ? "Creator Slot (Skin ID 0)" : `Built-In Slot #${i}`);
-        card.appendChild(role);
+        head.innerHTML = `<span class="slot-num font-display">CUSTOM ${i + 1}</span>
+          <span class="slot-arm ${skin ? (skin.isSlim ? "slim" : "wide") : ""}">${skin ? (skin.isSlim ? "SLIM" : "WIDE") : "EMPTY"}</span>`;
+        inner.appendChild(head);
 
         const preview = document.createElement("div");
-        preview.className = "preview-box l-bracket-box";
+        preview.className = "preview-well";
         preview.onclick = () => { activePickSlot = i; singleInput.value = ""; singleInput.click(); };
-
         if (skin) {
           const canvas = document.createElement("canvas");
           canvas.className = "pixelated";
@@ -835,50 +699,47 @@
           preview.appendChild(canvas);
         } else {
           const hint = document.createElement("div");
-          hint.className = "empty-hint";
-          hint.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg><span>Click to load PNG</span>`;
+          hint.className = "empty-slot-msg";
+          hint.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg><span>Add Skin</span>`;
           preview.appendChild(hint);
         }
-        card.appendChild(preview);
+        inner.appendChild(preview);
 
-        const meta = document.createElement("div");
-        meta.className = "meta-row";
-        if (skin) {
-          meta.innerHTML = `<span class="meta-name" title="${skin.name}">${skin.name}</span>
-            <span class="${skin.isSlim ? "tag-slim" : "tag-wide"}">${skin.isSlim ? "SLIM 3PX" : "WIDE 4PX"}</span>`;
-        } else {
-          meta.innerHTML = `<span class="tag-muted">Pack default</span><span class="tag-muted">--</span>`;
-        }
-        card.appendChild(meta);
+        const nm = document.createElement("div");
+        nm.className = "slot-name";
+        nm.textContent = skin ? skin.name : "Slot unused";
+        nm.title = skin ? skin.name : "";
+        inner.appendChild(nm);
 
-        const btns = document.createElement("div");
-        btns.className = "slot-btns";
+        const ctrl = document.createElement("div");
+        ctrl.className = "slot-controls";
+        ctrl.appendChild(makeSmallBtn("btn-slate", skin ? "CHANGE" : "UPLOAD", "Choose PNG", false, () => {
+          activePickSlot = i; singleInput.value = ""; singleInput.click();
+        }));
+        ctrl.appendChild(makeSmallBtn(
+          "btn-slate",
+          `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0l6-6m-6 6l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+          "Move left",
+          i === 0 || (!skin && !slots[i - 1]),
+          () => { [slots[i - 1], slots[i]] = [slots[i], slots[i - 1]]; renderSlots(); }
+        ));
+        ctrl.appendChild(makeSmallBtn(
+          "btn-slate",
+          `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+          "Move right",
+          i === SLOT_COUNT - 1 || (!skin && !slots[i + 1]),
+          () => { [slots[i + 1], slots[i]] = [slots[i], slots[i + 1]]; renderSlots(); }
+        ));
+        ctrl.appendChild(makeSmallBtn(
+          "btn-red",
+          `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 18L18 6M6 6l12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+          "Clear",
+          !skin,
+          () => { slots[i] = null; renderSlots(); }
+        ));
 
-        const pickBtn = document.createElement("button");
-        pickBtn.className = "btn-3d-dark l-bracket-box";
-        pickBtn.textContent = skin ? "Replace" : "Upload";
-        pickBtn.onclick = () => { activePickSlot = i; singleInput.value = ""; singleInput.click(); };
-
-        const upBtn = document.createElement("button");
-        upBtn.className = "btn-3d-dark";
-        upBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 19V5m0 0l-6 6m6-6l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        upBtn.disabled = i === 0 || (!skin && !slots[i - 1]);
-        upBtn.onclick = () => { [slots[i - 1], slots[i]] = [slots[i], slots[i - 1]]; renderSlots(); setStatus(`Moved skin up to slot #${i}.`); };
-
-        const downBtn = document.createElement("button");
-        downBtn.className = "btn-3d-dark";
-        downBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 5v14m0 0l6-6m-6 6l-6-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        downBtn.disabled = i === SLOT_COUNT - 1 || (!skin && !slots[i + 1]);
-        downBtn.onclick = () => { [slots[i + 1], slots[i]] = [slots[i], slots[i + 1]]; renderSlots(); setStatus(`Moved skin down to slot #${i + 2}.`); };
-
-        const delBtn = document.createElement("button");
-        delBtn.className = "btn-3d-red";
-        delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 18L18 6M6 6l12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-        delBtn.disabled = !skin;
-        delBtn.onclick = () => { slots[i] = null; renderSlots(); setStatus(`Cleared slot #${i + 1}.`); };
-
-        btns.append(pickBtn, upBtn, downBtn, delBtn);
-        card.appendChild(btns);
+        inner.appendChild(ctrl);
+        card.appendChild(inner);
         slotsGrid.appendChild(card);
       }
       updateControlsState();
@@ -886,7 +747,7 @@
 
     async function handleFilesInOrder(fileList, startSlot = null) {
       const files = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".png") || f.type === "image/png");
-      if (files.length === 0) { setStatus("No PNG files found in selection."); return; }
+      if (files.length === 0) { setStatus("No PNG files selected."); return; }
       let target = startSlot !== null ? startSlot : 0;
       let assigned = 0;
       for (const file of files) {
@@ -901,7 +762,7 @@
         }
       }
       renderSlots();
-      setStatus(`Loaded ${assigned} skin PNG(s) cleanly.`);
+      setStatus(`Added ${assigned} skin(s).`);
     }
 
     dropzone.addEventListener("click", () => { multiInput.value = ""; multiInput.click(); });
@@ -916,15 +777,15 @@
       try {
         slots[activePickSlot] = await readSkinFile(file);
         renderSlots();
-        setStatus(`Assigned '${file.name}' into slot #${activePickSlot + 1}.`);
+        setStatus(`Updated Custom ${activePickSlot + 1}.`);
       } catch (err) {
         setStatus(err.message);
       }
     });
 
-    clearAllBtn.addEventListener("click", () => { slots.fill(null); renderSlots(); setStatus("Cleared all skin slots."); });
+    clearAllBtn.addEventListener("click", () => { slots.fill(null); renderSlots(); setStatus("Cleared all skins."); });
 
-    // ---- JSONC Stripper & Full ZIP Pass-Through Reader ----
+    // ---- JSONC Stripper & ZIP Pass-Through Engine ----
     function stripJsonComments(str) {
       let out = "", inStr = false, esc = false;
       for (let i = 0; i < str.length; i++) {
@@ -951,14 +812,14 @@
       const slice = u8.subarray(dataStart, dataStart + entry.compSize);
       if (entry.method === 0) return slice;
       if (entry.method === 8) {
-        if (typeof DecompressionStream === "undefined") throw new Error("Browser lacks DecompressionStream deflate-raw.");
+        if (typeof DecompressionStream === "undefined") throw new Error("Browser does not support deflate decompression.");
         const ds = new DecompressionStream("deflate-raw");
         const w = ds.writable.getWriter();
         w.write(slice);
         w.close();
         return new Uint8Array(await new Response(ds.readable).arrayBuffer());
       }
-      throw new Error(`Unsupported ZIP compression method (${entry.method}).`);
+      throw new Error(`Unsupported ZIP compression (${entry.method}).`);
     }
 
     async function parseFullMcpack(buf, fileName) {
@@ -968,7 +829,7 @@
       for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65560); i--) {
         if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
       }
-      if (eocd < 0) throw new Error("Not a valid ZIP / .mcpack archive.");
+      if (eocd < 0) throw new Error("Invalid .mcpack or .zip archive.");
 
       const totalEntries = view.getUint16(eocd + 10, true);
       let cdOff = view.getUint32(eocd + 16, true);
@@ -993,21 +854,14 @@
         const lExtraLen = view.getUint16(localOff + 28, true);
         const dataStart = localOff + 30 + lNameLen + lExtraLen;
         entries.push({
-          name,
-          lower: name.toLowerCase(),
-          method,
-          crc,
-          compSize,
-          uncompSize,
-          localOff,
+          name, lower: name.toLowerCase(), method, crc, compSize, uncompSize, localOff,
           compressedBytes: u8.subarray(dataStart, dataStart + compSize)
         });
       }
 
       const peCount = entries.filter((e) => e.lower.endsWith("entity/player.entity.json")).length;
-      if (peCount === 0) throw new Error("Pack has no entity/player.entity.json — no patching needed!");
+      if (peCount === 0) throw new Error("This pack does not change player models — just activate Mocap above it!");
 
-      // Read manifest.json (if present) purely to display its original pack name
       let manifestName = fileName.replace(/\.mcpack$|\.zip$/i, "");
       const mEntry = entries.find((e) => e.lower === "manifest.json");
       if (mEntry) {
@@ -1018,13 +872,11 @@
         } catch { /* ignore */ }
       }
 
-      // Decode all root + subpack player.entity.json and player.render_controllers.json files for patching
       for (const e of entries) {
         if (e.lower.endsWith("entity/player.entity.json") || e.lower.endsWith("render_controllers/player.render_controllers.json")) {
           e.textData = dec.decode(await inflateSlice(e, u8, view));
         }
       }
-
       return { fileName, manifestName, entries };
     }
 
@@ -1105,18 +957,17 @@
 
     async function handleAnimPack(file) {
       try {
-        animPackStatus.className = "pack-status-pill";
-        animPackStatus.textContent = `Scanning '${file.name}'...`;
+        animPackStatus.className = "status-chip";
+        animPackStatus.textContent = `Reading '${file.name}'...`;
         loadedPack = await parseFullMcpack(await file.arrayBuffer(), file.name);
-        const targets = loadedPack.entries.filter((e) => e.lower.endsWith("entity/player.entity.json")).length;
-        animPackStatus.className = "pack-status-pill ok";
-        animPackStatus.textContent = `Loaded '${loadedPack.manifestName}' (${targets} player file(s) ready to patch)`;
+        animPackStatus.className = "status-chip ok";
+        animPackStatus.textContent = loadedPack.manifestName;
         clearAnimBtn.disabled = false;
         updateControlsState();
-        setStatus(`Ready to export '${loadedPack.fileName}' with its original name & icon preserved + Mocap 24-skin hooks.`);
+        setStatus(`Attached '${loadedPack.manifestName}'. Ready to download.`);
       } catch (err) {
         loadedPack = null;
-        animPackStatus.className = "pack-status-pill err";
+        animPackStatus.className = "status-chip err";
         animPackStatus.textContent = err.message;
         clearAnimBtn.disabled = true;
         updateControlsState();
@@ -1131,15 +982,14 @@
     animInput.addEventListener("change", (e) => { if (e.target.files[0]) handleAnimPack(e.target.files[0]); });
     clearAnimBtn.addEventListener("click", () => {
       loadedPack = null;
-      animPackStatus.className = "pack-status-pill";
-      animPackStatus.textContent = "No animation pack loaded";
+      animPackStatus.className = "status-chip";
+      animPackStatus.textContent = "No animation pack selected";
       clearAnimBtn.disabled = true;
       packNameInput.value = "Custom Clone Skins";
       updateControlsState();
-      setStatus("Removed external pack.");
+      setStatus("Animation pack removed.");
     });
 
-    // ---- Hybrid ZIP Writer (Preserves Original Compressed Payloads + Stored New Files) ----
     const crcTable = (() => {
       const tbl = new Uint32Array(256);
       for (let i = 0; i < 256; i++) {
@@ -1207,8 +1057,8 @@
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#141518"; ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = "#3A92E4"; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 236, 236);
+      ctx.fillStyle = "#141824"; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "#38a6f0"; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 236, 236);
       const firstSkin = slots.find(Boolean);
       if (firstSkin) {
         ctx.imageSmoothingEnabled = false;
@@ -1216,7 +1066,7 @@
         ctx.drawImage(firstSkin.img, 8 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 38, 160, 160);
         ctx.drawImage(firstSkin.img, 40 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 38, 160, 160);
       } else {
-        ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 40px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SKINS", 128, 138);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 40px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SKINS", 128, 138);
       }
       const blob = await new Promise((res) => c.toBlob(res, "image/png"));
       return new Uint8Array(await blob.arrayBuffer());
@@ -1226,7 +1076,7 @@
       const c = document.createElement("canvas");
       c.width = 64; c.height = 64;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#141518"; ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = "#0e1119"; ctx.fillRect(0, 0, 64, 64);
       const p = document.createElement("canvas");
       drawSkinPreview(p, skin);
       ctx.imageSmoothingEnabled = false;
@@ -1246,16 +1096,13 @@
 
     exportMcpackBtn.addEventListener("click", async () => {
       const enc = new TextEncoder();
-      const useCustomFolder = customFolderCheck.checked;
       const skinEntries = new Map();
 
       let count = 0;
       for (let i = 0; i < SLOT_COUNT; i++) {
         if (!slots[i]) continue;
-        const texPath = useCustomFolder ? `textures/entity/mocap/custom/custom_${i + 1}.png` : `textures/entity/mocap/skin_${i}.png`;
-        const cardId = useCustomFolder ? 16 + i : i;
-        skinEntries.set(texPath, slots[i].bytes);
-        skinEntries.set(`textures/ui/mocap/skins/card_${cardId}.png`, await buildCardPreviewBytes(slots[i]));
+        skinEntries.set(`textures/entity/mocap/custom/custom_${i + 1}.png`, slots[i].bytes);
+        skinEntries.set(`textures/ui/mocap/skins/card_${16 + i}.png`, await buildCardPreviewBytes(slots[i]));
         count++;
       }
       if (overrideSteveCheck.checked && slots[0]) {
@@ -1264,84 +1111,65 @@
       }
 
       if (loadedPack) {
-        // Preserve EXACT original pack manifest name, icon, files & patch every root/subpack player JSON in-place!
         const outEntries = [];
-        const rcPrefixesDone = new Set();
-
         for (const orig of loadedPack.entries) {
-          if (skinEntries.has(orig.name)) continue; // will be replaced with user skin below
+          if (skinEntries.has(orig.name)) continue;
 
           if (orig.lower.endsWith("entity/player.entity.json") && orig.textData) {
-            const patchedStr = patchPlayerEntityString(orig.textData);
-            outEntries.push({ path: orig.name, bytes: enc.encode(patchedStr) });
+            outEntries.push({ path: orig.name, bytes: enc.encode(patchPlayerEntityString(orig.textData)) });
             const prefix = orig.name.slice(0, orig.name.length - "entity/player.entity.json".length);
             const rcPath = `${prefix}render_controllers/player.render_controllers.json`;
-            const matchingRc = loadedPack.entries.find((e) => e.lower === rcPath.toLowerCase());
-            if (!matchingRc) {
+            if (!loadedPack.entries.some((e) => e.lower === rcPath.toLowerCase())) {
               outEntries.push({ path: rcPath, bytes: enc.encode(patchPlayerRcString(null)) });
-              rcPrefixesDone.add(rcPath.toLowerCase());
             }
           } else if (orig.lower.endsWith("render_controllers/player.render_controllers.json") && orig.textData) {
             outEntries.push({ path: orig.name, bytes: enc.encode(patchPlayerRcString(orig.textData)) });
-            rcPrefixesDone.add(orig.lower);
           } else {
-            // Zero-copy raw compressed payload pass-through
             outEntries.push({
-              path: orig.name,
-              method: orig.method,
-              crc: orig.crc,
-              uncompSize: orig.uncompSize,
-              compressedBytes: orig.compressedBytes
+              path: orig.name, method: orig.method, crc: orig.crc, uncompSize: orig.uncompSize, compressedBytes: orig.compressedBytes
             });
           }
         }
-
-        for (const [p, b] of skinEntries.entries()) {
-          outEntries.push({ path: p, bytes: b });
-        }
-
-        const outBlob = buildHybridZip(outEntries);
-        triggerDownload(outBlob, loadedPack.fileName);
-        setStatus(`Exported patched '${loadedPack.fileName}' (${count} custom skin(s), original name & icon preserved)!`);
+        for (const [p, b] of skinEntries.entries()) outEntries.push({ path: p, bytes: b });
+        triggerDownload(buildHybridZip(outEntries), loadedPack.fileName);
+        setStatus(`Exported '${loadedPack.fileName}'.`);
         return;
       }
 
-      // Skin-only pack mode
       const packName = packNameInput.value.trim() || "Custom Clone Skins";
-      const outEntries = [];
-      const manifest = {
-        format_version: 2,
-        header: {
-          name: packName,
-          description: "Custom Clone Skins + Front-View UI Cards.",
-          uuid: uuidv4(),
-          version: [1, 0, 0],
-          min_engine_version: [1, 21, 50]
+      const outEntries = [
+        {
+          path: "manifest.json",
+          bytes: enc.encode(JSON.stringify({
+            format_version: 2,
+            header: {
+              name: packName,
+              description: "Custom Clone Skins.",
+              uuid: uuidv4(),
+              version: [1, 0, 0],
+              min_engine_version: [1, 21, 50]
+            },
+            modules: [{ type: "resources", uuid: uuidv4(), version: [1, 0, 0] }]
+          }, null, 2))
         },
-        modules: [{ type: "resources", uuid: uuidv4(), version: [1, 0, 0] }]
-      };
-      outEntries.push({ path: "manifest.json", bytes: enc.encode(JSON.stringify(manifest, null, 2)) });
-      outEntries.push({ path: "pack_icon.png", bytes: await buildPackIconBytes() });
+        { path: "pack_icon.png", bytes: await buildPackIconBytes() }
+      ];
       for (const [p, b] of skinEntries.entries()) outEntries.push({ path: p, bytes: b });
-
-      const outBlob = buildHybridZip(outEntries);
       const safeName = packName.replace(/[^a-z0-9_-]+/gi, "_");
-      triggerDownload(outBlob, `${safeName}.mcpack`);
-      setStatus(`Exported ${safeName}.mcpack with ${count} custom skin(s) + UI preview cards.`);
+      triggerDownload(buildHybridZip(outEntries), `${safeName}.mcpack`);
+      setStatus(`Exported ${safeName}.mcpack (${count} skin(s)).`);
     });
 
     exportPngsBtn.addEventListener("click", () => {
-      const useCustomFolder = customFolderCheck.checked;
       let delay = 0, count = 0;
       for (let i = 0; i < SLOT_COUNT; i++) {
         const s = slots[i];
         if (!s) continue;
-        const outName = useCustomFolder ? `custom_${i + 1}.png` : `skin_${i}.png`;
         count++;
-        setTimeout(() => triggerDownload(new Blob([s.bytes], { type: "image/png" }), outName), delay);
+        setTimeout(() => triggerDownload(new Blob([s.bytes], { type: "image/png" }), `custom_${i + 1}.png`), delay);
         delay += 180;
       }
-      setStatus(`Downloading ${count} renamed PNG(s).`);
+      setStatus(`Downloaded ${count} PNG file(s).`);
     });
 
     renderSlots();
