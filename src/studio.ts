@@ -21,6 +21,9 @@ const draft: StudioDraft = {
   activeDelayTick: 0
 };
 
+const staticNpcs: MocapTrack[] = [];
+let npcCounter = 0;
+
 export function getStudioDraft(): StudioDraft {
   return {
     active: draft.active,
@@ -31,13 +34,37 @@ export function getStudioDraft(): StudioDraft {
   };
 }
 
+export function getStaticNpcs(): MocapTrack[] {
+  return [...staticNpcs];
+}
+
+function combinedStageTracks(): MocapTrack[] {
+  return [...draft.tracks, ...staticNpcs];
+}
+
+export function refreshStagePreview(previewTick = 0): void {
+  const tracks = combinedStageTracks();
+  if (tracks.length > 0) {
+    playDraftTracks(tracks, draft.active ? ".studio_draft" : ".static_npcs", previewTick);
+  } else {
+    stopPlayback();
+  }
+}
+
 export function startSingleTakeRecording(player: Player): boolean {
   draft.recordingClone = false;
+  if (staticNpcs.length > 0) {
+    playDraftTracks(staticNpcs, ".static_npcs", 0);
+  }
   return startRecording(player);
 }
 
 export function startFreshStudioClone1(player: Player): string | undefined {
-  stopPlayback();
+  if (staticNpcs.length > 0) {
+    playDraftTracks(staticNpcs, ".static_npcs", 0);
+  } else {
+    stopPlayback();
+  }
   draft.active = true;
   draft.draftId = `s${Date.now() % 100000}`;
   draft.tracks = [];
@@ -57,8 +84,9 @@ export function startNextStudioClone(player: Player, delayTick = 0): { ok: boole
   draft.activeDelayTick = tick;
   draft.recordingClone = true;
 
-  if (draft.tracks.length > 0) {
-    playDraftTracks(draft.tracks, ".studio_draft");
+  const tracks = combinedStageTracks();
+  if (tracks.length > 0) {
+    playDraftTracks(tracks, ".studio_draft");
   }
   if (!startRecording(player)) {
     draft.recordingClone = false;
@@ -91,11 +119,9 @@ export function saveCurrentStudioClone(
   draft.recordingClone = false;
   draft.activeDelayTick = 0;
 
-  // Keep saved clones visible in-world paused so user sees exact staging
-  if (draft.tracks.length > 0) {
-    const previewTick = holdFinalPose ? 999999 : 0;
-    playDraftTracks(draft.tracks, ".studio_draft", previewTick);
-  }
+  // Keep saved clones + static NPCs visible in-world paused so user sees exact staging
+  const previewTick = holdFinalPose ? 999999 : 0;
+  refreshStagePreview(previewTick);
 
   return { cloneNumber, clipName };
 }
@@ -108,18 +134,9 @@ export function summonStaticStudioClone(
   capeId = 0,
   copyPlayerGear = false
 ): { cloneNumber: number; clipName: string } {
-  stopPlayback();
-  if (!draft.active) {
-    draft.active = true;
-    draft.draftId = `s${Date.now() % 100000}`;
-    draft.tracks = [];
-    draft.activeDelayTick = 0;
-  }
-  draft.recordingClone = false;
-
-  const cloneNumber = draft.tracks.length + 1;
-  const clipName = `__st_${draft.draftId}_c${cloneNumber}`;
-  const cleanName = actorName.trim() || `NPC ${cloneNumber}`;
+  const npcNumber = ++npcCounter;
+  const clipName = `__npc_${Date.now() % 100000}_${npcNumber}`;
+  const cleanName = actorName.trim() || `NPC ${staticNpcs.length + 1}`;
   const loc = player.location;
   const rot = player.getRotation();
   const eq: EquipmentSnapshot = copyPlayerGear ? captureEquipment(player) : {};
@@ -162,11 +179,45 @@ export function summonStaticStudioClone(
   };
   saveRecording(rec);
 
-  draft.tracks.push(
+  staticNpcs.push(
     makeTrack(clipName, 0, { x: 0, y: 0, z: 0 }, cleanName, skinId, true, isSlim, capeId)
   );
-  playDraftTracks(draft.tracks, ".studio_draft", 0);
-  return { cloneNumber, clipName };
+  refreshStagePreview(0);
+  return { cloneNumber: staticNpcs.length, clipName };
+}
+
+export function removeStaticNpc(index: number): boolean {
+  if (index < 0 || index >= staticNpcs.length) return false;
+  const removed = staticNpcs.splice(index, 1)[0];
+  if (removed) deleteRecording(removed.recordingName);
+  refreshStagePreview(0);
+  return true;
+}
+
+export function clearAllStaticNpcs(): number {
+  const count = staticNpcs.length;
+  for (const n of staticNpcs) {
+    deleteRecording(n.recordingName);
+  }
+  staticNpcs.length = 0;
+  refreshStagePreview(0);
+  return count;
+}
+
+export function updateStaticNpcInPlace(
+  index: number,
+  actorName: string,
+  skinId: number,
+  isSlim?: boolean,
+  capeId?: number
+): boolean {
+  const tr = staticNpcs[index];
+  if (!tr) return false;
+  tr.actorName = actorName.trim() || tr.actorName;
+  tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
+  if (isSlim !== undefined) tr.isSlim = isSlim;
+  if (capeId !== undefined) tr.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
+  return true;
 }
 
 export function finalizeStudioDraft(studioName: string): { name: string; count: number } {
@@ -188,15 +239,13 @@ export function removeDraftClone(index: number): boolean {
   if (index < 0 || index >= draft.tracks.length) return false;
   const removed = draft.tracks.splice(index, 1)[0];
   if (removed) deleteRecording(removed.recordingName);
-  if (draft.tracks.length > 0) {
-    playDraftTracks(draft.tracks, ".studio_draft", 0);
-  } else {
-    stopPlayback();
+  if (draft.tracks.length === 0) {
     draft.active = false;
     draft.draftId = "";
     draft.recordingClone = false;
     draft.activeDelayTick = 0;
   }
+  refreshStagePreview(0);
   return true;
 }
 
@@ -240,7 +289,6 @@ export function updateDraftCloneInPlace(
 }
 
 export function discardStudioDraft(): void {
-  stopPlayback();
   for (const t of draft.tracks) {
     deleteRecording(t.recordingName);
   }
@@ -249,11 +297,12 @@ export function discardStudioDraft(): void {
   draft.tracks = [];
   draft.recordingClone = false;
   draft.activeDelayTick = 0;
+  refreshStagePreview(0);
 }
 
 export function stopSoloTake(): number {
   const rec = stopRecording();
-  stopPlayback();
+  refreshStagePreview(0);
   draft.recordingClone = false;
   return rec?.frames.length ?? 0;
 }

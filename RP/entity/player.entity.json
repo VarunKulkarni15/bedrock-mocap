@@ -1,5 +1,5 @@
 {
-  "format_version": "1.26.0",
+  "format_version": "1.10.0",
   "minecraft:client_entity": {
     "description": {
       "identifier": "minecraft:player",
@@ -97,16 +97,7 @@
         ],
         "animate": [
           "root"
-        ],
-        "variables": {
-          "variable.fp_melee_spear_use_attachable_rotation_z": "public",
-          "variable.tp_melee_spear_use_attachable_rotation_z": "public",
-          "variable.fp_melee_spear_attack_attachable_rotation_z": "public",
-          "variable.tp_melee_spear_attack_attachable_position_z": "public",
-          "variable.attack_time": "public",
-          "variable.item_use_normalized": "public"
-        },
-        "should_update_effects_offscreen": "1.0"
+        ]
       },
       "animations": {
         "root": "controller.animation.player.root",

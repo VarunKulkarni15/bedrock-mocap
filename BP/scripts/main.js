@@ -239,6 +239,30 @@ function renameScene(oldName, newName) {
 function listScenes() {
   return readIndex(SCENE_INDEX_KEY);
 }
+function clearAllSingleRecordings() {
+  const singles = listSingleRecordings();
+  let removed = 0;
+  for (const name of singles) {
+    if (deleteRecording(name)) removed++;
+  }
+  return removed;
+}
+function clearAllStudios() {
+  const scenes = listScenes();
+  let sceneCount = 0;
+  for (const s of scenes) {
+    if (deleteScene(s)) sceneCount++;
+  }
+  const allRecs = listRecordings();
+  let clipCount = 0;
+  for (const r of allRecs) {
+    const meta = getRecordingMeta(r);
+    if (meta?.isStudioClip || r.startsWith("__st_") || r.startsWith("__npc_")) {
+      if (deleteRecording(r)) clipCount++;
+    }
+  }
+  return { scenes: sceneCount, clips: clipCount };
+}
 
 // src/recorder.ts
 var SLOTS = [
@@ -269,7 +293,7 @@ var EXCLUDED_MOB_TYPES = [
 ];
 var SWING_DURATION_TICKS = 6;
 var MOB_SCAN_RADIUS = 24;
-var MAX_MOBS_PER_FRAME = 16;
+var MAX_MOBS_PER_FRAME = 24;
 var active;
 var lastCompleted;
 var hooksRegistered = false;
@@ -320,6 +344,13 @@ function captureNearbyMobs(player, center) {
       location: center,
       maxDistance: MOB_SCAN_RADIUS,
       excludeTypes: EXCLUDED_MOB_TYPES
+    });
+    entities.sort((a, b) => {
+      const pa = a.location;
+      const pb = b.location;
+      const da = (pa.x - center.x) ** 2 + (pa.y - center.y) ** 2 + (pa.z - center.z) ** 2;
+      const db = (pb.x - center.x) ** 2 + (pb.y - center.y) ** 2 + (pb.z - center.z) ** 2;
+      return da - db;
     });
     for (const ent of entities) {
       if (out.length >= MAX_MOBS_PER_FRAME) break;
@@ -1213,9 +1244,17 @@ function syncNearbyMobs(active2, mobs, dim) {
         mobEnt.clearVelocity();
         mobEnt.teleport(pos, { rotation: m.rot });
       } else if (mDist > 0.025) {
-        mobEnt.clearVelocity();
-        mobEnt.applyImpulse({ x: mdx * 0.9, y: mdy * 0.85, z: mdz * 0.9 });
-        mobEnt.setRotation(m.rot);
+        try {
+          mobEnt.clearVelocity();
+          mobEnt.applyImpulse({
+            x: mdx * 0.9,
+            y: Math.abs(mdy) > 0.06 ? Math.max(-0.35, Math.min(0.45, mdy * 0.65)) : 0,
+            z: mdz * 0.9
+          });
+          mobEnt.setRotation(m.rot);
+        } catch {
+          mobEnt.teleport(pos, { rotation: m.rot });
+        }
       } else {
         mobEnt.setRotation(m.rot);
       }
@@ -1415,12 +1454,27 @@ function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPo
               });
             }
           }
+        } else if (inWater && !frame.flags.isFlying) {
+          if (isMovingHoriz && stepHoriz > 0.015) {
+            sim.move(stepX / stepHoriz, stepZ / stepHoriz, frame.flags.isSwimming ? 1 : 0.75);
+          } else {
+            sim.stopMoving();
+          }
+          const curVel = sim.getVelocity();
+          const wantVy = Math.abs(errY) > 0.08 ? Math.max(-0.26, Math.min(0.28, errY * 0.42)) : 0;
+          if (horizErr > 0.25 || Math.abs(errY) > 0.08) {
+            sim.applyImpulse({
+              x: (errX * 0.45 - curVel.x) * 0.45,
+              y: wantVy - curVel.y * 0.35,
+              z: (errZ * 0.45 - curVel.z) * 0.45
+            });
+          }
         } else {
           sim.stopMoving();
           const curVel = sim.getVelocity();
           const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
           const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
-          const wantVy = frame.flags.isFlying ? (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65 : Math.abs(errY) > 0.08 ? Math.max(-0.24, Math.min(0.24, errY * 0.35)) : curVel.y;
+          const wantVy = (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65;
           sim.applyImpulse({
             x: (leadVx - curVel.x) * 0.7,
             y: wantVy - curVel.y,
@@ -2734,6 +2788,8 @@ var draft = {
   recordingClone: false,
   activeDelayTick: 0
 };
+var staticNpcs = [];
+var npcCounter = 0;
 function getStudioDraft() {
   return {
     active: draft.active,
@@ -2743,12 +2799,33 @@ function getStudioDraft() {
     activeDelayTick: draft.activeDelayTick
   };
 }
+function getStaticNpcs() {
+  return [...staticNpcs];
+}
+function combinedStageTracks() {
+  return [...draft.tracks, ...staticNpcs];
+}
+function refreshStagePreview(previewTick = 0) {
+  const tracks = combinedStageTracks();
+  if (tracks.length > 0) {
+    playDraftTracks(tracks, draft.active ? ".studio_draft" : ".static_npcs", previewTick);
+  } else {
+    stopPlayback();
+  }
+}
 function startSingleTakeRecording(player) {
   draft.recordingClone = false;
+  if (staticNpcs.length > 0) {
+    playDraftTracks(staticNpcs, ".static_npcs", 0);
+  }
   return startRecording(player);
 }
 function startFreshStudioClone1(player) {
-  stopPlayback();
+  if (staticNpcs.length > 0) {
+    playDraftTracks(staticNpcs, ".static_npcs", 0);
+  } else {
+    stopPlayback();
+  }
   draft.active = true;
   draft.draftId = `s${Date.now() % 1e5}`;
   draft.tracks = [];
@@ -2766,8 +2843,9 @@ function startNextStudioClone(player, delayTick = 0) {
   const tick = Math.max(0, Math.floor(delayTick));
   draft.activeDelayTick = tick;
   draft.recordingClone = true;
-  if (draft.tracks.length > 0) {
-    playDraftTracks(draft.tracks, ".studio_draft");
+  const tracks = combinedStageTracks();
+  if (tracks.length > 0) {
+    playDraftTracks(tracks, ".studio_draft");
   }
   if (!startRecording(player)) {
     draft.recordingClone = false;
@@ -2789,24 +2867,14 @@ function saveCurrentStudioClone(actorName, skinId, holdFinalPose, isSlim = false
   }
   draft.recordingClone = false;
   draft.activeDelayTick = 0;
-  if (draft.tracks.length > 0) {
-    const previewTick = holdFinalPose ? 999999 : 0;
-    playDraftTracks(draft.tracks, ".studio_draft", previewTick);
-  }
+  const previewTick = holdFinalPose ? 999999 : 0;
+  refreshStagePreview(previewTick);
   return { cloneNumber, clipName };
 }
 function summonStaticStudioClone(player, actorName, skinId, isSlim, capeId = 0, copyPlayerGear = false) {
-  stopPlayback();
-  if (!draft.active) {
-    draft.active = true;
-    draft.draftId = `s${Date.now() % 1e5}`;
-    draft.tracks = [];
-    draft.activeDelayTick = 0;
-  }
-  draft.recordingClone = false;
-  const cloneNumber = draft.tracks.length + 1;
-  const clipName = `__st_${draft.draftId}_c${cloneNumber}`;
-  const cleanName = actorName.trim() || `NPC ${cloneNumber}`;
+  const npcNumber = ++npcCounter;
+  const clipName = `__npc_${Date.now() % 1e5}_${npcNumber}`;
+  const cleanName = actorName.trim() || `NPC ${staticNpcs.length + 1}`;
   const loc = player.location;
   const rot = player.getRotation();
   const eq = copyPlayerGear ? captureEquipment(player) : {};
@@ -2846,11 +2914,36 @@ function summonStaticStudioClone(player, actorName, skinId, isSlim, capeId = 0, 
     blockChanges: []
   };
   saveRecording(rec);
-  draft.tracks.push(
+  staticNpcs.push(
     makeTrack(clipName, 0, { x: 0, y: 0, z: 0 }, cleanName, skinId, true, isSlim, capeId)
   );
-  playDraftTracks(draft.tracks, ".studio_draft", 0);
-  return { cloneNumber, clipName };
+  refreshStagePreview(0);
+  return { cloneNumber: staticNpcs.length, clipName };
+}
+function removeStaticNpc(index) {
+  if (index < 0 || index >= staticNpcs.length) return false;
+  const removed = staticNpcs.splice(index, 1)[0];
+  if (removed) deleteRecording(removed.recordingName);
+  refreshStagePreview(0);
+  return true;
+}
+function clearAllStaticNpcs() {
+  const count = staticNpcs.length;
+  for (const n of staticNpcs) {
+    deleteRecording(n.recordingName);
+  }
+  staticNpcs.length = 0;
+  refreshStagePreview(0);
+  return count;
+}
+function updateStaticNpcInPlace(index, actorName, skinId, isSlim, capeId) {
+  const tr = staticNpcs[index];
+  if (!tr) return false;
+  tr.actorName = actorName.trim() || tr.actorName;
+  tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
+  if (isSlim !== void 0) tr.isSlim = isSlim;
+  if (capeId !== void 0) tr.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
+  return true;
 }
 function finalizeStudioDraft(studioName) {
   stopPlayback();
@@ -2868,15 +2961,13 @@ function removeDraftClone(index) {
   if (index < 0 || index >= draft.tracks.length) return false;
   const removed = draft.tracks.splice(index, 1)[0];
   if (removed) deleteRecording(removed.recordingName);
-  if (draft.tracks.length > 0) {
-    playDraftTracks(draft.tracks, ".studio_draft", 0);
-  } else {
-    stopPlayback();
+  if (draft.tracks.length === 0) {
     draft.active = false;
     draft.draftId = "";
     draft.recordingClone = false;
     draft.activeDelayTick = 0;
   }
+  refreshStagePreview(0);
   return true;
 }
 function updateDraftCloneInPlace(index, actorName, skinId, holdFinalPose, isSlim, capeId) {
@@ -2890,7 +2981,6 @@ function updateDraftCloneInPlace(index, actorName, skinId, holdFinalPose, isSlim
   return true;
 }
 function discardStudioDraft() {
-  stopPlayback();
   for (const t of draft.tracks) {
     deleteRecording(t.recordingName);
   }
@@ -2899,10 +2989,11 @@ function discardStudioDraft() {
   draft.tracks = [];
   draft.recordingClone = false;
   draft.activeDelayTick = 0;
+  refreshStagePreview(0);
 }
 function stopSoloTake() {
   const rec = stopRecording();
-  stopPlayback();
+  refreshStagePreview(0);
   draft.recordingClone = false;
   return rec?.frames.length ?? 0;
 }
@@ -3064,6 +3155,11 @@ async function openDirectorMenu(player) {
     actions.push(() => openRecordModeMenu(player));
     form.button("Summon Static Player (NPC Prop)", "textures/items/clone_tool");
     actions.push(() => openSummonStaticCloneModal(player));
+    const npcs = getStaticNpcs();
+    if (npcs.length > 0) {
+      form.button(`Edit / Remove Static NPCs (${npcs.length})`, "textures/items/edit_tool");
+      actions.push(() => openStaticNpcManager(player));
+    }
   }
   if (unsaved && !draft2.active && !recActive) {
     form.button(`Save Last Single Take (${unsaved.frames.length}t)`, "textures/items/clone_tool");
@@ -3163,26 +3259,76 @@ Pick what you want to do next:`);
   }
 }
 async function openRecordModeMenu(player) {
-  const form = new ActionFormData().title("mcp:Start Recording").body("\xA7fChoose Single Take, Multi-Clone Studio, or Summon a Static Player NPC (poses & gear).");
+  const npcs = getStaticNpcs();
+  const npcNote = npcs.length > 0 ? `
+\xA77(${npcs.length} Static NPC(s) will stay on stage while you record.)` : "";
+  const form = new ActionFormData().title("mcp:Start Recording").body(`\xA7fChoose Single Take (one player) or Multi-Clone Studio (Clone #1).${npcNote}`);
   form.button("Single Take (One Player)", "textures/items/record_tool");
   form.button("Multi-Clone Studio (Start Clone #1)", "textures/items/clone_tool");
-  form.button("Summon Static Player (NPC / Custom Gear)", "textures/items/edit_tool");
   const res = await form.show(player);
   if (res.canceled || res.selection === void 0) return;
   if (res.selection === 0) {
     if (startSingleTakeRecording(player)) {
       player.sendMessage("\xA7c* [Single] Recording started (20Hz). Click Record Tool or Save Clone Tool when done.");
     }
-  } else if (res.selection === 1) {
+  } else {
     const id = startFreshStudioClone1(player);
     if (id) {
       player.sendMessage(
         "\xA7c* [Studio] Clone #1 recording started! Act out your moves, then click the Save Clone Tool when done."
       );
     }
-  } else {
-    await openSummonStaticCloneModal(player);
   }
+}
+async function openCloneToolMenu(player) {
+  const npcs = getStaticNpcs();
+  const form = new ActionFormData().title("mcp:Clones & Static NPCs").body(`\xA7fStart a Multi-Clone Studio recording, or summon & manage unlimited Static NPCs (${npcs.length} active).`);
+  form.button("Start Multi-Clone Studio (Record Clone #1)", "textures/items/record_tool");
+  form.button("Summon Static NPC (Unlimited Props)", "textures/items/clone_tool");
+  form.button(`Edit / Remove Static NPCs (${npcs.length})`, "textures/items/edit_tool");
+  form.button("Open Director Remote", "textures/items/director_remote");
+  const res = await form.show(player);
+  if (res.canceled || res.selection === void 0) return;
+  if (res.selection === 0) {
+    const id = startFreshStudioClone1(player);
+    if (id) {
+      player.sendMessage(
+        "\xA7c* [Studio] Clone #1 recording started! Act out your moves, then click the Save Clone Tool when done."
+      );
+    }
+  } else if (res.selection === 1) {
+    await openSummonStaticCloneModal(player);
+  } else if (res.selection === 2) {
+    await openStaticNpcManager(player);
+  } else {
+    await openDirectorMenu(player);
+  }
+}
+async function openStaticNpcManager(player) {
+  const npcs = getStaticNpcs();
+  const form = new ActionFormData().title("mcp:Static NPCs").body(`\xA7f${npcs.length} Static NPC(s) spawned. Edit skin, cape, gear, or remove anytime.`);
+  form.button("Summon Another Static NPC", "textures/items/clone_tool");
+  for (let i = 0; i < npcs.length; i++) {
+    const n = npcs[i];
+    form.button(`Edit #${i + 1} ${n.actorName} (${skinName(n.skinId)})`, skinCardIcon(n.skinId));
+  }
+  if (npcs.length > 0) {
+    form.button(`Clear All Static NPCs (${npcs.length})`, "textures/ui/mocap/trash");
+  }
+  const res = await form.show(player);
+  if (res.canceled || res.selection === void 0) return;
+  if (res.selection === 0) {
+    await openSummonStaticCloneModal(player);
+    return;
+  }
+  if (npcs.length > 0 && res.selection === npcs.length + 1) {
+    const removed = clearAllStaticNpcs();
+    player.sendMessage(`\xA7c[NPC] Cleared ${removed} Static NPC(s).`);
+    return;
+  }
+  const npcIdx = res.selection - 1;
+  const draft2 = getStudioDraft();
+  await openQuickEditActiveCloneActions(player, draft2.tracks.length + npcIdx);
 }
 function normalizeItemSpec(raw) {
   let clean = raw.trim().toLowerCase();
@@ -3207,8 +3353,7 @@ function shortItemName(it) {
   return it ? it.typeId.replace("minecraft:", "") : "none";
 }
 async function openSummonStaticCloneModal(player) {
-  const draft2 = getStudioDraft();
-  const nextNum = draft2.tracks.length + 1;
+  const nextNum = getStaticNpcs().length + 1;
   const modal = new ModalFormData().title("mcp:Summon Static NPC").textField("\xA7fClone / NPC NameTag", `NPC ${nextNum}`, { defaultValue: `NPC ${nextNum}` }).toggle("\xA7eChoose Skin With Front-View Cards?", { defaultValue: false }).toggle("\xA7dChoose Cape With Card Previews?", { defaultValue: false }).toggle("\xA7bCopy My Current Armor & Held Items?", { defaultValue: true });
   const mr = await modal.show(player);
   if (mr.canceled || !mr.formValues) return;
@@ -3235,7 +3380,7 @@ async function openSummonStaticCloneModal(player) {
     copyGear
   );
   player.sendMessage(
-    `\xA7a[Studio] Summoned NPC #'${out.cloneNumber}' ('${tag}'). Click it with the \xA7eEdit Clone\xA7a tool anytime to change skin, cape, weapon, or armor!`
+    `\xA7a[NPC] Summoned '${tag}' (#${out.cloneNumber}). Right-click with \xA7eEdit Clone\xA7a tool anytime for skin, cape, weapon, or armor!`
   );
 }
 async function openStopSingleTakeFlow(player) {
@@ -3480,12 +3625,26 @@ async function openSavedStudioManager(player) {
     player.sendMessage("\xA7e[Studio] No saved Studios yet.");
     return;
   }
-  const pick = new ActionFormData().title("mcp:Manage Saved Studios").body("\xA7fPick a Studio to Play, Edit Clones, Rename, or Delete.");
+  const pick = new ActionFormData().title("mcp:Manage Saved Studios").body("\xA7fPick a Studio to Play, Edit Clones, Rename, Delete, or Clear All.");
   for (const s of scenes) {
     pick.button(`.${s} (${getSceneTrackCount(s)} clones)`, "textures/items/clone_tool");
   }
+  pick.button(`Clear All Studios & Cache (${scenes.length})`, "textures/ui/mocap/trash");
   const r = await pick.show(player);
   if (r.canceled || r.selection === void 0) return;
+  if (r.selection === scenes.length) {
+    const okClear = await confirmDeleteModal(
+      player,
+      `Clear ALL ${scenes.length} Studio(s) & studio cache? (Pack & Single Takes stay safe)`
+    );
+    if (okClear) {
+      stopPlayback();
+      discardStudioDraft();
+      const res2 = clearAllStudios();
+      player.sendMessage(`\xA7c[Studio] Cleared ${res2.scenes} Studio(s) and ${res2.clips} cached studio clip(s).`);
+    }
+    return;
+  }
   const sceneName = scenes[r.selection];
   const scene = loadScene(sceneName);
   if (!scene) {
@@ -3670,17 +3829,27 @@ async function openQuickEditCloneFlow(player, forcedIdx) {
     await openDraftCloneManager(player);
     return;
   }
-  const form = new ActionFormData().title("mcp:Manage Saved Clips").body("\xA7fNo clones currently playing. Manage saved Multi-Clone Studios or Single Takes:");
-  form.button("Manage Studios (Skin / Rename / Delete)", "textures/items/clone_tool");
-  form.button("Manage Single Takes (Skin / Rename / Delete)", "textures/items/edit_tool");
+  const npcs = getStaticNpcs();
+  const form = new ActionFormData().title("mcp:Manage Saved Clips").body("\xA7fNo clones currently playing. Edit Static NPCs, Studios, or Single Takes:");
+  form.button(`Static NPCs (${npcs.length} active - Summon / Edit / Clear)`, "textures/items/edit_tool");
+  form.button("Manage Studios (Skin / Rename / Clear All)", "textures/items/clone_tool");
+  form.button("Manage Single Takes (Skin / Rename / Clear All)", "textures/items/playback_tool");
   const res = await form.show(player);
   if (res.canceled || res.selection === void 0) return;
-  if (res.selection === 0) await openSavedStudioManager(player);
+  if (res.selection === 0) await openStaticNpcManager(player);
+  else if (res.selection === 1) await openSavedStudioManager(player);
   else await openSavedSingleTakeManager(player);
 }
 function persistActiveCloneChange(label, trackIdx, nextName, nextSkin, nextForever, nextSlim, nextCape) {
-  if (label === ".studio_draft") {
-    updateDraftCloneInPlace(trackIdx, nextName, nextSkin, nextForever, nextSlim, nextCape);
+  if (label === ".static_npcs") {
+    updateStaticNpcInPlace(trackIdx, nextName, nextSkin, nextSlim, nextCape);
+  } else if (label === ".studio_draft") {
+    const draft2 = getStudioDraft();
+    if (trackIdx < draft2.tracks.length) {
+      updateDraftCloneInPlace(trackIdx, nextName, nextSkin, nextForever, nextSlim, nextCape);
+    } else {
+      updateStaticNpcInPlace(trackIdx - draft2.tracks.length, nextName, nextSkin, nextSlim, nextCape);
+    }
   } else if (label.startsWith(".")) {
     const scene = loadScene(label.slice(1));
     if (scene && scene.tracks[trackIdx]) {
@@ -3938,8 +4107,15 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
     );
     if (!okDel) return;
     stopPlayback();
-    if (status.label === ".studio_draft") {
-      removeDraftClone(trackIdx);
+    if (status.label === ".static_npcs") {
+      removeStaticNpc(trackIdx);
+    } else if (status.label === ".studio_draft") {
+      const draft2 = getStudioDraft();
+      if (trackIdx < draft2.tracks.length) {
+        removeDraftClone(trackIdx);
+      } else {
+        removeStaticNpc(trackIdx - draft2.tracks.length);
+      }
     } else if (status.label.startsWith(".")) {
       removeTrackFromScene(status.label.slice(1), trackIdx);
     } else {
@@ -3954,14 +4130,27 @@ async function openSavedSingleTakeManager(player) {
     player.sendMessage("\xA7e[Single] No saved Single Takes yet.");
     return;
   }
-  const pick = new ActionFormData().title("mcp:Manage Single Takes").body("\xA7fPick a recording to Play, Change Skin Cards, Toggle Slim, Rename, or Delete.");
+  const pick = new ActionFormData().title("mcp:Manage Single Takes").body("\xA7fPick a recording to Play, Change Skin Cards, Toggle Slim, Rename, Delete, or Clear All.");
   for (const r2 of singles) {
     const meta2 = getRecordingMeta(r2);
     const label = meta2 && meta2.actorName !== r2 ? `${r2} (${meta2.actorName})` : r2;
     pick.button(`${label} [${meta2?.ticks ?? 0}t]`, skinCardIcon(meta2?.skinId ?? 0));
   }
+  pick.button(`Clear All Single Recordings (${singles.length})`, "textures/ui/mocap/trash");
   const r = await pick.show(player);
   if (r.canceled || r.selection === void 0) return;
+  if (r.selection === singles.length) {
+    const okClear = await confirmDeleteModal(
+      player,
+      `Clear ALL ${singles.length} Single Recording(s)? (Studios & pack stay safe)`
+    );
+    if (okClear) {
+      stopPlayback();
+      const count = clearAllSingleRecordings();
+      player.sendMessage(`\xA7c[Single] Cleared ${count} Single Recording(s).`);
+    }
+    return;
+  }
   const recName = singles[r.selection];
   const meta = getRecordingMeta(recName);
   const currentSkin = meta?.skinId ?? 0;
@@ -4099,14 +4288,7 @@ world4.afterEvents.itemUse.subscribe((ev) => {
       void openStudioDraftMenu(player);
       return;
     }
-    if (getLastRecording()) {
-      void openDirectorMenu(player);
-      return;
-    }
-    player.sendMessage(
-      "\xA7e[Studio] Opening Record / Summon NPC menu \u2014 pick Multi-Clone Studio or Summon Static Player!"
-    );
-    void openRecordModeMenu(player);
+    void openCloneToolMenu(player);
     return;
   }
   if (typeId === "mocap:edit_tool") {

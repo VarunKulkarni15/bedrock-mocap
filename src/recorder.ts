@@ -103,7 +103,7 @@ const EXCLUDED_MOB_TYPES = [
 
 const SWING_DURATION_TICKS = 6;
 const MOB_SCAN_RADIUS = 24;
-const MAX_MOBS_PER_FRAME = 16;
+const MAX_MOBS_PER_FRAME = 24;
 
 let active: ActiveRecorder | undefined;
 let lastCompleted: MocapRecording | undefined;
@@ -166,6 +166,13 @@ function captureNearbyMobs(player: Player, center: Vec3): MobSnapshot[] {
       location: center,
       maxDistance: MOB_SCAN_RADIUS,
       excludeTypes: EXCLUDED_MOB_TYPES
+    });
+    entities.sort((a, b) => {
+      const pa = a.location;
+      const pb = b.location;
+      const da = (pa.x - center.x) ** 2 + (pa.y - center.y) ** 2 + (pa.z - center.z) ** 2;
+      const db = (pb.x - center.x) ** 2 + (pb.y - center.y) ** 2 + (pb.z - center.z) ** 2;
+      return da - db;
     });
     for (const ent of entities) {
       if (out.length >= MAX_MOBS_PER_FRAME) break;

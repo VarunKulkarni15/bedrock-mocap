@@ -437,9 +437,17 @@ function syncNearbyMobs(active: ActiveTrack, mobs: MobSnapshot[] | undefined, di
         mobEnt.clearVelocity();
         mobEnt.teleport(pos, { rotation: m.rot });
       } else if (mDist > 0.025) {
-        mobEnt.clearVelocity();
-        mobEnt.applyImpulse({ x: mdx * 0.9, y: mdy * 0.85, z: mdz * 0.9 });
-        mobEnt.setRotation(m.rot);
+        try {
+          mobEnt.clearVelocity();
+          mobEnt.applyImpulse({
+            x: mdx * 0.9,
+            y: Math.abs(mdy) > 0.06 ? Math.max(-0.35, Math.min(0.45, mdy * 0.65)) : 0,
+            z: mdz * 0.9
+          });
+          mobEnt.setRotation(m.rot);
+        } catch {
+          mobEnt.teleport(pos, { rotation: m.rot });
+        }
       } else {
         mobEnt.setRotation(m.rot);
       }
@@ -664,16 +672,27 @@ function applyActorFrame(
               });
             }
           }
+        } else if (inWater && !frame.flags.isFlying) {
+          if (isMovingHoriz && stepHoriz > 0.015) {
+            sim.move(stepX / stepHoriz, stepZ / stepHoriz, frame.flags.isSwimming ? 1.0 : 0.75);
+          } else {
+            sim.stopMoving();
+          }
+          const curVel = sim.getVelocity();
+          const wantVy = Math.abs(errY) > 0.08 ? Math.max(-0.26, Math.min(0.28, errY * 0.42)) : 0;
+          if (horizErr > 0.25 || Math.abs(errY) > 0.08) {
+            sim.applyImpulse({
+              x: (errX * 0.45 - curVel.x) * 0.45,
+              y: wantVy - curVel.y * 0.35,
+              z: (errZ * 0.45 - curVel.z) * 0.45
+            });
+          }
         } else {
           sim.stopMoving();
           const curVel = sim.getVelocity();
           const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
           const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
-          const wantVy = frame.flags.isFlying
-            ? (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65
-            : Math.abs(errY) > 0.08
-              ? Math.max(-0.24, Math.min(0.24, errY * 0.35))
-              : curVel.y;
+          const wantVy = (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65;
           sim.applyImpulse({
             x: (leadVx - curVel.x) * 0.7,
             y: wantVy - curVel.y,

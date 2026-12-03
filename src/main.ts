@@ -5,6 +5,7 @@ import { registerCommands } from "./commands.js";
 import { getStudioDraft } from "./studio.js";
 import {
   launchNextStudioClone,
+  openCloneToolMenu,
   openDirectorMenu,
   openDraftRecordChoiceMenu,
   openPlayPicker,
@@ -74,15 +75,7 @@ world.afterEvents.itemUse.subscribe((ev) => {
       return;
     }
 
-    if (getLastRecording()) {
-      void openDirectorMenu(player);
-      return;
-    }
-
-    player.sendMessage(
-      "§e[Studio] Opening Record / Summon NPC menu — pick Multi-Clone Studio or Summon Static Player!"
-    );
-    void openRecordModeMenu(player);
+    void openCloneToolMenu(player);
     return;
   }
 

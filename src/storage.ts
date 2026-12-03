@@ -265,3 +265,29 @@ export function renameScene(oldName: string, newName: string): boolean {
 export function listScenes(): string[] {
   return readIndex(SCENE_INDEX_KEY);
 }
+
+export function clearAllSingleRecordings(): number {
+  const singles = listSingleRecordings();
+  let removed = 0;
+  for (const name of singles) {
+    if (deleteRecording(name)) removed++;
+  }
+  return removed;
+}
+
+export function clearAllStudios(): { scenes: number; clips: number } {
+  const scenes = listScenes();
+  let sceneCount = 0;
+  for (const s of scenes) {
+    if (deleteScene(s)) sceneCount++;
+  }
+  const allRecs = listRecordings();
+  let clipCount = 0;
+  for (const r of allRecs) {
+    const meta = getRecordingMeta(r);
+    if (meta?.isStudioClip || r.startsWith("__st_") || r.startsWith("__npc_")) {
+      if (deleteRecording(r)) clipCount++;
+    }
+  }
+  return { scenes: sceneCount, clips: clipCount };
+}
