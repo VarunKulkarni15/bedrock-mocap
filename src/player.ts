@@ -445,9 +445,7 @@ function lookTargetFromRot(pos: Vec3, rot: Vec2, sneaking: boolean): Vec3 {
 
 function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension): boolean {
   const name = active.track.actorName || active.recording.name;
-  const wantSimulated =
-    playbackMode === "simulated" && active.track.skinId === 0 && !active.track.isSlim;
-  if (wantSimulated) {
+  if (playbackMode === "simulated") {
     try {
       const sim = spawnSimulatedPlayer(
         { dimension: dim, x: worldPos.x, y: worldPos.y, z: worldPos.z },
@@ -457,10 +455,12 @@ function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension)
       sim.addTag("mocap_sim");
       sim.nameTag = name;
       try {
+        sim.setProperty("mocap:skin_id", Math.max(0, Math.min(23, Math.floor(active.track.skinId))));
+        sim.setProperty("mocap:is_slim", Boolean(active.track.isSlim));
         sim.selectedSlotIndex = 0;
         sim.setItem(new ItemStack("minecraft:arrow", 64), 9, false);
       } catch {
-        // Ignore optional slot setup
+        // Ignore optional slot/property setup
       }
       active.simPlayer = sim;
       active.entity = sim;
@@ -472,7 +472,7 @@ function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension)
       if (!warnedBetaFallback) {
         warnedBetaFallback = true;
         world.sendMessage(
-          "§e[Mocap] Enable 'Beta APIs' in World Settings -> Experiments for real SimulatedPlayer clones (Actions & Stuff, 3D bow & fishing line). Using Mannequin fallback."
+          "§e[Mocap] Enable 'Beta APIs' in World Settings -> Experiments for real SimulatedPlayer clones. Using Mannequin fallback."
         );
       }
     }
@@ -1475,10 +1475,10 @@ export function applyLiveCloneAppearance(
     playbackMode = targetMode;
     for (const t of playback.tracks) removeTrackActor(t);
     scrubToTick(playback.cursor);
-    return { ok: true, isSimulated: playbackMode === "simulated" && cleanSkin === 0 && !tr.track.isSlim };
+    return { ok: true, isSimulated: playbackMode === "simulated" };
   }
 
-  const wantSim = playbackMode === "simulated" && cleanSkin === 0 && !tr.track.isSlim;
+  const wantSim = playbackMode === "simulated";
   if (wantSim !== tr.isSimulated) {
     removeTrackActor(tr);
     const dim = world.getDimension(playback.dimensionId);
@@ -1495,6 +1495,12 @@ export function applyLiveCloneAppearance(
 
   if (tr.isSimulated && tr.simPlayer?.isValid) {
     tr.simPlayer.nameTag = cleanName;
+    try {
+      tr.simPlayer.setProperty("mocap:skin_id", cleanSkin);
+      tr.simPlayer.setProperty("mocap:is_slim", Boolean(tr.track.isSlim));
+    } catch {
+      // Ignore property sync error
+    }
     return { ok: true, isSimulated: true };
   }
   if (tr.entity?.isValid) {

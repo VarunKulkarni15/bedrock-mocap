@@ -48,6 +48,22 @@ function actorPlayer(origin: CustomCommandOrigin): Player | undefined {
   return ent && ent.typeId === "minecraft:player" ? (ent as Player) : undefined;
 }
 
+function giveMocapKit(p: Player): void {
+  const inv = p.getComponent(EntityComponentTypes.Inventory) as
+    | EntityInventoryComponent
+    | undefined;
+  const container = inv?.container;
+  if (!container) return;
+  container.setItem(0, new ItemStack("mocap:record_tool", 1));
+  container.setItem(1, new ItemStack("mocap:clone_tool", 1));
+  container.setItem(2, new ItemStack("mocap:director_remote", 1));
+  container.setItem(3, new ItemStack("mocap:playback_tool", 1));
+  container.setItem(4, new ItemStack("mocap:edit_tool", 1));
+  p.sendMessage(
+    "§e[Mocap Note] Put §bBedrock Mocap [RP]§e ABOVE other packs for all 24 SimulatedPlayer skins. Using Actions & Stuff? Merge its .mcpack in §bdocs/index.html§e to keep BOTH animations + custom skins!"
+  );
+}
+
 export function registerCommands(): void {
   system.beforeEvents.startup.subscribe((ev) => {
     const reg = ev.customCommandRegistry;
@@ -233,16 +249,7 @@ export function registerCommands(): void {
         const p = actorPlayer(origin);
         if (!p) return fail("Run this command as a player.");
         system.run(() => {
-          const inv = p.getComponent(EntityComponentTypes.Inventory) as
-            | EntityInventoryComponent
-            | undefined;
-          const container = inv?.container;
-          if (!container) return;
-          container.setItem(0, new ItemStack("mocap:record_tool", 1));
-          container.setItem(1, new ItemStack("mocap:clone_tool", 1));
-          container.setItem(2, new ItemStack("mocap:director_remote", 1));
-          container.setItem(3, new ItemStack("mocap:playback_tool", 1));
-          container.setItem(4, new ItemStack("mocap:edit_tool", 1));
+          giveMocapKit(p);
         });
         return ok("Equipped 5 mocap tools in hotbar slots 1-5.");
       }
@@ -264,7 +271,6 @@ export function registerCommands(): void {
     );
   });
 
-  // Also support /scriptevent mocap:<subcommand>
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (!ev.id.startsWith("mocap:")) return;
     const cmd = ev.id.slice("mocap:".length);
@@ -275,7 +281,9 @@ export function registerCommands(): void {
         ? (ev.sourceEntity as Player)
         : undefined;
 
-    if (cmd === "rec_start" && srcPlayer) {
+    if (cmd === "kit" && srcPlayer) {
+      giveMocapKit(srcPlayer);
+    } else if (cmd === "rec_start" && srcPlayer) {
       if (startRecording(srcPlayer)) srcPlayer.sendMessage("§c[Mocap] Recording started.");
     } else if (cmd === "rec_stop") {
       const rec = stopRecording();

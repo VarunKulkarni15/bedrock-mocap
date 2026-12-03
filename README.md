@@ -16,9 +16,10 @@ This release is an **early public Beta**:
 
 ## ✨ Key Features
 
-- **Real Player Clones (`SimulatedPlayer` Mode) + Mannequin Toggle (`mocap:actor`):**
-  - Default **Real Player Mode** spawns genuine `minecraft:player` entities (`SimulatedPlayer`) with native walking, sprinting, crouching, swimming, flying, bow drawback + arrows, wind charges, fishing rod cast/bobber/string, shield blocking, and **100% compatibility with client animation packs like Actions & Stuff**.
-  - **Mannequin Mode** lets you switch to custom `mocap:actor` rigs with 10 built-in skin presets (`skin_0`–`skin_9`).
+- **Real Player Clones (`SimulatedPlayer` Mode) + Fallback Mannequin (`mocap:actor`):**
+  - Default **Real Player Mode** spawns genuine `minecraft:player` entities (`SimulatedPlayer`) for **both Single Takes and Multi-Clone Studios**, supporting all **24 skins (`skin_0`–`custom_8`)** + **Slim (`3px`) / Wide (`4px`)** arm geometry directly on `minecraft:player` while leaving real players' Dressing Room skins untouched (`mocap:skin_id == -1`).
+  - Place **Bedrock Motion Capture [RP]** above other packs for all 24 `SimulatedPlayer` skins, **or** use the browser **[Animation Pack Patcher](./docs/index.html)** to merge packs like **Actions & Stuff** cleanly with Mocap's 24 skins!
+  - **Mannequin Mode (`mocap:actor`)** remains available when Beta APIs is off.
 - **Isolated Multi-Clone Studio vs. Single Takes:**
   - **Single Takes** (`Record Single Take`) stay completely separate from **Multi-Clone Studios** (`Multi-Clone Studio`).
   - **Stay Frozen Forever Toggle:** Choose whether each clone despawns at the end of its clip or stays frozen on its final pose indefinitely.
@@ -49,9 +50,9 @@ Run `/mocap:kit` to receive all 5 studio tools in hotbar slots `1–5`:
 - **Your Skin As Default Everywhere (`Skin ID 0` -> `NotVictno`) + 24 Front-View Skin Cards:**
   - Every new Single Take and Studio Clone defaults to **NotVictno (`Skin ID 0`)** (`victnonew.png` on both `SimulatedPlayer` and `skin_0.png`).
   - Open **Change Skin (24 Front-View Cards)** inside **Edit Clone** or **Director** to visually browse **IgnacioBlades**, **Steve**, **Alex**, **ClownPierce**, **FlameFrags**, **Sharpness**, **MrBeast Gaming**, **PatarHD**, **IcyNutella**, **Technoblade**, **SammyGreen**, **Marlowww**, trending **Laby.net** sweat/girl skins, plus **Custom Slots `custom_1`–`custom_8`**!
-  - Picking any custom skin (`1–23`) automatically uses `mocap:actor` for that clone so the skin changes live in-world even while playing or frozen.
-- **Dedicated Custom Skins Folder (`RP/textures/entity/mocap/custom/`):**
-  - Replace **`custom_1.png`–`custom_8.png`** inside `RP/textures/entity/mocap/custom/` (fixed slot filenames required by Bedrock Resource Packs) OR use **[docs/index.html](./docs/index.html)** to drop PNGs in order and generate a `.mcpack` patch automatically (with live front-view UI cards `card_16`–`card_23` included!).
+  - All clones & Single Takes spawn as real **`SimulatedPlayer` (`minecraft:player`)** entities with their selected skin (`0–23`) and **Slim (`3px`) / Wide (`4px`)** geometry applied live — zero armor clipping.
+- **Dedicated Custom Skins Folder (`RP/textures/entity/mocap/custom/`) & Browser Pack Patcher:**
+  - Replace **`custom_1.png`–`custom_8.png`** inside `RP/textures/entity/mocap/custom/` OR use **[docs/index.html](./docs/index.html)** (styled in Bedrockmetica obsidian/cyan/gold gradients) to upload skins in order, generate front-view UI cards, and optionally **merge external animation `.mcpack`/`.zip` packs (e.g. Actions & Stuff)** directly in your browser!
 - **Full Rename & Delete Management (`Trash` Icon) + Standard Chat Fonts:**
   - Rename or delete individual clones, whole `.studio` scenes, and Solo Takes cleanly inside Director menus, backed by cached O(1) metadata (`mocap:rec_meta`) for instant menu loading and standard Minecraft bitmap chat formatting.
 
@@ -69,7 +70,7 @@ Download the pre-packaged `.mcaddon` from the **[Releases](../../releases)** pag
 4. In-game, run `/mocap:kit` (requires operator / `GameDirectors` permission).
 
 ### Commands
-- `/mocap:kit` — Give the 4 studio tools
+- `/mocap:kit` (or `/scriptevent mocap:kit`) — Give all 5 studio tools + pack-order tip
 - `/mocap:play <name|.studio>` — Play a single take or `.studio`
 - `/mocap:pause` / `/mocap:resume` / `/mocap:stop`
 - `/mocap:speed <0.1-5.0>` / `/mocap:scrub <tick>`

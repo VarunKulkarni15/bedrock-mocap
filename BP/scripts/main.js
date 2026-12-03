@@ -1164,8 +1164,7 @@ function lookTargetFromRot(pos, rot, sneaking) {
 }
 function spawnActorForTrack(active2, worldPos, dim) {
   const name = active2.track.actorName || active2.recording.name;
-  const wantSimulated = playbackMode === "simulated" && active2.track.skinId === 0 && !active2.track.isSlim;
-  if (wantSimulated) {
+  if (playbackMode === "simulated") {
     try {
       const sim = spawnSimulatedPlayer(
         { dimension: dim, x: worldPos.x, y: worldPos.y, z: worldPos.z },
@@ -1175,6 +1174,8 @@ function spawnActorForTrack(active2, worldPos, dim) {
       sim.addTag("mocap_sim");
       sim.nameTag = name;
       try {
+        sim.setProperty("mocap:skin_id", Math.max(0, Math.min(23, Math.floor(active2.track.skinId))));
+        sim.setProperty("mocap:is_slim", Boolean(active2.track.isSlim));
         sim.selectedSlotIndex = 0;
         sim.setItem(new ItemStack2("minecraft:arrow", 64), 9, false);
       } catch {
@@ -1189,7 +1190,7 @@ function spawnActorForTrack(active2, worldPos, dim) {
       if (!warnedBetaFallback) {
         warnedBetaFallback = true;
         world3.sendMessage(
-          "\xA7e[Mocap] Enable 'Beta APIs' in World Settings -> Experiments for real SimulatedPlayer clones (Actions & Stuff, 3D bow & fishing line). Using Mannequin fallback."
+          "\xA7e[Mocap] Enable 'Beta APIs' in World Settings -> Experiments for real SimulatedPlayer clones. Using Mannequin fallback."
         );
       }
     }
@@ -2079,9 +2080,9 @@ function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSli
     playbackMode = targetMode;
     for (const t of playback.tracks) removeTrackActor(t);
     scrubToTick(playback.cursor);
-    return { ok: true, isSimulated: playbackMode === "simulated" && cleanSkin === 0 && !tr.track.isSlim };
+    return { ok: true, isSimulated: playbackMode === "simulated" };
   }
-  const wantSim = playbackMode === "simulated" && cleanSkin === 0 && !tr.track.isSlim;
+  const wantSim = playbackMode === "simulated";
   if (wantSim !== tr.isSimulated) {
     removeTrackActor(tr);
     const dim = world3.getDimension(playback.dimensionId);
@@ -2094,6 +2095,11 @@ function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSli
   }
   if (tr.isSimulated && tr.simPlayer?.isValid) {
     tr.simPlayer.nameTag = cleanName;
+    try {
+      tr.simPlayer.setProperty("mocap:skin_id", cleanSkin);
+      tr.simPlayer.setProperty("mocap:is_slim", Boolean(tr.track.isSlim));
+    } catch {
+    }
     return { ok: true, isSimulated: true };
   }
   if (tr.entity?.isValid) {
@@ -2171,6 +2177,19 @@ function fail(message) {
 function actorPlayer(origin) {
   const ent = origin.sourceEntity;
   return ent && ent.typeId === "minecraft:player" ? ent : void 0;
+}
+function giveMocapKit(p) {
+  const inv = p.getComponent(EntityComponentTypes3.Inventory);
+  const container = inv?.container;
+  if (!container) return;
+  container.setItem(0, new ItemStack3("mocap:record_tool", 1));
+  container.setItem(1, new ItemStack3("mocap:clone_tool", 1));
+  container.setItem(2, new ItemStack3("mocap:director_remote", 1));
+  container.setItem(3, new ItemStack3("mocap:playback_tool", 1));
+  container.setItem(4, new ItemStack3("mocap:edit_tool", 1));
+  p.sendMessage(
+    "\xA7e[Mocap Note] Put \xA7bBedrock Mocap [RP]\xA7e ABOVE other packs for all 24 SimulatedPlayer skins. Using Actions & Stuff? Merge its .mcpack in \xA7bdocs/index.html\xA7e to keep BOTH animations + custom skins!"
+  );
 }
 function registerCommands() {
   system3.beforeEvents.startup.subscribe((ev) => {
@@ -2334,14 +2353,7 @@ function registerCommands() {
         const p = actorPlayer(origin);
         if (!p) return fail("Run this command as a player.");
         system3.run(() => {
-          const inv = p.getComponent(EntityComponentTypes3.Inventory);
-          const container = inv?.container;
-          if (!container) return;
-          container.setItem(0, new ItemStack3("mocap:record_tool", 1));
-          container.setItem(1, new ItemStack3("mocap:clone_tool", 1));
-          container.setItem(2, new ItemStack3("mocap:director_remote", 1));
-          container.setItem(3, new ItemStack3("mocap:playback_tool", 1));
-          container.setItem(4, new ItemStack3("mocap:edit_tool", 1));
+          giveMocapKit(p);
         });
         return ok("Equipped 5 mocap tools in hotbar slots 1-5.");
       }
@@ -2367,7 +2379,9 @@ function registerCommands() {
     const msg = ev.message.trim();
     const parts = msg ? msg.split(/\s+/) : [];
     const srcPlayer = ev.sourceEntity?.typeId === "minecraft:player" ? ev.sourceEntity : void 0;
-    if (cmd === "rec_start" && srcPlayer) {
+    if (cmd === "kit" && srcPlayer) {
+      giveMocapKit(srcPlayer);
+    } else if (cmd === "rec_start" && srcPlayer) {
       if (startRecording(srcPlayer)) srcPlayer.sendMessage("\xA7c[Mocap] Recording started.");
     } else if (cmd === "rec_stop") {
       const rec = stopRecording();
@@ -2517,7 +2531,7 @@ function stopSoloTake() {
 // src/ui.ts
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 var SKIN_CATALOG = [
-  { id: 0, name: "NotVictno (Default)", tag: "Real Player / Your Skin", slim: false },
+  { id: 0, name: "NotVictno (Default)", tag: "Slim / Your Skin", slim: true },
   { id: 1, name: "IgnacioBlades", tag: "NameMC Wide", slim: false },
   { id: 2, name: "Steve", tag: "Classic Wide", slim: false },
   { id: 3, name: "Alex", tag: "Classic Slim", slim: true },
