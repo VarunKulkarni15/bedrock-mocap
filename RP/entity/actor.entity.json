@@ -35,7 +35,8 @@
         "skin_23": "textures/entity/mocap/custom/custom_8"
       },
       "geometry": {
-        "default": "geometry.humanoid.custom"
+        "default": "geometry.humanoid.custom",
+        "slim": "geometry.humanoid.customSlim"
       },
       "animations": {
         "head": "animation.mocap.actor.head",

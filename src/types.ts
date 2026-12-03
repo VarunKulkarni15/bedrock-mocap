@@ -127,6 +127,7 @@ export interface MocapRecording {
   isStudioClip?: boolean;
   actorName?: string;
   skinId?: number;
+  isSlim?: boolean;
   holdFinalPose?: boolean;
   frames: MocapFrame[];
   blockChanges: BlockChange[];
@@ -146,6 +147,7 @@ export interface MocapTrack {
   offset: Vec3;
   actorName: string;
   skinId: number;
+  isSlim?: boolean;
   holdFinalPose?: boolean;
 }
 

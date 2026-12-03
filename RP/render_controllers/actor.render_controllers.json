@@ -3,6 +3,12 @@
   "render_controllers": {
     "controller.render.mocap.actor": {
       "arrays": {
+        "geometries": {
+          "Array.geos": [
+            "Geometry.default",
+            "Geometry.slim"
+          ]
+        },
         "textures": {
           "Array.skins": [
             "Texture.skin_0",
@@ -32,7 +38,7 @@
           ]
         }
       },
-      "geometry": "Geometry.default",
+      "geometry": "Array.geos[query.property('mocap:is_slim') ? 1 : 0]",
       "materials": [
         {
           "*": "Material.default"

@@ -11,6 +11,7 @@ export interface RecordingMeta {
   isStudioClip: boolean;
   actorName: string;
   skinId: number;
+  isSlim: boolean;
   holdFinalPose: boolean;
   ticks: number;
 }
@@ -99,6 +100,7 @@ export function saveRecording(rec: MocapRecording): void {
     isStudioClip: Boolean(rec.isStudioClip),
     actorName: rec.actorName || rec.name,
     skinId: rec.skinId ?? 0,
+    isSlim: Boolean(rec.isSlim),
     holdFinalPose: Boolean(rec.holdFinalPose),
     ticks: rec.frames.length
   };
@@ -118,6 +120,7 @@ export function getRecordingMeta(name: string): RecordingMeta | undefined {
     isStudioClip: Boolean(r.isStudioClip),
     actorName: r.actorName || r.name,
     skinId: r.skinId ?? 0,
+    isSlim: Boolean(r.isSlim),
     holdFinalPose: Boolean(r.holdFinalPose),
     ticks: r.frames.length
   };
@@ -192,6 +195,7 @@ export function listSingleRecordings(): string[] {
         isStudioClip: Boolean(r.isStudioClip),
         actorName: r.actorName || r.name,
         skinId: r.skinId ?? 0,
+        isSlim: Boolean(r.isSlim),
         holdFinalPose: Boolean(r.holdFinalPose),
         ticks: r.frames.length
       };

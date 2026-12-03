@@ -56,34 +56,39 @@ export interface SkinEntry {
   id: number;
   name: string;
   tag: string;
+  slim: boolean;
 }
 
 export const SKIN_CATALOG: SkinEntry[] = [
-  { id: 0, name: "NotVictno (Default)", tag: "Your Skin" },
-  { id: 1, name: "IgnacioBlades", tag: "NameMC" },
-  { id: 2, name: "Steve", tag: "Classic" },
-  { id: 3, name: "Alex", tag: "Classic" },
-  { id: 4, name: "ClownPierce", tag: "Creator" },
-  { id: 5, name: "FlameFrags", tag: "Creator" },
-  { id: 6, name: "Sharpness", tag: "Creator" },
-  { id: 7, name: "MrBeast Gaming", tag: "Creator" },
-  { id: 8, name: "PatarHD", tag: "Creator" },
-  { id: 9, name: "IcyNutella", tag: "Skin" },
-  { id: 10, name: "Technoblade", tag: "Creator" },
-  { id: 11, name: "SammyGreen", tag: "Sweat" },
-  { id: 12, name: "Marlowww", tag: "Girl Sweat" },
-  { id: 13, name: "Laby Dark Sweat", tag: "Laby" },
-  { id: 14, name: "Laby Zip Sweat", tag: "Laby" },
-  { id: 15, name: "Laby Girl", tag: "Girl" },
-  { id: 16, name: "Custom 1 (Snow)", tag: "custom_1.png" },
-  { id: 17, name: "Custom 2 (Cross)", tag: "custom_2.png" },
-  { id: 18, name: "Custom 3 (Purpled)", tag: "custom_3.png" },
-  { id: 19, name: "Custom 4 (Astelic)", tag: "custom_4.png" },
-  { id: 20, name: "Custom 5 (Niki)", tag: "custom_5.png" },
-  { id: 21, name: "Custom 6 (Coat Girl)", tag: "custom_6.png" },
-  { id: 22, name: "Custom 7 (Sapnap)", tag: "custom_7.png" },
-  { id: 23, name: "Custom 8 (Dream)", tag: "custom_8.png" }
+  { id: 0, name: "NotVictno (Default)", tag: "Slim / Your Skin", slim: true },
+  { id: 1, name: "IgnacioBlades", tag: "NameMC Wide", slim: false },
+  { id: 2, name: "Steve", tag: "Classic Wide", slim: false },
+  { id: 3, name: "Alex", tag: "Classic Slim", slim: true },
+  { id: 4, name: "ClownPierce", tag: "Creator Wide", slim: false },
+  { id: 5, name: "FlameFrags", tag: "Creator Slim", slim: true },
+  { id: 6, name: "Sharpness", tag: "Creator Wide", slim: false },
+  { id: 7, name: "MrBeast Gaming", tag: "Creator Wide", slim: false },
+  { id: 8, name: "PatarHD", tag: "Creator Wide", slim: false },
+  { id: 9, name: "IcyNutella", tag: "Slim", slim: true },
+  { id: 10, name: "Technoblade", tag: "Creator Wide", slim: false },
+  { id: 11, name: "SammyGreen", tag: "Sweat Slim", slim: true },
+  { id: 12, name: "Marlowww", tag: "Girl Slim", slim: true },
+  { id: 13, name: "Laby Dark Sweat", tag: "Laby Slim", slim: true },
+  { id: 14, name: "Laby Zip Sweat", tag: "Laby Slim", slim: true },
+  { id: 15, name: "Laby Girl", tag: "Girl Slim", slim: true },
+  { id: 16, name: "Custom 1 (Snow)", tag: "custom_1.png", slim: true },
+  { id: 17, name: "Custom 2 (Cross)", tag: "custom_2.png", slim: true },
+  { id: 18, name: "Custom 3 (Purpled)", tag: "custom_3.png", slim: true },
+  { id: 19, name: "Custom 4 (Astelic)", tag: "custom_4.png", slim: true },
+  { id: 20, name: "Custom 5 (Niki)", tag: "custom_5.png", slim: true },
+  { id: 21, name: "Custom 6 (Coat Girl)", tag: "custom_6.png", slim: true },
+  { id: 22, name: "Custom 7 (Sapnap)", tag: "custom_7.png", slim: true },
+  { id: 23, name: "Custom 8 (Dream)", tag: "custom_8.png", slim: true }
 ];
+
+function skinDefaultSlim(id: number): boolean {
+  return SKIN_CATALOG[id]?.slim ?? false;
+}
 
 function skinName(id: number): string {
   return SKIN_CATALOG[id]?.name ?? `Skin #${id}`;
@@ -320,7 +325,7 @@ export async function openSaveStudioCloneModal(player: Player): Promise<void> {
     if (picked !== undefined) chosenSkin = picked;
   }
 
-  const out = saveCurrentStudioClone(tag, chosenSkin, forever);
+  const out = saveCurrentStudioClone(tag, chosenSkin, forever, skinDefaultSlim(chosenSkin));
   if (finishNow) {
     await openFinalizeStudioModal(player);
     return;
@@ -400,9 +405,10 @@ async function openDraftCloneManager(player: Player): Promise<void> {
 
   const menu = new ActionFormData()
     .title(`mcp:Draft Clone #${idx + 1}`)
-    .body(`§fClone: §e${tr.actorName}\n§7Skin: §b${skinName(tr.skinId)}\n§7Stay Forever: ${tr.holdFinalPose ? "§aON" : "§cOFF"}`);
+    .body(`§fClone: §e${tr.actorName}\n§7Skin: §b${skinName(tr.skinId)} §7(${tr.isSlim ? "Slim 3px" : "Wide 4px"})\n§7Stay Forever: ${tr.holdFinalPose ? "§aON" : "§cOFF"}`);
 
   menu.button("Change Skin (Front-View Cards)", skinCardIcon(tr.skinId));
+  menu.button(`Toggle Slim Skin (${tr.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`, "textures/items/director_remote");
   menu.button("Rename Clone NameTag", "textures/items/edit_tool");
   menu.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
   menu.button("Delete Clone From Draft", "textures/ui/mocap/trash");
@@ -413,25 +419,31 @@ async function openDraftCloneManager(player: Player): Promise<void> {
   if (act.selection === 0) {
     const picked = await openSkinCardPicker(player, `Choose Skin for ${tr.actorName}`, tr.skinId);
     if (picked !== undefined) {
-      updateDraftCloneInPlace(idx, tr.actorName, picked, Boolean(tr.holdFinalPose));
-      applyLiveCloneAppearance(idx, tr.actorName, picked, Boolean(tr.holdFinalPose));
-      player.sendMessage(`§a[Studio] Set Clone #${idx + 1} skin to ${skinName(picked)}!`);
+      const nextSlim = skinDefaultSlim(picked);
+      updateDraftCloneInPlace(idx, tr.actorName, picked, Boolean(tr.holdFinalPose), nextSlim);
+      applyLiveCloneAppearance(idx, tr.actorName, picked, Boolean(tr.holdFinalPose), nextSlim);
+      player.sendMessage(`§a[Studio] Set Clone #${idx + 1} skin to ${skinName(picked)} (${nextSlim ? "Slim" : "Wide"})!`);
     }
   } else if (act.selection === 1) {
+    const nextSlim = !tr.isSlim;
+    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), nextSlim);
+    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), nextSlim);
+    player.sendMessage(`§a[Studio] Clone #${idx + 1} Arms: ${nextSlim ? "Slim (3px)" : "Wide (4px)"}.`);
+  } else if (act.selection === 2) {
     const m = new ModalFormData()
       .title(`mcp:Rename Clone #${idx + 1}`)
       .textField("§fClone NameTag", tr.actorName, { defaultValue: tr.actorName });
     const mr = await m.show(player);
     if (!mr.canceled && mr.formValues) {
       const next = String(mr.formValues[0] ?? tr.actorName).trim() || tr.actorName;
-      updateDraftCloneInPlace(idx, next, tr.skinId, Boolean(tr.holdFinalPose));
-      applyLiveCloneAppearance(idx, next, tr.skinId, Boolean(tr.holdFinalPose));
+      updateDraftCloneInPlace(idx, next, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim);
+      applyLiveCloneAppearance(idx, next, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim);
       player.sendMessage(`§a[Studio] Renamed Clone #${idx + 1} to '${next}'.`);
     }
-  } else if (act.selection === 2) {
+  } else if (act.selection === 3) {
     const nextForever = !tr.holdFinalPose;
-    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, nextForever);
-    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, nextForever);
+    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim);
+    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim);
     player.sendMessage(`§a[Studio] Clone #${idx + 1} Stay Forever: ${nextForever ? "ON" : "OFF"}.`);
   } else {
     removeDraftClone(idx);
@@ -640,6 +652,7 @@ async function openEditSavedCloneAction(
     .body(`§fStudio: §b.${scene.name}\n§fNameTag: §e${tr.actorName}\n§fSkin: §b${skinName(tr.skinId)}\n§fStay Forever: ${tr.holdFinalPose ? "§aON" : "§cOFF"}`);
 
   form.button("Change Skin (Front-View Cards)", skinCardIcon(tr.skinId));
+  form.button(`Toggle Slim Skin (${tr.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`, "textures/items/director_remote");
   form.button("Edit NameTag, Delay & Offset", "textures/items/edit_tool");
   form.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
   form.button("Delete Clone From Studio", "textures/ui/mocap/trash");
@@ -651,12 +664,17 @@ async function openEditSavedCloneAction(
     const picked = await openSkinCardPicker(player, `Skin for ${tr.actorName}`, tr.skinId);
     if (picked !== undefined) {
       tr.skinId = picked;
+      tr.isSlim = skinDefaultSlim(picked);
       saveScene(scene);
-      player.sendMessage(`§a[Studio] Updated #${trackIdx + 1} skin -> ${skinName(picked)}.`);
+      player.sendMessage(`§a[Studio] Updated #${trackIdx + 1} skin -> ${skinName(picked)} (${tr.isSlim ? "Slim" : "Wide"}).`);
     }
   } else if (res.selection === 1) {
-    await openEditSavedCloneModal(player, sceneName, trackIdx);
+    tr.isSlim = !tr.isSlim;
+    saveScene(scene);
+    player.sendMessage(`§a[Studio] Clone #${trackIdx + 1} Arms: ${tr.isSlim ? "Slim (3px)" : "Wide (4px)"}.`);
   } else if (res.selection === 2) {
+    await openEditSavedCloneModal(player, sceneName, trackIdx);
+  } else if (res.selection === 3) {
     tr.holdFinalPose = !tr.holdFinalPose;
     saveScene(scene);
     player.sendMessage(`§a[Studio] Clone #${trackIdx + 1} Stay Forever: ${tr.holdFinalPose ? "ON" : "OFF"}.`);
@@ -821,15 +839,17 @@ function persistActiveCloneChange(
   trackIdx: number,
   nextName: string,
   nextSkin: number,
-  nextForever: boolean
+  nextForever: boolean,
+  nextSlim: boolean
 ): void {
   if (label === ".studio_draft") {
-    updateDraftCloneInPlace(trackIdx, nextName, nextSkin, nextForever);
+    updateDraftCloneInPlace(trackIdx, nextName, nextSkin, nextForever, nextSlim);
   } else if (label.startsWith(".")) {
     const scene = loadScene(label.slice(1));
     if (scene && scene.tracks[trackIdx]) {
       scene.tracks[trackIdx].actorName = nextName;
       scene.tracks[trackIdx].skinId = nextSkin;
+      scene.tracks[trackIdx].isSlim = nextSlim;
       scene.tracks[trackIdx].holdFinalPose = nextForever;
       saveScene(scene);
     }
@@ -838,6 +858,7 @@ function persistActiveCloneChange(
     if (rec) {
       rec.actorName = nextName;
       rec.skinId = nextSkin;
+      rec.isSlim = nextSlim;
       rec.holdFinalPose = nextForever;
       saveRecording(rec);
     }
@@ -852,10 +873,14 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
   const menu = new ActionFormData()
     .title(`mcp:Edit ${clone.actorName}`)
     .body(
-      `§fTarget: §e${status.label}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)}\n§fStay Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
+      `§fTarget: §e${status.label}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)} §7(${clone.isSlim ? "Slim 3px" : "Wide 4px"})\n§fStay Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
     );
 
   menu.button("Change Skin (24 Front-View Cards)", skinCardIcon(clone.skinId));
+  menu.button(
+    `Toggle Slim Skin (${clone.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`,
+    "textures/items/director_remote"
+  );
   menu.button("Rename Clone NameTag", "textures/items/edit_tool");
   menu.button(
     `Toggle Stay Forever (${clone.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`,
@@ -873,25 +898,35 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
   if (pick.selection === 0) {
     const chosenSkin = await openSkinCardPicker(player, `Select Skin for ${clone.actorName}`, clone.skinId);
     if (chosenSkin === undefined) return;
-    persistActiveCloneChange(status.label, trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose);
-    applyLiveCloneAppearance(trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose);
-    player.sendMessage(`§a[Mocap] Applied §b${skinName(chosenSkin)}§a to '${clone.actorName}' & saved in place!`);
+    const nextSlim = skinDefaultSlim(chosenSkin);
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose, nextSlim);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose, nextSlim);
+    player.sendMessage(
+      `§a[Mocap] Applied §b${skinName(chosenSkin)}§a (${nextSlim ? "Slim 3px" : "Wide 4px"}) to '${clone.actorName}'!`
+    );
   } else if (pick.selection === 1) {
+    const nextSlim = !clone.isSlim;
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim);
+    player.sendMessage(
+      `§a[Mocap] Switched '${clone.actorName}' to §e${nextSlim ? "Slim Arms (3px)" : "Wide Arms (4px)"}§a & saved!`
+    );
+  } else if (pick.selection === 2) {
     const modal = new ModalFormData()
       .title(`mcp:Rename ${clone.actorName}`)
       .textField("§fClone NameTag", clone.actorName, { defaultValue: clone.actorName });
     const mr = await modal.show(player);
     if (mr.canceled || !mr.formValues) return;
     const nextName = String(mr.formValues[0] ?? clone.actorName).trim() || clone.recordingName;
-    persistActiveCloneChange(status.label, trackIdx, nextName, clone.skinId, clone.holdFinalPose);
-    applyLiveCloneAppearance(trackIdx, nextName, clone.skinId, clone.holdFinalPose);
+    persistActiveCloneChange(status.label, trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim);
+    applyLiveCloneAppearance(trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim);
     player.sendMessage(`§a[Mocap] Renamed to '${nextName}' & saved in place!`);
-  } else if (pick.selection === 2) {
-    const nextForever = !clone.holdFinalPose;
-    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, nextForever);
-    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever);
-    player.sendMessage(`§a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
   } else if (pick.selection === 3) {
+    const nextForever = !clone.holdFinalPose;
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim);
+    player.sendMessage(`§a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
+  } else if (pick.selection === 4) {
     const okDel = await confirmDeleteModal(
       player,
       status.label.startsWith(".") ? `Remove clone '${clone.actorName}'?` : `Delete recording '${status.label}'?`
@@ -918,7 +953,7 @@ async function openSavedSingleTakeManager(player: Player): Promise<void> {
 
   const pick = new ActionFormData()
     .title("mcp:Manage Single Takes")
-    .body("§fPick a recording to Play, Change Skin Cards, Rename, or Delete.");
+    .body("§fPick a recording to Play, Change Skin Cards, Toggle Slim, Rename, or Delete.");
   for (const r of singles) {
     const meta = getRecordingMeta(r);
     const label = meta && meta.actorName !== r ? `${r} (${meta.actorName})` : r;
@@ -930,14 +965,21 @@ async function openSavedSingleTakeManager(player: Player): Promise<void> {
   const meta = getRecordingMeta(recName);
   const currentSkin = meta?.skinId ?? 0;
   const currentActor = meta?.actorName || recName;
+  const currentSlim = Boolean(meta?.isSlim);
   const currentForever = Boolean(meta?.holdFinalPose);
 
   const act = new ActionFormData()
     .title(`mcp:Take ${recName}`)
-    .body(`§fFile: §e${recName}\n§fNameTag: §b${currentActor}\n§fSkin: §a${skinName(currentSkin)}\n§fStay Forever: ${currentForever ? "§aON" : "§cOFF"}`);
+    .body(
+      `§fFile: §e${recName}\n§fNameTag: §b${currentActor}\n§fSkin: §a${skinName(currentSkin)} §7(${currentSlim ? "Slim 3px" : "Wide 4px"})\n§fStay Forever: ${currentForever ? "§aON" : "§cOFF"}`
+    );
 
   act.button(`Play '${recName}'`, "textures/items/playback_tool");
   act.button("Change Skin (Front-View Cards)", skinCardIcon(currentSkin));
+  act.button(
+    `Toggle Slim Skin (${currentSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`,
+    "textures/items/director_remote"
+  );
   act.button("Rename File & NameTag", "textures/items/edit_tool");
   act.button(`Toggle Stay Forever (${currentForever ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
   act.button(`Delete '${recName}'`, "textures/ui/mocap/trash");
@@ -954,9 +996,18 @@ async function openSavedSingleTakeManager(player: Player): Promise<void> {
     const rec = loadRecording(recName);
     if (!rec) return;
     rec.skinId = pickedSkin;
+    rec.isSlim = skinDefaultSlim(pickedSkin);
     saveRecording(rec);
-    player.sendMessage(`§a[Single] Saved Skin '${skinName(pickedSkin)}' into '${recName}'.`);
+    player.sendMessage(
+      `§a[Single] Saved Skin '${skinName(pickedSkin)}' (${rec.isSlim ? "Slim" : "Wide"}) into '${recName}'.`
+    );
   } else if (chosen.selection === 2) {
+    const rec = loadRecording(recName);
+    if (!rec) return;
+    rec.isSlim = !rec.isSlim;
+    saveRecording(rec);
+    player.sendMessage(`§a[Single] '${recName}' Arms: ${rec.isSlim ? "Slim (3px)" : "Wide (4px)"}.`);
+  } else if (chosen.selection === 3) {
     const modal = new ModalFormData()
       .title(`mcp:Rename ${recName}`)
       .textField("§fRecording File Name", recName, { defaultValue: recName })
@@ -975,7 +1026,7 @@ async function openSavedSingleTakeManager(player: Player): Promise<void> {
       saveRecording(rec);
     }
     player.sendMessage(`§a[Single] Saved rename -> '${finalName}' (NameTag: '${nextTag}').`);
-  } else if (chosen.selection === 3) {
+  } else if (chosen.selection === 4) {
     const rec = loadRecording(recName);
     if (!rec) return;
     rec.holdFinalPose = !rec.holdFinalPose;

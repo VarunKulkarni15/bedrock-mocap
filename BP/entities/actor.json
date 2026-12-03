@@ -97,6 +97,11 @@
           "range": [0, 23],
           "default": 0,
           "client_sync": true
+        },
+        "mocap:is_slim": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
         }
       }
     },

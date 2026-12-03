@@ -36,14 +36,16 @@ export function makeTrack(
   offset: Vec3 = { x: 0, y: 0, z: 0 },
   actorName = "",
   skinId = 0,
-  holdFinalPose = false
+  holdFinalPose = false,
+  isSlim = false
 ): MocapTrack {
   return {
     recordingName,
     startDelayTicks: Math.max(0, Math.floor(startDelayTicks)),
     offset,
     actorName,
-    skinId: Math.max(0, Math.min(9, Math.floor(skinId))),
+    skinId: Math.max(0, Math.min(23, Math.floor(skinId))),
+    isSlim,
     holdFinalPose
   };
 }
