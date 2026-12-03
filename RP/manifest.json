@@ -5,8 +5,11 @@
     "description": "Resource pack for Bedrock Motion Capture tools, Bedrockmetica UI dialogs, and custom skins.",
     "uuid": "8a4d03c2-5b9f-4d23-8f61-223344556601",
     "version": [0, 9, 4],
-    "min_engine_version": [1, 21, 50]
+    "min_engine_version": [1, 21, 120]
   },
+  "capabilities": [
+    "pbr"
+  ],
   "modules": [
     {
       "description": "Resource Pack Assets",
