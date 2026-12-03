@@ -79,8 +79,9 @@ world.afterEvents.itemUse.subscribe((ev) => {
     }
 
     player.sendMessage(
-      "§e[Studio] Use the Record Tool first -> Multi-Clone Studio, then click Save Clone Tool after acting each clone!"
+      "§e[Studio] Opening Record / Summon NPC menu — pick Multi-Clone Studio or Summon Static Player!"
     );
+    void openRecordModeMenu(player);
     return;
   }
 

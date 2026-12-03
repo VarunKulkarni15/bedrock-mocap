@@ -20,6 +20,7 @@ import type {
   BlockHitEvent,
   CritHitEvent,
   EquipmentSnapshot,
+  ExplosionEvent,
   ItemDropEvent,
   ItemUseEvent,
   MobDeathEvent,
@@ -42,6 +43,7 @@ interface ActiveRecorder {
   idleTick: number;
   frames: MocapFrame[];
   blockChanges: BlockChange[];
+  explosions: ExplosionEvent[];
   blockHits: BlockHitEvent[];
   mobHits: MobHitEvent[];
   mobDeaths: MobDeathEvent[];
@@ -85,6 +87,7 @@ const EXCLUDED_MOB_TYPES = [
   "mocap:actor",
   "minecraft:item",
   "minecraft:xp_orb",
+  "minecraft:tnt",
   "minecraft:falling_block",
   "minecraft:arrow",
   "minecraft:snowball",
@@ -105,6 +108,12 @@ const MAX_MOBS_PER_FRAME = 16;
 let active: ActiveRecorder | undefined;
 let lastCompleted: MocapRecording | undefined;
 let hooksRegistered = false;
+let suppressExplosionForPlayback: ((dimensionId: string) => boolean) | undefined;
+
+export function setPlaybackExplosionSuppressor(fn: (dimensionId: string) => boolean): void {
+  suppressExplosionForPlayback = fn;
+  ensureHooks();
+}
 
 function posKey(pos: Vec3): string {
   return `${Math.floor(pos.x)},${Math.floor(pos.y)},${Math.floor(pos.z)}`;
@@ -130,7 +139,7 @@ function serializeItem(stack?: ItemStack): SerializedItem | undefined {
   return enchList.length > 0 ? { typeId: stack.typeId, glint, ench: enchList } : { typeId: stack.typeId, glint };
 }
 
-function captureEquipment(ent: Entity): EquipmentSnapshot {
+export function captureEquipment(ent: Entity): EquipmentSnapshot {
   const out: EquipmentSnapshot = {};
   try {
     const eq = ent.getComponent(EntityComponentTypes.Equippable) as
@@ -473,6 +482,55 @@ function ensureHooks(): void {
       afterStates: after.getAllStates()
     });
   });
+
+  world.beforeEvents.explosion.subscribe((ev) => {
+    const dimId = ev.dimension.id;
+    if (active && active.dimensionId === dimId) {
+      const impacted = ev.getImpactedBlocks();
+      let sumX = 0;
+      let sumY = 0;
+      let sumZ = 0;
+      let count = 0;
+      for (const blk of impacted) {
+        try {
+          const perm = blk.permutation;
+          if (perm.type.id === "minecraft:air") continue;
+          const loc = blk.location;
+          sumX += loc.x + 0.5;
+          sumY += loc.y + 0.5;
+          sumZ += loc.z + 0.5;
+          count++;
+          active.recentBreakPositions.push({ tick: active.tick, pos: { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 } });
+          if (active.recentBreakPositions.length > 64) active.recentBreakPositions.shift();
+          active.blockChanges.push({
+            tick: active.tick,
+            pos: { x: loc.x, y: loc.y, z: loc.z },
+            beforeBlockId: perm.type.id,
+            beforeStates: perm.getAllStates(),
+            afterBlockId: "minecraft:air",
+            afterStates: {}
+          });
+        } catch {
+          // Ignore unloaded edge
+        }
+      }
+      if (count > 0) {
+        active.explosions.push({
+          tick: active.tick,
+          pos: {
+            x: Number((sumX / count).toFixed(2)),
+            y: Number((sumY / count).toFixed(2)),
+            z: Number((sumZ / count).toFixed(2))
+          }
+        });
+      }
+      return;
+    }
+
+    if (suppressExplosionForPlayback?.(dimId)) {
+      ev.setImpactedBlocks([]);
+    }
+  });
 }
 
 export function restoreBlocks(dimensionId: string, changes: BlockChange[]): void {
@@ -513,6 +571,7 @@ export function startRecording(player: Player): boolean {
     idleTick: 0,
     frames: [],
     blockChanges: [],
+    explosions: [],
     blockHits: [],
     mobHits: [],
     mobDeaths: [],
@@ -694,6 +753,7 @@ export function stopRecording(): MocapRecording | undefined {
     dimensionId: active.dimensionId,
     frames: active.frames,
     blockChanges: active.blockChanges,
+    explosions: active.explosions,
     blockHits: active.blockHits,
     mobHits: active.mobHits,
     mobDeaths: active.mobDeaths,
@@ -704,6 +764,15 @@ export function stopRecording(): MocapRecording | undefined {
     attackTicks: active.attackTicks
   };
   restoreBlocks(finished.dimensionId, finished.blockChanges);
+  try {
+    const dim = world.getDimension(finished.dimensionId);
+    for (const ex of finished.explosions ?? []) {
+      dim.runCommand(`kill @e[type=item,x=${ex.pos.x.toFixed(1)},y=${ex.pos.y.toFixed(1)},z=${ex.pos.z.toFixed(1)},r=10]`);
+      dim.runCommand(`kill @e[type=tnt,x=${ex.pos.x.toFixed(1)},y=${ex.pos.y.toFixed(1)},z=${ex.pos.z.toFixed(1)},r=16]`);
+    }
+  } catch {
+    // Ignore explosion cleanup
+  }
   for (const id of active.spawnedEntityIds) {
     try {
       const ent = world.getEntity(id);

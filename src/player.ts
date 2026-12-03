@@ -7,6 +7,7 @@ import {
   EntityComponentTypes,
   EntityDamageCause,
   EntityEquippableComponent,
+  EntityHealthComponent,
   EntityInventoryComponent,
   EntityProjectileComponent,
   EntityVariantComponent,
@@ -35,8 +36,8 @@ import type {
   Vec2,
   Vec3
 } from "./types.js";
-import { loadRecording, loadScene } from "./storage.js";
-import { restoreBlocks } from "./recorder.js";
+import { loadRecording, loadScene, saveRecording, saveScene } from "./storage.js";
+import { restoreBlocks, setPlaybackExplosionSuppressor } from "./recorder.js";
 
 interface ActiveTrack {
   track: MocapTrack;
@@ -55,6 +56,7 @@ interface ActiveTrack {
   lastAppliedDropIdx: number;
   lastAppliedUseIdx: number;
   lastAppliedAttackIdx: number;
+  lastAppliedExplosionIdx: number;
   appliedBlockChanges: BlockChange[];
   lastEquipHash: string;
   mobEntities: Map<string, Entity>;
@@ -69,6 +71,7 @@ interface ActiveTrack {
   lastArmorHash: string;
   smoothPitch?: number;
   smoothYaw?: number;
+  lastSwingPlayTick: number;
 }
 
 interface PlaybackState {
@@ -107,6 +110,31 @@ export type PlaybackMode = "simulated" | "mannequin";
 let playback: PlaybackState | undefined;
 let playbackMode: PlaybackMode = "simulated";
 let warnedBetaFallback = false;
+let playerHooksInitialized = false;
+
+function ensurePlayerPlaybackHooks(): void {
+  if (playerHooksInitialized) return;
+  playerHooksInitialized = true;
+
+  setPlaybackExplosionSuppressor((dimId) => Boolean(playback && !playback.paused && playback.dimensionId === dimId));
+
+  // Allow players to hit clones safely (visible hurt flash + knockback without killing clones mid-scene)
+  world.afterEvents.entityHurt.subscribe((ev) => {
+    const hurt = ev.hurtEntity;
+    if (!hurt || !hurt.isValid) return;
+    if (hurt.typeId === "minecraft:player" && hurt.hasTag("mocap_sim")) {
+      system.runTimeout(() => {
+        if (!hurt.isValid) return;
+        try {
+          const hp = hurt.getComponent(EntityComponentTypes.Health) as EntityHealthComponent | undefined;
+          hp?.resetToMaxValue();
+        } catch {
+          // Ignore heal error
+        }
+      }, 2);
+    }
+  });
+}
 
 export function getPlaybackMode(): PlaybackMode {
   return playbackMode;
@@ -245,26 +273,35 @@ function applyEquipmentToEntity(entity: Entity, eqSnap: EquipmentSnapshot): void
   const isPlayerEnt = entity.typeId === "minecraft:player";
 
   if (isPlayerEnt) {
+    const sim = entity as unknown as SimulatedPlayer;
     try {
+      const mhStack = buildItemStack(eqSnap.mainhand);
       const inv = entity.getComponent(EntityComponentTypes.Inventory) as
         | EntityInventoryComponent
         | undefined;
-      if (inv?.container) {
-        const curMain = inv.container.getItem(0);
-        const wantId = eqSnap.mainhand?.typeId;
-        const wantGlint = Boolean(eqSnap.mainhand?.glint);
-        let curGlint = false;
+      if (mhStack) {
         try {
-          const ce = curMain?.getComponent(ItemComponentTypes.Enchantable) as ItemEnchantableComponent | undefined;
-          curGlint = Boolean(ce && ce.getEnchantments().length > 0);
-        } catch { }
-        if (curMain?.typeId !== wantId || curGlint !== wantGlint) {
-          inv.container.setItem(0, buildItemStack(eqSnap.mainhand));
+          sim.setItem(mhStack, 0, true);
+        } catch {
+          inv?.container?.setItem(0, mhStack);
         }
-        (entity as unknown as SimulatedPlayer).selectedSlotIndex = 0;
-        const mhId = wantId ?? "";
-        if ((mhId.includes("bow") || mhId.includes("crossbow")) && inv.container.getItem(9)?.typeId !== "minecraft:arrow") {
-          inv.container.setItem(9, new ItemStack("minecraft:arrow", 64));
+      } else {
+        try {
+          inv?.container?.setItem(0, undefined);
+        } catch {
+          // Ignore clear slot error
+        }
+      }
+      sim.selectedSlotIndex = 0;
+      const mhId = eqSnap.mainhand?.typeId ?? "";
+      if ((mhId.includes("bow") || mhId.includes("crossbow")) && inv?.container?.getItem(9)?.typeId !== "minecraft:arrow") {
+        inv?.container?.setItem(9, new ItemStack("minecraft:arrow", 64));
+      }
+      if (eq) {
+        try {
+          eq.setEquipment(EquipmentSlot.Mainhand, mhStack);
+        } catch {
+          // Some builds reject Mainhand via Equippable when hotbar is set
         }
       }
     } catch {
@@ -433,6 +470,21 @@ function syncNearbyMobs(active: ActiveTrack, mobs: MobSnapshot[] | undefined, di
   }
 }
 
+function triggerSimSwingAnimation(sim: SimulatedPlayer, active: ActiveTrack, tickKey: number): void {
+  if (tickKey - active.lastSwingPlayTick < 4) return;
+  active.lastSwingPlayTick = tickKey;
+  try {
+    sim.playAnimation("animation.player.attack.rotations", { blendOutTime: 0.12 });
+    sim.playAnimation("animation.player.attack.positions", { blendOutTime: 0.12 });
+  } catch {
+    try {
+      sim.runCommand("playanimation @s animation.player.attack.rotations");
+    } catch {
+      // Ignore animation fallback error
+    }
+  }
+}
+
 function lookTargetFromRot(pos: Vec3, rot: Vec2, sneaking: boolean): Vec3 {
   const pitchRad = (rot.x * Math.PI) / 180;
   const yawRad = (rot.y * Math.PI) / 180;
@@ -542,8 +594,8 @@ function applyActorFrame(
         active.smoothPitch = rot.x;
         active.smoothYaw = rot.y;
       } else {
-        active.smoothPitch = lerp(active.smoothPitch, rot.x, 0.55);
-        active.smoothYaw = lerpAngle(active.smoothYaw, rot.y, 0.55);
+        active.smoothPitch = lerp(active.smoothPitch, rot.x, 0.72);
+        active.smoothYaw = lerpAngle(active.smoothYaw, rot.y, 0.72);
       }
       targetRot = { x: active.smoothPitch, y: active.smoothYaw };
     } else {
@@ -554,7 +606,7 @@ function applyActorFrame(
     const lookPt = lookTargetFromRot(sim.location, targetRot, frame.flags.isSneaking);
     const inWater = Boolean(frame.flags.isSwimming) || sim.isInWater;
 
-    if (paused || forceSnap || !active.firstApplied || dist > 3.2) {
+    if (paused || forceSnap || !active.firstApplied || dist > 2.2) {
       try {
         if (paused && !frame.flags.isFlying && !sim.isOnGround && !inWater) sim.fly();
         else if (!paused && !frame.flags.isFlying) sim.stopFlying();
@@ -562,67 +614,69 @@ function applyActorFrame(
         sim.clearVelocity();
       } catch { }
       sim.teleport(worldPos, { rotation: rot });
-      try { sim.lookAtLocation(lookPt, LookDuration.Instant); } catch { }
+      try {
+        sim.setRotation(rot);
+        sim.lookAtLocation(lookPt, LookDuration.Instant);
+      } catch { }
       active.firstApplied = true;
     } else {
       try {
         if (frame.flags.isFlying) sim.fly();
         else sim.stopFlying();
 
-        if (!frame.flags.isFlying && !inWater && sim.isOnGround && dy > 0.15) {
+        if (!frame.flags.isFlying && !inWater && sim.isOnGround && dy > 0.14) {
           sim.jump();
         }
 
+        const errX = worldPos.x - cur.x;
         const errY = worldPos.y - cur.y;
-        const isMovingHoriz =
-          frame.limbSwingAmount > 0.06 ||
-          Math.hypot(targetVelPos.x - cur.x, targetVelPos.z - cur.z) > 0.14;
+        const errZ = worldPos.z - cur.z;
+        const stepX = targetVelPos.x - cur.x;
+        const stepZ = targetVelPos.z - cur.z;
+        const stepHoriz = Math.hypot(stepX, stepZ);
+        const isMovingHoriz = frame.limbSwingAmount > 0.04 || Math.hypot(errX, errZ) > 0.06;
 
-        if (!frame.flags.isFlying && (sim.isOnGround || inWater) && isMovingHoriz) {
-          // Ground walking & active water swimming both use native navigation steering
-          const moveSpeed = frame.flags.isSprinting || frame.flags.isSneaking
+        if (!frame.flags.isFlying && isMovingHoriz && stepHoriz > 0.015) {
+          const moveSpeed = frame.flags.isSprinting
             ? 1.0
-            : Math.min(1.0, Math.max(0.55, frame.limbSwingAmount));
-          sim.moveToLocation(targetVelPos, { faceTarget: false, speed: moveSpeed });
-
-          if (inWater && Math.abs(errY) > 0.12) {
-            const curVel = sim.getVelocity();
-            const wantVy = Math.max(-0.22, Math.min(0.22, errY * 0.25));
-            sim.applyImpulse({ x: 0, y: wantVy - curVel.y, z: 0 });
-          } else if (dist > 1.1) {
-            const errX = worldPos.x - cur.x;
-            const errZ = worldPos.z - cur.z;
-            sim.applyImpulse({ x: errX * 0.12, y: 0, z: errZ * 0.12 });
-          }
+            : frame.flags.isSneaking
+              ? 0.5
+              : Math.min(1.0, Math.max(0.45, frame.limbSwingAmount));
+          // Direct directional steering avoids A* pathfinder hesitation/rubberbanding
+          sim.move(stepX / stepHoriz, stepZ / stepHoriz, moveSpeed);
         } else {
-          if (!isMovingHoriz) sim.stopMoving();
-          const curVel = sim.getVelocity();
-          const errX = worldPos.x - cur.x;
-          const errZ = worldPos.z - cur.z;
-          const targetVx = isMovingHoriz ? (targetVelPos.x - worldPos.x) * 0.35 + errX * 0.25 : errX * 0.2;
-          const targetVz = isMovingHoriz ? (targetVelPos.z - worldPos.z) * 0.35 + errZ * 0.25 : errZ * 0.2;
-          let targetVy = curVel.y;
-          if (frame.flags.isFlying) {
-            targetVy = (targetVelPos.y - worldPos.y) * 0.35 + errY * 0.35;
-          } else if (inWater && Math.abs(errY) > 0.12) {
-            targetVy = Math.max(-0.2, Math.min(0.2, errY * 0.25));
-          } else if (errY > 0.55) {
-            targetVy = Math.min(0.18, errY * 0.22);
-          }
-          sim.applyImpulse({
-            x: targetVx - curVel.x,
-            y: targetVy - curVel.y,
-            z: targetVz - curVel.z
-          });
+          sim.stopMoving();
         }
+
+        const curVel = sim.getVelocity();
+        const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
+        const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
+        let wantVy = curVel.y;
+        if (frame.flags.isFlying) {
+          wantVy = (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65;
+        } else if (inWater && Math.abs(errY) > 0.08) {
+          wantVy = Math.max(-0.24, Math.min(0.24, errY * 0.35));
+        } else if (errY > 0.45) {
+          wantVy = Math.min(0.22, errY * 0.28);
+        }
+        sim.applyImpulse({
+          x: (leadVx - curVel.x) * 0.72,
+          y: wantVy - curVel.y,
+          z: (leadVz - curVel.z) * 0.72
+        });
       } catch {
         sim.teleport(worldPos, { rotation: rot });
       }
 
       try {
-        sim.lookAtLocation(lookPt, LookDuration.Continuous);
+        sim.setRotation(targetRot);
+        sim.lookAtLocation(lookPt, LookDuration.Instant);
       } catch {
         // Ignore look error
+      }
+
+      if (frame.swingProgress > 0.01 && Math.floor(frame.idleTick ?? 0) >= 0) {
+        triggerSimSwingAnimation(sim, active, Math.floor(playback?.cursor ?? 0));
       }
     }
 
@@ -767,6 +821,7 @@ function applyBlockAndMobEventsUpTo(active: ActiveTrack, localTick: number, dim:
       active.lastAppliedAttackIdx++;
       try {
         sim.attack();
+        triggerSimSwingAnimation(sim, active, Math.floor(playback?.cursor ?? intTick));
         dim.playSound("game.player.attack.weak", sim.location, { volume: 0.45 });
       } catch {
         // Ignore cooldown/swing error
@@ -976,6 +1031,18 @@ function applyBlockAndMobEventsUpTo(active: ActiveTrack, localTick: number, dim:
         try { dim.playSound("random.pop2", sim.location, { volume: 0.5 }); } catch { }
         active.lastEquipHash = "";
         active.dropCleanupSpots.push({ ...sim.location });
+        const simLocNow = { ...sim.location };
+        system.runTimeout(() => {
+          try {
+            const spawned = dim.getEntities({ type: "minecraft:item", location: simLocNow, maxDistance: 3.0 });
+            for (const s of spawned) {
+              if (!s.hasTag("mocap_temp")) {
+                s.addTag("mocap_temp");
+                active.tempEntities.push(s);
+              }
+            }
+          } catch { }
+        }, 1);
       } catch {
         // Ignore sim drop failure
       }
@@ -1058,6 +1125,27 @@ function applyBlockAndMobEventsUpTo(active: ActiveTrack, localTick: number, dim:
       // Unloaded chunk
     }
   }
+
+  const explosions = active.recording.explosions ?? [];
+  while (
+    active.lastAppliedExplosionIdx + 1 < explosions.length &&
+    explosions[active.lastAppliedExplosionIdx + 1].tick <= intTick
+  ) {
+    active.lastAppliedExplosionIdx++;
+    const ex = explosions[active.lastAppliedExplosionIdx];
+    const ep: Vec3 = {
+      x: ex.pos.x + off.x,
+      y: ex.pos.y + off.y,
+      z: ex.pos.z + off.z
+    };
+    try {
+      dim.runCommand(`kill @e[type=tnt,x=${ep.x.toFixed(1)},y=${ep.y.toFixed(1)},z=${ep.z.toFixed(1)},r=12]`);
+      dim.spawnParticle("minecraft:huge_explosion_emitter", ep);
+      dim.playSound("random.explode", ep, { volume: 2.0 });
+    } catch {
+      // Ignore explosion effect error
+    }
+  }
 }
 
 function cleanupTrackMobs(tr: ActiveTrack, dim?: Dimension): void {
@@ -1089,6 +1177,21 @@ function cleanupTrackMobs(tr: ActiveTrack, dim?: Dimension): void {
       } catch {
         // Ignore
       }
+    }
+  }
+  if (dim) {
+    for (const ex of tr.recording.explosions ?? []) {
+      const ep = { x: ex.pos.x + tr.track.offset.x, y: ex.pos.y + tr.track.offset.y, z: ex.pos.z + tr.track.offset.z };
+      try {
+        dim.runCommand(`kill @e[type=tnt,x=${ep.x.toFixed(1)},y=${ep.y.toFixed(1)},z=${ep.z.toFixed(1)},r=16]`);
+        dim.runCommand(`kill @e[type=item,x=${ep.x.toFixed(1)},y=${ep.y.toFixed(1)},z=${ep.z.toFixed(1)},r=10]`);
+      } catch { }
+    }
+    const actorPos = tr.simPlayer?.isValid ? tr.simPlayer.location : tr.entity?.isValid ? tr.entity.location : undefined;
+    if (actorPos) {
+      try {
+        dim.runCommand(`kill @e[type=tnt,x=${actorPos.x.toFixed(1)},y=${actorPos.y.toFixed(1)},z=${actorPos.z.toFixed(1)},r=16]`);
+      } catch { }
     }
   }
   tr.dropCleanupSpots = [];
@@ -1148,6 +1251,7 @@ function makeActiveTrack(track: MocapTrack, recording: MocapRecording): ActiveTr
     lastAppliedDropIdx: -1,
     lastAppliedUseIdx: -1,
     lastAppliedAttackIdx: -1,
+    lastAppliedExplosionIdx: -1,
     appliedBlockChanges: [],
     lastEquipHash: "",
     mobEntities: new Map(),
@@ -1159,11 +1263,13 @@ function makeActiveTrack(track: MocapTrack, recording: MocapRecording): ActiveTr
     stepSoundTick: 0,
     swimSoundTick: 0,
     wasHurt: false,
-    lastArmorHash: ""
+    lastArmorHash: "",
+    lastSwingPlayTick: -10
   };
 }
 
 function startEngine(label: string, dimensionId: string, activeTracks: ActiveTrack[]): void {
+  ensurePlayerPlaybackHooks();
   stopPlayback();
 
   let maxEnd = 0;
@@ -1369,6 +1475,8 @@ export function scrubToTick(tick: number): boolean {
     tr.lastAppliedDropIdx = -1;
     tr.lastAppliedUseIdx = -1;
     tr.lastAppliedAttackIdx = -1;
+    tr.lastAppliedExplosionIdx = -1;
+    tr.lastSwingPlayTick = -10;
     tr.deadMobIds.clear();
     tr.hadFirstMobSync = false;
     tr.wasHurt = false;
@@ -1524,6 +1632,154 @@ export function applyLiveCloneAppearance(
     return { ok: true, isSimulated: false };
   }
   return { ok: true, isSimulated: wantSim };
+}
+
+export function getActiveCloneEquipment(index: number): EquipmentSnapshot | undefined {
+  const tr = playback?.tracks[index];
+  if (!tr || tr.recording.frames.length === 0) return undefined;
+  const localTick = Math.floor(playback!.cursor) - tr.track.startDelayTicks;
+  const fIdx = Math.max(0, Math.min(tr.recording.frames.length - 1, localTick));
+  return { ...(tr.recording.frames[fIdx]?.equipment ?? {}) };
+}
+
+export function getActiveClonePoseInfo(index: number): { sneaking: boolean } | undefined {
+  const tr = playback?.tracks[index];
+  if (!tr || tr.recording.frames.length === 0) return undefined;
+  const localTick = Math.floor(playback!.cursor) - tr.track.startDelayTicks;
+  const fIdx = Math.max(0, Math.min(tr.recording.frames.length - 1, localTick));
+  return { sneaking: Boolean(tr.recording.frames[fIdx]?.flags.isSneaking) };
+}
+
+export function applyLiveCloneEquipment(
+  label: string,
+  index: number,
+  nextEq: EquipmentSnapshot
+): boolean {
+  const cloned: EquipmentSnapshot = {
+    mainhand: nextEq.mainhand ? { ...nextEq.mainhand } : undefined,
+    offhand: nextEq.offhand ? { ...nextEq.offhand } : undefined,
+    head: nextEq.head ? { ...nextEq.head } : undefined,
+    chest: nextEq.chest ? { ...nextEq.chest } : undefined,
+    legs: nextEq.legs ? { ...nextEq.legs } : undefined,
+    feet: nextEq.feet ? { ...nextEq.feet } : undefined
+  };
+
+  const tr = playback?.tracks[index];
+  if (tr) {
+    for (const f of tr.recording.frames) {
+      f.equipment = { ...cloned };
+    }
+    tr.lastEquipHash = "";
+    const target = tr.simPlayer?.isValid ? tr.simPlayer : tr.entity?.isValid ? tr.entity : undefined;
+    if (target) {
+      applyEquipmentToEntity(target, cloned);
+    }
+  }
+
+  const recName = tr?.track.recordingName;
+  if (label === ".studio_draft" && recName) {
+    const rec = loadRecording(recName);
+    if (rec) {
+      for (const f of rec.frames) f.equipment = { ...cloned };
+      saveRecording(rec);
+    }
+    return true;
+  }
+  if (label.startsWith(".")) {
+    const scene = loadScene(label.slice(1));
+    const tName = recName || scene?.tracks[index]?.recordingName;
+    if (tName) {
+      const rec = loadRecording(tName);
+      if (rec) {
+        for (const f of rec.frames) f.equipment = { ...cloned };
+        saveRecording(rec);
+      }
+    }
+    return true;
+  }
+  const single = loadRecording(label);
+  if (single) {
+    for (const f of single.frames) f.equipment = { ...cloned };
+    saveRecording(single);
+  }
+  return true;
+}
+
+export function updateActiveClonePose(
+  label: string,
+  index: number,
+  opts: { pos?: Vec3; rot?: Vec2; sneaking?: boolean }
+): boolean {
+  const tr = playback?.tracks[index];
+  const applyFrames = (frames: MocapFrame[]): void => {
+    for (const f of frames) {
+      if (opts.pos) f.pos = { x: opts.pos.x, y: opts.pos.y, z: opts.pos.z };
+      if (opts.rot) {
+        f.rot = { x: opts.rot.x, y: opts.rot.y };
+        f.bodyYaw = opts.rot.y;
+        f.headYawOffset = 0;
+      }
+      if (opts.sneaking !== undefined) f.flags.isSneaking = opts.sneaking;
+    }
+  };
+
+  if (tr) {
+    applyFrames(tr.recording.frames);
+    if (opts.pos) tr.track.offset = { x: 0, y: 0, z: 0 };
+    const ent = tr.simPlayer?.isValid ? tr.simPlayer : tr.entity?.isValid ? tr.entity : undefined;
+    if (ent) {
+      if (tr.isSimulated && tr.simPlayer?.isValid) {
+        if (opts.sneaking !== undefined) tr.simPlayer.isSneaking = opts.sneaking;
+        if (opts.pos || opts.rot) {
+          const p = opts.pos ?? tr.simPlayer.location;
+          const r = opts.rot ?? tr.simPlayer.getRotation();
+          tr.simPlayer.teleport(p, { rotation: r });
+          try {
+            tr.simPlayer.setRotation(r);
+            tr.simPlayer.lookAtLocation(lookTargetFromRot(p, r, tr.simPlayer.isSneaking), LookDuration.Instant);
+          } catch { }
+        }
+      } else {
+        if (opts.sneaking !== undefined) ent.setProperty("mocap:is_sneaking", opts.sneaking);
+        if (opts.pos || opts.rot) {
+          const p = opts.pos ?? ent.location;
+          const r = opts.rot ?? { x: 0, y: 0 };
+          ent.teleport(p, { rotation: { x: 0, y: r.y } });
+          ent.setProperty("mocap:head_pitch", Math.max(-90, Math.min(90, r.x)));
+          ent.setProperty("mocap:head_yaw_offset", 0);
+        }
+      }
+    }
+  }
+
+  const recName = tr?.track.recordingName;
+  if (label === ".studio_draft" && recName) {
+    const rec = loadRecording(recName);
+    if (rec) {
+      applyFrames(rec.frames);
+      saveRecording(rec);
+    }
+    return true;
+  }
+  if (label.startsWith(".")) {
+    const scene = loadScene(label.slice(1));
+    if (scene?.tracks[index]) {
+      if (opts.pos) scene.tracks[index].offset = { x: 0, y: 0, z: 0 };
+      saveScene(scene);
+      const rec = loadRecording(scene.tracks[index].recordingName);
+      if (rec) {
+        applyFrames(rec.frames);
+        saveRecording(rec);
+      }
+    }
+    return true;
+  }
+  const single = loadRecording(label);
+  if (single) {
+    applyFrames(single.frames);
+    saveRecording(single);
+  }
+  return true;
 }
 
 export function getPlaybackStatus():

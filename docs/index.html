@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder (bedrockmocap.qd.je)</title>
   <link rel="canonical" href="https://bedrockmocap.qd.je/" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <meta name="description" content="Official companion studio and download hub for Bedrock Motion Capture Studio by NotVictno. Record real SimulatedPlayer clones in Minecraft Bedrock Edition, customize 24 skins and 32 per-clone capes (including official and custom Cosmos/Laby capes), and merge skins/capes into Actions &amp; Stuff or any animation pack in your browser." />
-  <meta name="keywords" content="Bedrock Motion Capture Studio, Bedrock Mocap, bedrockmocap.qd.je, Minecraft Bedrock motion capture addon, SimulatedPlayer clone recorder, Replay Mod Minecraft Bedrock, Minecraft Bedrock custom cape maker, Actions and Stuff compatible skin pack, NotVictno" />
+  <meta name="description"
+    content="Official companion studio and download hub for Bedrock Motion Capture Studio by NotVictno. Record real SimulatedPlayer clones in Minecraft Bedrock Edition, customize 24 skins and 32 per-clone capes (including official and custom Cosmos/Laby capes), and merge skins/capes into Actions &amp; Stuff or any animation pack in your browser." />
+  <meta name="keywords"
+    content="Bedrock Motion Capture Studio, Bedrock Mocap, bedrockmocap.qd.je, Minecraft Bedrock motion capture addon, SimulatedPlayer clone recorder, Replay Mod Minecraft Bedrock, Minecraft Bedrock custom cape maker, Actions and Stuff compatible skin pack, NotVictno" />
   <meta name="author" content="NotVictno" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#38a6f0" />
@@ -17,13 +20,15 @@
   <meta property="og:site_name" content="Bedrock Motion Capture Studio" />
   <meta property="og:url" content="https://bedrockmocap.qd.je/" />
   <meta property="og:title" content="Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder" />
-  <meta property="og:description" content="Record real SimulatedPlayer clones in Minecraft Bedrock, customize per-clone skins &amp; 3D flapping capes, and merge custom skins/capes into Actions &amp; Stuff locally in your browser." />
+  <meta property="og:description"
+    content="Record real SimulatedPlayer clones in Minecraft Bedrock, customize per-clone skins &amp; 3D flapping capes, and merge custom skins/capes into Actions &amp; Stuff locally in your browser." />
   <meta property="og:image" content="https://bedrockmocap.qd.je/og-preview.png" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder" />
-  <meta name="twitter:description" content="Build custom Minecraft Bedrock clone skin &amp; cape .mcpack files and merge external player animation packs locally on bedrockmocap.qd.je." />
+  <meta name="twitter:description"
+    content="Build custom Minecraft Bedrock clone skin &amp; cape .mcpack files and merge external player animation packs locally on bedrockmocap.qd.je." />
   <meta name="twitter:image" content="https://bedrockmocap.qd.je/og-preview.png" />
 
   <!-- Structured Data for Google Search & AI Overviews -->
@@ -119,12 +124,14 @@
       font-weight: 700;
       font-display: swap;
     }
+
     @font-face {
       font-family: 'PoppinsUi';
       src: url('./fonts/Poppins-Medium.ttf') format('truetype');
       font-weight: 500;
       font-display: swap;
     }
+
     @font-face {
       font-family: 'PoppinsUi';
       src: url('./fonts/Poppins-SemiBold.ttf') format('truetype');
@@ -132,7 +139,12 @@
       font-display: swap;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
 
     body {
       font-family: 'PoppinsUi', 'Segoe UI', sans-serif;
@@ -198,12 +210,19 @@
       gap: 10px;
     }
 
-    .brand-left { display: flex; align-items: center; gap: 12px; }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     .brand-logo {
-      width: 34px; height: 34px;
+      width: 34px;
+      height: 34px;
       background: #0e1119;
       border: 2px solid #0a3666;
-      display: grid; place-items: center;
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
     }
 
@@ -221,7 +240,12 @@
       margin-top: 2px;
     }
 
-    .header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .header-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
 
     .plate-pill {
       padding: 2px;
@@ -230,6 +254,7 @@
       text-decoration: none;
       display: inline-block;
     }
+
     .plate-pill-inner {
       background: linear-gradient(180deg, #fcc638 0%, #fcc638 50%, #eca018 50%, #eca018 100%);
       border-top: 1px solid #ffec94;
@@ -243,7 +268,11 @@
       align-items: center;
       gap: 6px;
     }
-    .plate-pill.slate { background: #0c0f16; }
+
+    .plate-pill.slate {
+      background: #0c0f16;
+    }
+
     .plate-pill.slate .plate-pill-inner {
       background: linear-gradient(180deg, #2e364c 0%, #2e364c 50%, #22283a 50%, #22283a 100%);
       border-top-color: #566486;
@@ -258,8 +287,11 @@
       gap: 14px;
       align-items: start;
     }
+
     @media (max-width: 860px) {
-      .studio-layout { grid-template-columns: 1fr; }
+      .studio-layout {
+        grid-template-columns: 1fr;
+      }
     }
 
     /* Slate Card Plates */
@@ -268,6 +300,7 @@
       padding: 3px;
       clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
     }
+
     .plate-card-inner {
       background: linear-gradient(180deg, #202636 0%, #181d2a 100%);
       border-top: 2px solid #424e6c;
@@ -298,6 +331,7 @@
       padding: 2px;
       clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
     }
+
     .drop-well {
       background: #0e1119;
       border-top: 2px solid #242c3e;
@@ -309,12 +343,23 @@
       gap: 6px;
       transition: background 0.12s, border-color 0.12s;
     }
-    .drop-well:hover, .drop-well.dragover {
+
+    .drop-well:hover,
+    .drop-well.dragover {
       background: #141926;
       border-top-color: #38a6f0;
     }
-    .drop-well strong { font-size: 0.84rem; color: #ffffff; font-weight: 600; }
-    .drop-well span { font-size: 0.74rem; color: #94a3b8; }
+
+    .drop-well strong {
+      font-size: 0.84rem;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .drop-well span {
+      font-size: 0.74rem;
+      color: #94a3b8;
+    }
 
     .status-chip {
       padding: 6px 10px;
@@ -324,8 +369,16 @@
       color: #94a3b8;
       word-break: break-word;
     }
-    .status-chip.ok { border-color: #167636; color: #42dc70; }
-    .status-chip.err { border-color: #6b1216; color: #ff7a7a; }
+
+    .status-chip.ok {
+      border-color: #167636;
+      color: #42dc70;
+    }
+
+    .status-chip.err {
+      border-color: #6b1216;
+      color: #ff7a7a;
+    }
 
     /* Form Controls */
     .field-lbl {
@@ -346,8 +399,15 @@
       outline: none;
       width: 100%;
     }
-    input[type="text"]:focus { border-color: #38a6f0; }
-    input[type="text"]:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    input[type="text"]:focus {
+      border-color: #38a6f0;
+    }
+
+    input[type="text"]:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
 
     .check-row {
       display: flex;
@@ -360,8 +420,17 @@
       color: #e2e8f0;
       cursor: pointer;
     }
-    .check-row:hover { border-color: #38a6f0; }
-    input[type="checkbox"] { width: 15px; height: 15px; accent-color: #42dc70; cursor: pointer; }
+
+    .check-row:hover {
+      border-color: #38a6f0;
+    }
+
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #42dc70;
+      cursor: pointer;
+    }
 
     /* Authentic Two-Tone Chamfered Action Buttons from UiAssets.cpp */
     .btn-wrap {
@@ -372,9 +441,20 @@
       border: none;
       transition: filter 0.1s, transform 0.06s;
     }
-    .btn-wrap:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-wrap:active:not(:disabled) { transform: translateY(1px); }
-    .btn-wrap:disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
+
+    .btn-wrap:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-wrap:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-wrap:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
 
     .btn-face {
       padding: 8px 13px;
@@ -387,7 +467,10 @@
       color: #ffffff;
     }
 
-    .btn-green { background: #0e4e22; }
+    .btn-green {
+      background: #0e4e22;
+    }
+
     .btn-green .btn-face {
       background: linear-gradient(180deg, #42dc70 0%, #42dc70 50%, #26b652 50%, #26b652 100%);
       border-top: 2px solid #b0ffc8;
@@ -395,7 +478,10 @@
       color: #062811;
     }
 
-    .btn-blue { background: #0a3666; }
+    .btn-blue {
+      background: #0a3666;
+    }
+
     .btn-blue .btn-face {
       background: linear-gradient(180deg, #38a6f0 0%, #38a6f0 50%, #1e86d6 50%, #1e86d6 100%);
       border-top: 2px solid #9ce2ff;
@@ -403,7 +489,10 @@
       color: #ffffff;
     }
 
-    .btn-red { background: #6b1216; }
+    .btn-red {
+      background: #6b1216;
+    }
+
     .btn-red .btn-face {
       background: linear-gradient(180deg, #ec4646 0%, #ec4646 50%, #d42a2e 50%, #d42a2e 100%);
       border-top: 2px solid #ffa498;
@@ -411,7 +500,10 @@
       color: #ffffff;
     }
 
-    .btn-slate { background: #0e1119; }
+    .btn-slate {
+      background: #0e1119;
+    }
+
     .btn-slate .btn-face {
       background: linear-gradient(180deg, #2e364c 0%, #2e364c 50%, #22283a 50%, #22283a 100%);
       border-top: 2px solid #566486;
@@ -419,8 +511,14 @@
       color: #eef4ff;
     }
 
-    .stack-btns { display: grid; gap: 8px; }
-    .stack-btns .btn-wrap { width: 100%; }
+    .stack-btns {
+      display: grid;
+      gap: 8px;
+    }
+
+    .stack-btns .btn-wrap {
+      width: 100%;
+    }
 
     /* Skin Cards Grid */
     .slots-top {
@@ -442,7 +540,10 @@
       padding: 2px;
       clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
     }
-    .slot-item.filled { background: #1e86d6; }
+
+    .slot-item.filled {
+      background: #1e86d6;
+    }
 
     .slot-item-inner {
       background: #141824;
@@ -459,10 +560,24 @@
       justify-content: space-between;
       font-size: 0.76rem;
     }
-    .slot-num { color: #fcc638; }
-    .slot-arm { font-size: 0.68rem; font-weight: 600; color: #94a3b8; }
-    .slot-arm.slim { color: #38a6f0; }
-    .slot-arm.wide { color: #42dc70; }
+
+    .slot-num {
+      color: #fcc638;
+    }
+
+    .slot-arm {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    .slot-arm.slim {
+      color: #38a6f0;
+    }
+
+    .slot-arm.wide {
+      color: #42dc70;
+    }
 
     .preview-well {
       height: 124px;
@@ -472,8 +587,15 @@
       place-items: center;
       cursor: pointer;
     }
-    .preview-well:hover { border-color: #38a6f0; }
-    .preview-well canvas { height: 108px; width: auto; }
+
+    .preview-well:hover {
+      border-color: #38a6f0;
+    }
+
+    .preview-well canvas {
+      height: 108px;
+      width: auto;
+    }
 
     .empty-slot-msg {
       display: grid;
@@ -497,8 +619,15 @@
       grid-template-columns: 1fr auto auto auto;
       gap: 4px;
     }
-    .slot-controls .btn-wrap { padding: 2px; }
-    .slot-controls .btn-face { padding: 5px 7px; font-size: 0.7rem; }
+
+    .slot-controls .btn-wrap {
+      padding: 2px;
+    }
+
+    .slot-controls .btn-face {
+      padding: 5px 7px;
+      font-size: 0.7rem;
+    }
 
     .steps-strip {
       display: flex;
@@ -509,7 +638,10 @@
       border-top: 1px solid #262e42;
       padding-top: 10px;
     }
-    .steps-strip strong { color: #eef4ff; }
+
+    .steps-strip strong {
+      color: #eef4ff;
+    }
 
     /* About / Add-on Download & FAQ Card below Studio */
     .info-section {
@@ -517,7 +649,11 @@
       gap: 12px;
       user-select: text;
     }
-    .info-section * { user-select: text; }
+
+    .info-section * {
+      user-select: text;
+    }
+
     .info-head {
       display: flex;
       flex-wrap: wrap;
@@ -525,16 +661,29 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .info-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .info-actions a { text-decoration: none; }
+
+    .info-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .info-actions a {
+      text-decoration: none;
+    }
+
     .info-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
     }
+
     @media (max-width: 860px) {
-      .info-grid { grid-template-columns: 1fr; }
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
     }
+
     .info-box {
       background: #0e1119;
       border: 1px solid #242c3e;
@@ -544,11 +693,13 @@
       gap: 6px;
       align-content: start;
     }
+
     .info-box h3 {
       font-size: 0.78rem;
       color: #38a6f0;
       letter-spacing: 0.04em;
     }
+
     .info-box p {
       font-size: 0.77rem;
       color: #cbd5e1;
@@ -556,6 +707,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="plate-window">
     <div class="plate-window-inner">
@@ -565,21 +717,22 @@
           <div class="brand-left">
             <div class="brand-logo">
               <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
-                <rect width="16" height="16" fill="#0E1119"/>
-                <rect x="12" y="2" width="2" height="2" fill="#EC4646"/>
-                <rect x="2" y="4" width="3" height="3" fill="#342270"/>
-                <rect x="5" y="4" width="3" height="3" fill="#8A5CF4"/>
-                <rect x="8" y="4" width="4" height="4" fill="#F5F8FF"/>
-                <rect x="8" y="8" width="4" height="4" fill="#C6D2E8"/>
-                <rect x="4" y="8" width="3" height="4" fill="#8A5CF4"/>
-                <rect x="2" y="8" width="2" height="4" fill="#342270"/>
-                <rect x="8" y="12" width="1" height="2" fill="#F5F8FF"/>
-                <rect x="11" y="12" width="1" height="2" fill="#F5F8FF"/>
+                <rect width="16" height="16" fill="#0E1119" />
+                <rect x="12" y="2" width="2" height="2" fill="#EC4646" />
+                <rect x="2" y="4" width="3" height="3" fill="#342270" />
+                <rect x="5" y="4" width="3" height="3" fill="#8A5CF4" />
+                <rect x="8" y="4" width="4" height="4" fill="#F5F8FF" />
+                <rect x="8" y="8" width="4" height="4" fill="#C6D2E8" />
+                <rect x="4" y="8" width="3" height="4" fill="#8A5CF4" />
+                <rect x="2" y="8" width="2" height="4" fill="#342270" />
+                <rect x="8" y="12" width="1" height="2" fill="#F5F8FF" />
+                <rect x="11" y="12" width="1" height="2" fill="#F5F8FF" />
               </svg>
             </div>
             <div>
               <div class="header-title font-display">BEDROCK MOCAP SKIN &amp; CAPE STUDIO</div>
-              <div class="header-sub">Create custom clone skins &amp; capes or combine them with any animation pack.</div>
+              <div class="header-sub">Create custom clone skins &amp; capes or combine them with any animation pack.
+              </div>
             </div>
           </div>
 
@@ -587,7 +740,10 @@
             <span class="plate-pill slate"><span class="plate-pill-inner font-display">BETA v0.9.5</span></span>
             <a class="plate-pill" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">
               <span class="plate-pill-inner font-display">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="#2b1802"><path d="M23 7s-.2-1.7-.9-2.4c-.9-.9-1.9-.9-2.4-1C16.3 3.3 12 3.3 12 3.3h0s-4.3 0-7.7.3c-.5.1-1.5.1-2.4 1C1.2 5.3 1 7 1 7S.8 9 .8 11v2c0 2 .2 4 .2 4s.2 1.7.9 2.4c.9.9 2.1.9 2.6 1 1.9.2 7.5.2 7.5.2s4.3 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.4.9-2.4s.2-2 .2-4v-2c0-2-.2-4-.2-4zM9.7 15.2V8.8l6.1 3.2-6.1 3.2z"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#2b1802">
+                  <path
+                    d="M23 7s-.2-1.7-.9-2.4c-.9-.9-1.9-.9-2.4-1C16.3 3.3 12 3.3 12 3.3h0s-4.3 0-7.7.3c-.5.1-1.5.1-2.4 1C1.2 5.3 1 7 1 7S.8 9 .8 11v2c0 2 .2 4 .2 4s.2 1.7.9 2.4c.9.9 2.1.9 2.6 1 1.9.2 7.5.2 7.5.2s4.3 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.4.9-2.4s.2-2 .2-4v-2c0-2-.2-4-.2-4zM9.7 15.2V8.8l6.1 3.2-6.1 3.2z" />
+                </svg>
                 NOTVICTNO
               </span>
             </a>
@@ -601,16 +757,23 @@
         <div class="plate-card">
           <div class="plate-card-inner">
             <div class="sec-title font-display">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zm0 10l-10 5 10 5 10-5-10-5z" stroke="#fcc638" stroke-width="2" stroke-linejoin="round"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2L2 7l10 5 10-5-10-5zm0 10l-10 5 10 5 10-5-10-5z" stroke="#fcc638" stroke-width="2"
+                  stroke-linejoin="round" />
+              </svg>
               ANIMATION PACK (OPTIONAL)
             </div>
             <p class="hint-copy">
-              Already use Actions &amp; Stuff or another player animation pack? Drop it here so it keeps working alongside your Mocap skins and capes.
+              Already use Actions &amp; Stuff or another player animation pack? Drop it here so it keeps working
+              alongside your Mocap skins and capes.
             </p>
 
             <div class="plate-inset">
               <div class="drop-well" id="animDropzone">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#fcc638" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#fcc638"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
                 <strong>Drop .mcpack or .zip</strong>
                 <span>Click to browse</span>
                 <input type="file" id="animInput" accept=".mcpack,.zip,.mcaddon" hidden />
@@ -626,7 +789,10 @@
             <hr style="border:none; border-top:1px solid #262e42; margin: 2px 0;" />
 
             <div class="sec-title font-display">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="#fcc638" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="#fcc638" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
               EXPORT PACK
             </div>
 
@@ -673,7 +839,10 @@
 
             <div class="plate-inset">
               <div class="drop-well" id="dropzone">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#38a6f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#38a6f0"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
                 <strong id="dropTitle">Drop Skin PNG Files Here (or Click to Browse)</strong>
                 <span id="dropSub">Standard 64x64 or 64x32 PNG files — assigned to slots 1 to 8 automatically</span>
                 <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
@@ -685,7 +854,8 @@
             <div class="steps-strip">
               <span><strong>1.</strong> Add custom skins or 2:1 cape PNGs in order.</span>
               <span><strong>2.</strong> Optionally attach an animation pack on the left.</span>
-              <span><strong>3.</strong> Download, double-click to import into Minecraft, and place it above Bedrock Motion Capture.</span>
+              <span><strong>3.</strong> Download, double-click to import into Minecraft, and place it above Bedrock
+                Motion Capture.</span>
             </div>
           </div>
         </div>
@@ -696,14 +866,19 @@
         <div class="plate-card-inner info-section">
           <div class="info-head">
             <div class="sec-title font-display">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fcc638" stroke-width="2"/><path d="M12 10v6m0-9h.01" stroke="#fcc638" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="#fcc638" stroke-width="2" />
+                <path d="M12 10v6m0-9h.01" stroke="#fcc638" stroke-width="2" stroke-linecap="round" />
+              </svg>
               ABOUT BEDROCK MOTION CAPTURE STUDIO
             </div>
             <div class="info-actions">
-              <a class="btn-wrap btn-green" href="https://github.com/VarunKulkarni15/bedrock-mocap/releases/latest" target="_blank" rel="noopener">
+              <a class="btn-wrap btn-green" href="https://github.com/VarunKulkarni15/bedrock-mocap/releases/latest"
+                target="_blank" rel="noopener">
                 <span class="btn-face font-display">DOWNLOAD ADD-ON (.MCADDON)</span>
               </a>
-              <a class="btn-wrap btn-blue" href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank" rel="noopener">
+              <a class="btn-wrap btn-blue" href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank"
+                rel="noopener">
                 <span class="btn-face font-display">GITHUB REPOSITORY</span>
               </a>
             </div>
@@ -713,19 +888,25 @@
             <div class="info-box">
               <h3 class="font-display">IN-GAME CLONE RECORDER</h3>
               <p>
-                Record real Minecraft Bedrock player movement at 20Hz into replayable SimulatedPlayer clones with multi-clone Studios, armor/item sync, block &amp; projectile playback, pause/scrub controls, and per-clone skin + slim-arm selection.
+                Record real Minecraft Bedrock player movement at 20Hz into replayable SimulatedPlayer clones with
+                multi-clone Studios, armor/item sync, block &amp; projectile playback, pause/scrub controls, and
+                per-clone skin + slim-arm selection.
               </p>
             </div>
             <div class="info-box">
               <h3 class="font-display">24 SKINS + 32 PER-CLONE CAPES</h3>
               <p>
-                Pick from 24 built-in skins and 24 built-in capes (official Minecraft Bedrock/MineCon capes plus HD shield &amp; experience capes), or add up to 8 custom skins and 8 custom 2:1 capes right here on bedrockmocap.qd.je — each applied per clone.
+                Pick from 24 built-in skins and 24 built-in capes (official Minecraft Bedrock/MineCon capes plus HD
+                shield &amp; experience capes), or add up to 8 custom skins and 8 custom 2:1 capes right here on
+                bedrockmocap.qd.je — each applied per clone.
               </p>
             </div>
             <div class="info-box">
               <h3 class="font-display">ANIMATION PACK COMPATIBILITY</h3>
               <p>
-                Everything runs locally in your browser with zero server uploads. Drop Actions &amp; Stuff or any custom player animation pack on the left to merge your custom skins and capes cleanly while preserving that pack's name, icon, and subpacks.
+                Everything runs locally in your browser with zero server uploads. Drop Actions &amp; Stuff or any custom
+                player animation pack on the left to merge your custom skins and capes cleanly while preserving that
+                pack's name, icon, and subpacks.
               </p>
             </div>
           </div>
@@ -1496,4 +1677,5 @@
     renderSlots();
   </script>
 </body>
+
 </html>

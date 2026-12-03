@@ -1,12 +1,17 @@
 import { Player } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import type { EquipmentSnapshot, SerializedItem } from "./types.js";
 import {
+  captureEquipment,
   getLastRecording,
   isRecording,
   saveLastRecording
 } from "./recorder.js";
 import {
   applyLiveCloneAppearance,
+  applyLiveCloneEquipment,
+  getActiveCloneEquipment,
+  getActiveClonePoseInfo,
   getActiveClones,
   getPlaybackMode,
   getPlaybackStatus,
@@ -16,7 +21,8 @@ import {
   scrubToTick,
   setPlaybackMode,
   setSpeed,
-  stopPlayback
+  stopPlayback,
+  updateActiveClonePose
 } from "./player.js";
 import {
   addTrackToScene,
@@ -37,6 +43,7 @@ import {
   startNextStudioClone,
   startSingleTakeRecording,
   stopSoloTake,
+  summonStaticStudioClone,
   updateDraftCloneInPlace
 } from "./studio.js";
 import {
@@ -236,6 +243,9 @@ export async function openDirectorMenu(player: Player): Promise<void> {
     );
     actions.push(() => launchNextStudioClone(player));
 
+    form.button("Summon Static Player (NPC Prop)", "textures/items/clone_tool");
+    actions.push(() => openSummonStaticCloneModal(player));
+
     if (draft.tracks.length > 0) {
       form.button(
         `Finish & Save Studio (${draft.tracks.length} Clones)`,
@@ -255,6 +265,9 @@ export async function openDirectorMenu(player: Player): Promise<void> {
   } else {
     form.button("Start Recording (Single or Studio)", "textures/items/record_tool");
     actions.push(() => openRecordModeMenu(player));
+
+    form.button("Summon Static Player (NPC Prop)", "textures/items/clone_tool");
+    actions.push(() => openSummonStaticCloneModal(player));
   }
 
   if (unsaved && !draft.active && !recActive) {
@@ -339,10 +352,11 @@ export function launchNextStudioClone(player: Player): void {
 export async function openRecordModeMenu(player: Player): Promise<void> {
   const form = new ActionFormData()
     .title("mcp:Start Recording")
-    .body("§fChoose Single Take (one player) or Multi-Clone Studio (isolated multi-clone workspace).");
+    .body("§fChoose Single Take, Multi-Clone Studio, or Summon a Static Player NPC (poses & gear).");
 
   form.button("Single Take (One Player)", "textures/items/record_tool");
   form.button("Multi-Clone Studio (Start Clone #1)", "textures/items/clone_tool");
+  form.button("Summon Static Player (NPC / Custom Gear)", "textures/items/edit_tool");
 
   const res = await form.show(player);
   if (res.canceled || res.selection === undefined) return;
@@ -351,14 +365,68 @@ export async function openRecordModeMenu(player: Player): Promise<void> {
     if (startSingleTakeRecording(player)) {
       player.sendMessage("§c* [Single] Recording started (20Hz). Click Record Tool or Save Clone Tool when done.");
     }
-  } else {
+  } else if (res.selection === 1) {
     const id = startFreshStudioClone1(player);
     if (id) {
       player.sendMessage(
         "§c* [Studio] Clone #1 recording started! Act out your moves, then click the Save Clone Tool when done."
       );
     }
+  } else {
+    await openSummonStaticCloneModal(player);
   }
+}
+
+function normalizeItemSpec(raw: string): SerializedItem | undefined {
+  const clean = raw.trim().toLowerCase();
+  if (!clean || clean === "air" || clean === "none" || clean === "minecraft:air") return undefined;
+  return { typeId: clean.includes(":") ? clean : `minecraft:${clean}`, glint: false };
+}
+
+function shortItemName(it?: SerializedItem): string {
+  return it ? it.typeId.replace("minecraft:", "") : "none";
+}
+
+export async function openSummonStaticCloneModal(player: Player): Promise<void> {
+  const draft = getStudioDraft();
+  const nextNum = draft.tracks.length + 1;
+  const modal = new ModalFormData()
+    .title("mcp:Summon Static NPC")
+    .textField("§fClone / NPC NameTag", `NPC ${nextNum}`, { defaultValue: `NPC ${nextNum}` })
+    .toggle("§eChoose Skin With Front-View Cards?", { defaultValue: false })
+    .toggle("§dChoose Cape With Card Previews?", { defaultValue: false })
+    .toggle("§bCopy My Current Armor & Held Items?", { defaultValue: true });
+
+  const mr = await modal.show(player);
+  if (mr.canceled || !mr.formValues) return;
+
+  const tag = String(mr.formValues[0] ?? `NPC ${nextNum}`).trim() || `NPC ${nextNum}`;
+  const pickSkin = Boolean(mr.formValues[1]);
+  const pickCape = Boolean(mr.formValues[2]);
+  const copyGear = Boolean(mr.formValues[3]);
+
+  let chosenSkin = 0;
+  if (pickSkin) {
+    const picked = await openSkinCardPicker(player, `Skin for ${tag}`, 0);
+    if (picked !== undefined) chosenSkin = picked;
+  }
+  let chosenCape = 0;
+  if (pickCape) {
+    const picked = await openCapeCardPicker(player, `Cape for ${tag}`, 0);
+    if (picked !== undefined) chosenCape = picked;
+  }
+
+  const out = summonStaticStudioClone(
+    player,
+    tag,
+    chosenSkin,
+    skinDefaultSlim(chosenSkin),
+    chosenCape,
+    copyGear
+  );
+  player.sendMessage(
+    `§a[Studio] Summoned NPC #'${out.cloneNumber}' ('${tag}'). Click it with the §eEdit Clone§a tool anytime to change skin, cape, weapon, or armor!`
+  );
 }
 
 export async function openStopSingleTakeFlow(player: Player): Promise<void> {
@@ -431,6 +499,7 @@ export async function openStudioDraftMenu(player: Player): Promise<void> {
 
   form.button(`Finish & Save Whole Studio (${draft.tracks.length} Clones)`, "textures/items/clone_tool");
   form.button(`Record Clone #${draft.tracks.length + 1} Now`, "textures/items/record_tool");
+  form.button("Summon Static Player (NPC)", "textures/items/edit_tool");
   form.button("Edit / Delete Draft Clones", "textures/items/edit_tool");
   form.button("Discard Studio Draft", "textures/ui/mocap/trash");
 
@@ -439,7 +508,8 @@ export async function openStudioDraftMenu(player: Player): Promise<void> {
 
   if (res.selection === 0) await openFinalizeStudioModal(player);
   else if (res.selection === 1) launchNextStudioClone(player);
-  else if (res.selection === 2) await openDraftCloneManager(player);
+  else if (res.selection === 2) await openSummonStaticCloneModal(player);
+  else if (res.selection === 3) await openDraftCloneManager(player);
   else {
     discardStudioDraft();
     player.sendMessage("§e[Studio] Draft discarded cleanly.");
@@ -968,24 +1038,104 @@ function persistActiveCloneChange(
   }
 }
 
+async function openEditCloneEquipmentMenu(
+  player: Player,
+  statusLabel: string,
+  trackIdx: number,
+  actorName: string
+): Promise<void> {
+  const curEq = getActiveCloneEquipment(trackIdx) ?? {};
+  const menu = new ActionFormData()
+    .title(`mcp:Gear - ${actorName}`)
+    .body(
+      `§fMainhand: §e${shortItemName(curEq.mainhand)}\n§fOffhand: §e${shortItemName(curEq.offhand)}\n§fArmor: §b${shortItemName(curEq.head)} §7/ §b${shortItemName(curEq.chest)} §7/ §b${shortItemName(curEq.legs)} §7/ §b${shortItemName(curEq.feet)}`
+    );
+
+  menu.button("Copy My Hand, Offhand & Armor", "textures/items/clone_tool");
+  menu.button("Set Held Weapon / Item & Offhand", "textures/items/edit_tool");
+  menu.button("Set Armor (Helmet / Chest / Legs / Boots)", "textures/items/director_remote");
+  menu.button("Clear All Items & Armor", "textures/ui/mocap/trash");
+
+  const res = await menu.show(player);
+  if (res.canceled || res.selection === undefined) return;
+
+  if (res.selection === 0) {
+    const mine = captureEquipment(player);
+    applyLiveCloneEquipment(statusLabel, trackIdx, mine);
+    player.sendMessage(`§a[Mocap] Copied your held items & armor onto '${actorName}'!`);
+  } else if (res.selection === 1) {
+    const modal = new ModalFormData()
+      .title(`mcp:Hands - ${actorName}`)
+      .textField("§fMainhand Item ID (e.g. diamond_sword, tnt, air)", "air", {
+        defaultValue: shortItemName(curEq.mainhand) === "none" ? "" : shortItemName(curEq.mainhand)
+      })
+      .textField("§fOffhand Item ID (e.g. shield, totem_of_undying, air)", "air", {
+        defaultValue: shortItemName(curEq.offhand) === "none" ? "" : shortItemName(curEq.offhand)
+      });
+    const mr = await modal.show(player);
+    if (mr.canceled || !mr.formValues) return;
+    const nextEq: EquipmentSnapshot = {
+      ...curEq,
+      mainhand: normalizeItemSpec(String(mr.formValues[0] ?? "")),
+      offhand: normalizeItemSpec(String(mr.formValues[1] ?? ""))
+    };
+    applyLiveCloneEquipment(statusLabel, trackIdx, nextEq);
+    player.sendMessage(`§a[Mocap] Updated '${actorName}' hand items!`);
+  } else if (res.selection === 2) {
+    const modal = new ModalFormData()
+      .title(`mcp:Armor - ${actorName}`)
+      .textField("§fHelmet (e.g. diamond_helmet, air)", "air", {
+        defaultValue: shortItemName(curEq.head) === "none" ? "" : shortItemName(curEq.head)
+      })
+      .textField("§fChestplate (e.g. diamond_chestplate, elytra, air)", "air", {
+        defaultValue: shortItemName(curEq.chest) === "none" ? "" : shortItemName(curEq.chest)
+      })
+      .textField("§fLeggings (e.g. diamond_leggings, air)", "air", {
+        defaultValue: shortItemName(curEq.legs) === "none" ? "" : shortItemName(curEq.legs)
+      })
+      .textField("§fBoots (e.g. diamond_boots, air)", "air", {
+        defaultValue: shortItemName(curEq.feet) === "none" ? "" : shortItemName(curEq.feet)
+      });
+    const mr = await modal.show(player);
+    if (mr.canceled || !mr.formValues) return;
+    const nextEq: EquipmentSnapshot = {
+      ...curEq,
+      head: normalizeItemSpec(String(mr.formValues[0] ?? "")),
+      chest: normalizeItemSpec(String(mr.formValues[1] ?? "")),
+      legs: normalizeItemSpec(String(mr.formValues[2] ?? "")),
+      feet: normalizeItemSpec(String(mr.formValues[3] ?? ""))
+    };
+    applyLiveCloneEquipment(statusLabel, trackIdx, nextEq);
+    player.sendMessage(`§a[Mocap] Updated '${actorName}' armor!`);
+  } else {
+    applyLiveCloneEquipment(statusLabel, trackIdx, {});
+    player.sendMessage(`§e[Mocap] Cleared all items & armor on '${actorName}'.`);
+  }
+}
+
 async function openQuickEditActiveCloneActions(player: Player, trackIdx: number): Promise<void> {
   const status = getPlaybackStatus();
   const clone = getActiveClones()[trackIdx];
   if (!status || !clone) return;
 
+  const curEq = getActiveCloneEquipment(trackIdx) ?? {};
+  const curPose = getActiveClonePoseInfo(trackIdx);
   const rigLabel = clone.isSimulated ? "Real Player (SimulatedPlayer)" : "Custom Skin Rig (mocap:actor)";
   const menu = new ActionFormData()
     .title(`mcp:Edit ${clone.actorName}`)
     .body(
-      `§fTarget: §e${status.label}\n§fRig: §d${rigLabel}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)} §7(${clone.isSlim ? "Slim 3px" : "Wide 4px"})\n§fCape: §d${capeName(clone.capeId)}\n§fStay Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
+      `§fTarget: §e${status.label}\n§fRig: §d${rigLabel}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)} §7(${clone.isSlim ? "Slim 3px" : "Wide 4px"})\n§fCape: §d${capeName(clone.capeId)}\n§fHand: §e${shortItemName(curEq.mainhand)} §7| Off: §e${shortItemName(curEq.offhand)}\n§fSneak: ${curPose?.sneaking ? "§aON" : "§cOFF"} §7| Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
     );
 
   menu.button("Change Skin (24 Front-View Cards)", skinCardIcon(clone.skinId));
   menu.button("Change Cape (32 Cards)", capeCardIcon(clone.capeId));
+  menu.button("Edit Held Item & Armor", "textures/items/edit_tool");
   menu.button(
     `Toggle Slim Skin (${clone.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`,
     "textures/items/director_remote"
   );
+  menu.button("Move Clone Here & Face Me", "textures/items/clone_tool");
+  menu.button(`Toggle Sneak Pose (${curPose?.sneaking ? "ON -> Stand" : "OFF -> Sneak"})`, "textures/items/record_tool");
   menu.button("Rename Clone NameTag", "textures/items/edit_tool");
   menu.button(
     `Toggle Stay Forever (${clone.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`,
@@ -1018,13 +1168,24 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
       `§a[Mocap] Applied Cape §d${capeName(chosenCape)}§a to '${clone.actorName}'!`
     );
   } else if (pick.selection === 2) {
+    await openEditCloneEquipmentMenu(player, status.label, trackIdx, clone.actorName);
+  } else if (pick.selection === 3) {
     const nextSlim = !clone.isSlim;
     persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim, clone.capeId);
     applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim, undefined, clone.capeId);
     player.sendMessage(
       `§a[Mocap] Switched '${clone.actorName}' to §e${nextSlim ? "Slim Arms (3px)" : "Wide Arms (4px)"}§a & saved!`
     );
-  } else if (pick.selection === 3) {
+  } else if (pick.selection === 4) {
+    const loc = player.location;
+    const rot = player.getRotation();
+    updateActiveClonePose(status.label, trackIdx, { pos: loc, rot });
+    player.sendMessage(`§a[Mocap] Moved '${clone.actorName}' to your position & rotation!`);
+  } else if (pick.selection === 5) {
+    const nextSneak = !(curPose?.sneaking ?? false);
+    updateActiveClonePose(status.label, trackIdx, { sneaking: nextSneak });
+    player.sendMessage(`§a[Mocap] '${clone.actorName}' Sneak Pose: ${nextSneak ? "ON" : "OFF"}.`);
+  } else if (pick.selection === 6) {
     const modal = new ModalFormData()
       .title(`mcp:Rename ${clone.actorName}`)
       .textField("§fClone NameTag", clone.actorName, { defaultValue: clone.actorName });
@@ -1034,12 +1195,12 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
     persistActiveCloneChange(status.label, trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim, clone.capeId);
     applyLiveCloneAppearance(trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim, undefined, clone.capeId);
     player.sendMessage(`§a[Mocap] Renamed to '${nextName}' & saved in place!`);
-  } else if (pick.selection === 4) {
+  } else if (pick.selection === 7) {
     const nextForever = !clone.holdFinalPose;
     persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim, clone.capeId);
     applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim, undefined, clone.capeId);
     player.sendMessage(`§a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
-  } else if (pick.selection === 5) {
+  } else if (pick.selection === 8) {
     const okDel = await confirmDeleteModal(
       player,
       status.label.startsWith(".") ? `Remove clone '${clone.actorName}'?` : `Delete recording '${status.label}'?`

@@ -121,6 +121,11 @@ export interface MocapFrame {
   mobs?: MobSnapshot[];
 }
 
+export interface ExplosionEvent {
+  tick: number;
+  pos: Vec3;
+}
+
 export interface MocapRecording {
   name: string;
   dimensionId: string;
@@ -132,6 +137,7 @@ export interface MocapRecording {
   holdFinalPose?: boolean;
   frames: MocapFrame[];
   blockChanges: BlockChange[];
+  explosions?: ExplosionEvent[];
   blockHits?: BlockHitEvent[];
   mobHits?: MobHitEvent[];
   mobDeaths?: MobDeathEvent[];

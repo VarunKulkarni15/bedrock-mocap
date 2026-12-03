@@ -1,9 +1,9 @@
 import { Player } from "@minecraft/server";
-import type { MocapTrack } from "./types.js";
-import { saveLastRecording, startRecording, stopRecording } from "./recorder.js";
+import type { EquipmentSnapshot, MocapFrame, MocapRecording, MocapTrack } from "./types.js";
+import { captureEquipment, saveLastRecording, startRecording, stopRecording } from "./recorder.js";
 import { playDraftTracks, stopPlayback } from "./player.js";
 import { makeTrack } from "./scenes.js";
-import { deleteRecording, saveScene } from "./storage.js";
+import { deleteRecording, saveRecording, saveScene } from "./storage.js";
 
 export interface StudioDraft {
   active: boolean;
@@ -97,6 +97,75 @@ export function saveCurrentStudioClone(
     playDraftTracks(draft.tracks, ".studio_draft", previewTick);
   }
 
+  return { cloneNumber, clipName };
+}
+
+export function summonStaticStudioClone(
+  player: Player,
+  actorName: string,
+  skinId: number,
+  isSlim: boolean,
+  capeId = 0,
+  copyPlayerGear = false
+): { cloneNumber: number; clipName: string } {
+  stopPlayback();
+  if (!draft.active) {
+    draft.active = true;
+    draft.draftId = `s${Date.now() % 100000}`;
+    draft.tracks = [];
+    draft.activeDelayTick = 0;
+  }
+  draft.recordingClone = false;
+
+  const cloneNumber = draft.tracks.length + 1;
+  const clipName = `__st_${draft.draftId}_c${cloneNumber}`;
+  const cleanName = actorName.trim() || `NPC ${cloneNumber}`;
+  const loc = player.location;
+  const rot = player.getRotation();
+  const eq: EquipmentSnapshot = copyPlayerGear ? captureEquipment(player) : {};
+
+  const frame: MocapFrame = {
+    pos: { x: Number(loc.x.toFixed(4)), y: Number(loc.y.toFixed(4)), z: Number(loc.z.toFixed(4)) },
+    rot: { x: Number(rot.x.toFixed(2)), y: Number(rot.y.toFixed(2)) },
+    bodyYaw: Number(rot.y.toFixed(2)),
+    headYawOffset: 0,
+    yawDelta: 0,
+    strafe: 0,
+    landImpact: 0,
+    idleTick: 0,
+    limbSwing: 0,
+    limbSwingAmount: 0,
+    swingProgress: 0,
+    flags: {
+      isSneaking: player.isSneaking,
+      isSprinting: false,
+      isSwimming: false,
+      isFlying: player.isFlying,
+      isOnFire: false,
+      actionState: 0,
+      isHurt: false
+    },
+    equipment: eq
+  };
+
+  const rec: MocapRecording = {
+    name: clipName,
+    dimensionId: player.dimension.id,
+    isStudioClip: true,
+    actorName: cleanName,
+    skinId,
+    isSlim,
+    capeId,
+    holdFinalPose: true,
+    frames: [frame],
+    blockChanges: []
+  };
+  saveRecording(rec);
+
+  draft.tracks.push(
+    makeTrack(clipName, 0, { x: 0, y: 0, z: 0 }, cleanName, skinId, true, isSlim, capeId)
+  );
+  playDraftTracks(draft.tracks, ".studio_draft", 0);
   return { cloneNumber, clipName };
 }
 
