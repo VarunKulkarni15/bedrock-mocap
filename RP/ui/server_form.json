@@ -219,8 +219,8 @@
         "well": {
           "type": "image",
           "texture": "textures/ui/mocap/slot",
-          "size": [22, 22],
-          "offset": [7, 0],
+          "size": [28, 28],
+          "offset": [6, 0],
           "anchor_from": "left_middle",
           "anchor_to": "left_middle",
           "layer": 4,
@@ -228,7 +228,7 @@
             {
               "icon": {
                 "type": "image",
-                "size": [16, 16],
+                "size": [24, 24],
                 "layer": 6,
                 "bindings": [
                   {
@@ -256,8 +256,8 @@
           "shadow": false,
           "layer": 8,
           "color": "$btn_text_color",
-          "size": ["100% - 56px", "default"],
-          "offset": [36, 0],
+          "size": ["100% - 62px", "default"],
+          "offset": [40, 0],
           "anchor_from": "left_middle",
           "anchor_to": "left_middle",
           "bindings": [
@@ -297,11 +297,11 @@
       {
         "card": {
           "type": "panel",
-          "size": ["100%", 34],
+          "size": ["100%", 38],
           "controls": [
             {
               "button@common.button": {
-                "size": ["100%", 30],
+                "size": ["100%", 34],
                 "$pressed_button_name": "button.form_button_click",
                 "anchor_from": "top_left",
                 "anchor_to": "top_left",
@@ -712,10 +712,10 @@
                         {
                           "scroll@common.scrolling_panel": {
                             "$show_background": false,
-                            "$always_handle_scrolling": true,
+                            "$always_handle_scrolling": false,
                             "$scrolling_content": "server_form.mocap_inner",
-                            "$scrolling_pane_size": ["100% - 4px", "100%"],
-                            "$scroll_size": [4, "100% - 6px"],
+                            "$scrolling_pane_size": ["100% - 8px", "100%"],
+                            "$scroll_size": [5, "100% - 6px"],
                             "size": ["100% - 10px", "100% - 6px"],
                             "offset": [6, 3],
                             "anchor_from": "top_left",
@@ -801,10 +801,10 @@
                         {
                           "scroll@common.scrolling_panel": {
                             "$show_background": false,
-                            "$always_handle_scrolling": true,
+                            "$always_handle_scrolling": false,
                             "$scrolling_content": "server_form.mocap_custom_scrolling_content",
-                            "$scrolling_pane_size": ["100% - 4px", "100%"],
-                            "$scroll_size": [4, "100% - 6px"],
+                            "$scrolling_pane_size": ["100% - 8px", "100%"],
+                            "$scroll_size": [5, "100% - 6px"],
                             "size": ["100% - 10px", "100% - 6px"],
                             "offset": [6, 3],
                             "anchor_from": "top_left",

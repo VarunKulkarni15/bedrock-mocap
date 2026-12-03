@@ -94,7 +94,7 @@
         },
         "mocap:skin_id": {
           "type": "int",
-          "range": [0, 9],
+          "range": [0, 23],
           "default": 0,
           "client_sync": true
         }

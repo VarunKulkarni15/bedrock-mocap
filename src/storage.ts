@@ -3,7 +3,17 @@ import type { MocapRecording, MocapScene } from "./types.js";
 
 const CHUNK_SIZE = 30000;
 const REC_INDEX_KEY = "mocap:rec_index";
+const REC_META_KEY = "mocap:rec_meta";
 const SCENE_INDEX_KEY = "mocap:scene_index";
+const SCENE_META_KEY = "mocap:scene_meta";
+
+export interface RecordingMeta {
+  isStudioClip: boolean;
+  actorName: string;
+  skinId: number;
+  holdFinalPose: boolean;
+  ticks: number;
+}
 
 function readIndex(key: string): string[] {
   const raw = world.getDynamicProperty(key);
@@ -19,6 +29,21 @@ function readIndex(key: string): string[] {
 function writeIndex(key: string, names: string[]): void {
   const unique = Array.from(new Set(names));
   world.setDynamicProperty(key, JSON.stringify(unique));
+}
+
+function readMetaMap<T>(key: string): Record<string, T> {
+  const raw = world.getDynamicProperty(key);
+  if (typeof raw !== "string" || !raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, T>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeMetaMap<T>(key: string, map: Record<string, T>): void {
+  world.setDynamicProperty(key, JSON.stringify(map));
 }
 
 function setChunkedJson(prefix: string, name: string, data: unknown): void {
@@ -68,10 +93,37 @@ export function saveRecording(rec: MocapRecording): void {
   const names = readIndex(REC_INDEX_KEY);
   names.push(rec.name);
   writeIndex(REC_INDEX_KEY, names);
+
+  const metaMap = readMetaMap<RecordingMeta>(REC_META_KEY);
+  metaMap[rec.name] = {
+    isStudioClip: Boolean(rec.isStudioClip),
+    actorName: rec.actorName || rec.name,
+    skinId: rec.skinId ?? 0,
+    holdFinalPose: Boolean(rec.holdFinalPose),
+    ticks: rec.frames.length
+  };
+  writeMetaMap(REC_META_KEY, metaMap);
 }
 
 export function loadRecording(name: string): MocapRecording | undefined {
   return getChunkedJson<MocapRecording>("mocap:rec", name);
+}
+
+export function getRecordingMeta(name: string): RecordingMeta | undefined {
+  const metaMap = readMetaMap<RecordingMeta>(REC_META_KEY);
+  if (metaMap[name]) return metaMap[name];
+  const r = loadRecording(name);
+  if (!r) return undefined;
+  const meta: RecordingMeta = {
+    isStudioClip: Boolean(r.isStudioClip),
+    actorName: r.actorName || r.name,
+    skinId: r.skinId ?? 0,
+    holdFinalPose: Boolean(r.holdFinalPose),
+    ticks: r.frames.length
+  };
+  metaMap[name] = meta;
+  writeMetaMap(REC_META_KEY, metaMap);
+  return meta;
 }
 
 export function deleteRecording(name: string): boolean {
@@ -82,6 +134,42 @@ export function deleteRecording(name: string): boolean {
     REC_INDEX_KEY,
     names.filter((n) => n !== name)
   );
+  const metaMap = readMetaMap<RecordingMeta>(REC_META_KEY);
+  delete metaMap[name];
+  writeMetaMap(REC_META_KEY, metaMap);
+  return true;
+}
+
+export function renameRecording(oldName: string, newName: string): boolean {
+  const clean = newName.trim();
+  if (!clean || clean === oldName) return false;
+  const rec = loadRecording(oldName);
+  if (!rec) return false;
+
+  const oldActor = rec.actorName;
+  deleteChunked("mocap:rec", oldName);
+  const names = readIndex(REC_INDEX_KEY).filter((n) => n !== oldName);
+  writeIndex(REC_INDEX_KEY, names);
+  const metaMap = readMetaMap<RecordingMeta>(REC_META_KEY);
+  delete metaMap[oldName];
+  writeMetaMap(REC_META_KEY, metaMap);
+
+  rec.name = clean;
+  if (!oldActor || oldActor === oldName) rec.actorName = clean;
+  saveRecording(rec);
+
+  for (const sName of listScenes()) {
+    const sc = loadScene(sName);
+    if (!sc) continue;
+    let changed = false;
+    for (const tr of sc.tracks) {
+      if (tr.recordingName === oldName) {
+        tr.recordingName = clean;
+        changed = true;
+      }
+    }
+    if (changed) saveScene(sc);
+  }
   return true;
 }
 
@@ -90,10 +178,30 @@ export function listRecordings(): string[] {
 }
 
 export function listSingleRecordings(): string[] {
-  return readIndex(REC_INDEX_KEY).filter((n) => {
-    const r = loadRecording(n);
-    return Boolean(r && !r.isStudioClip);
-  });
+  const names = readIndex(REC_INDEX_KEY);
+  const metaMap = readMetaMap<RecordingMeta>(REC_META_KEY);
+  let dirty = false;
+  const singles: string[] = [];
+
+  for (const n of names) {
+    let m = metaMap[n];
+    if (!m) {
+      const r = loadRecording(n);
+      if (!r) continue;
+      m = {
+        isStudioClip: Boolean(r.isStudioClip),
+        actorName: r.actorName || r.name,
+        skinId: r.skinId ?? 0,
+        holdFinalPose: Boolean(r.holdFinalPose),
+        ticks: r.frames.length
+      };
+      metaMap[n] = m;
+      dirty = true;
+    }
+    if (!m.isStudioClip) singles.push(n);
+  }
+  if (dirty) writeMetaMap(REC_META_KEY, metaMap);
+  return singles;
 }
 
 export function saveScene(scene: MocapScene): void {
@@ -101,10 +209,24 @@ export function saveScene(scene: MocapScene): void {
   const names = readIndex(SCENE_INDEX_KEY);
   names.push(scene.name);
   writeIndex(SCENE_INDEX_KEY, names);
+
+  const sMeta = readMetaMap<number>(SCENE_META_KEY);
+  sMeta[scene.name] = scene.tracks.length;
+  writeMetaMap(SCENE_META_KEY, sMeta);
 }
 
 export function loadScene(name: string): MocapScene | undefined {
   return getChunkedJson<MocapScene>("mocap:scene", name);
+}
+
+export function getSceneTrackCount(name: string): number {
+  const sMeta = readMetaMap<number>(SCENE_META_KEY);
+  if (typeof sMeta[name] === "number") return sMeta[name];
+  const sc = loadScene(name);
+  const len = sc?.tracks.length ?? 0;
+  sMeta[name] = len;
+  writeMetaMap(SCENE_META_KEY, sMeta);
+  return len;
 }
 
 export function deleteScene(name: string): boolean {
@@ -115,6 +237,20 @@ export function deleteScene(name: string): boolean {
     SCENE_INDEX_KEY,
     names.filter((n) => n !== name)
   );
+  const sMeta = readMetaMap<number>(SCENE_META_KEY);
+  delete sMeta[name];
+  writeMetaMap(SCENE_META_KEY, sMeta);
+  return true;
+}
+
+export function renameScene(oldName: string, newName: string): boolean {
+  const clean = newName.trim();
+  if (!clean || clean === oldName) return false;
+  const sc = loadScene(oldName);
+  if (!sc) return false;
+  deleteScene(oldName);
+  sc.name = clean;
+  saveScene(sc);
   return true;
 }
 

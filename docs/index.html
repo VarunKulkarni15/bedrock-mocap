@@ -429,21 +429,19 @@
 
     <section class="guide-grid">
       <div class="guide-card">
-        <h2>🎭 Why &amp; How Clone Skins Work</h2>
+        <h2>🎭 Custom Skins Folder &amp; Built-In Roster (24 Skins)</h2>
         <ul>
-          <li>Bedrock Script APIs cannot read Dressing Room skins directly, so Mocap maps <strong>Skin IDs <code>0–9</code></strong> inside <strong>Mannequin Mode</strong> (<code>mocap:actor</code>).</li>
-          <li><strong>Slot <code>0</code> (<code>skin_0.png</code>)</strong> is your default <strong>Clone #1</strong> / custom creator skin.</li>
-          <li><strong>Slot <code>1</code> (<code>skin_1.png</code>)</strong> is the default for <strong>Regular Single Recordings</strong> (Steve if left unchanged).</li>
-          <li><strong>Slots <code>2–9</code></strong> give extra Multi-Clone actors distinct skins!</li>
+          <li>Bedrock Script APIs cannot read unknown filenames in a folder dynamically — textures must map to fixed slots inside <code>RP</code>.</li>
+          <li><strong>Built-In Slots (<code>0–15</code>):</strong> Slot <code>0</code> is <strong>NotVictno (Your Skin)</strong> across clones, takes, &amp; SimulatedPlayer; Slots <code>1–15</code> include IgnacioBlades, Steve, Alex, ClownPierce, FlameFrags, Sharpness, MrBeast Gaming, PatarHD, IcyNutella, Technoblade, SammyGreen, &amp; Laby Sweat/Girl skins.</li>
+          <li><strong>Dedicated Custom Folder (<code>16–23</code>):</strong> Put up to 8 custom skins into <code>RP/textures/entity/mocap/custom/</code> renamed as <code>custom_1.png</code> … <code>custom_8.png</code> (or use this page to generate a `.mcpack` automatically — including matching front-view UI preview cards!).</li>
         </ul>
       </div>
       <div class="guide-card">
-        <h2>📥 How to Apply Your Custom Skins</h2>
+        <h2>📥 How to Export With Auto-Renamed Files</h2>
         <ol>
-          <li>Drop your PNG skin files below in the exact order you want them (<code>Slot 0</code> to <code>Slot 9</code>), or reorder anytime with <strong>↑ / ↓</strong>.</li>
-          <li>Click <strong>Download .mcpack Patch</strong> (every file is renamed cleanly to <code>skin_0.png</code>–<code>skin_9.png</code> inside a new Resource Pack).</li>
-          <li>Double-click the downloaded <code>.mcpack</code> file to import into Minecraft Bedrock, then place it <strong>ABOVE</strong> <code>Bedrock Motion Capture [RP]</code> in World Resource Packs!</li>
-          <li>Want <strong>SimulatedPlayer</strong> clones to wear Slot 0 too? Check <em>Override SimulatedPlayer (steve.png)</em> before exporting.</li>
+          <li>Drop your PNG skin files below in order (<strong>Custom Slot 1 → 8</strong>, or switch to Built-In Slots).</li>
+          <li>Reorder anytime with <strong>↑ / ↓</strong>; each slot auto-renders its in-game <strong>Front-View Skin Card</strong> thumbnail too!</li>
+          <li>Click <strong>Download .mcpack Patch</strong>, double-click to import into Minecraft Bedrock, and activate it <strong>ABOVE</strong> <code>Bedrock Motion Capture [RP]</code>!</li>
         </ol>
       </div>
     </section>
@@ -461,9 +459,13 @@
             Resource Pack Name
             <input type="text" id="packNameInput" value="Mocap Custom Skins Patch" maxlength="48" />
           </label>
+          <label class="checkbox" title="Export into RP/textures/entity/mocap/custom/custom_1..8.png (Skin IDs 16-23) with matching front-view UI cards so you keep all 16 built-in creator skins.">
+            <input type="checkbox" id="customFolderCheck" checked />
+            Use Dedicated <code>custom/</code> Folder (<code>custom_1..8.png</code> + UI Cards)
+          </label>
           <label class="checkbox" title="Real Player (SimulatedPlayer) always reads textures/entity/steve.png from the top Resource Pack.">
             <input type="checkbox" id="overrideSteveCheck" />
-            Also override SimulatedPlayer (<code>steve.png</code>) with Slot 0
+            Also override SimulatedPlayer (<code>steve.png</code>) with 1st skin
           </label>
         </div>
 
@@ -490,18 +492,16 @@
   <input type="file" id="singleInput" accept="image/png,.png" hidden />
 
   <script>
-    const SLOT_COUNT = 10;
+    const SLOT_COUNT = 8;
     const ROLE_LABELS = [
-      "Clone #1 / Studio Default",
-      "Regular Recording Default (Steve)",
-      "Clone Preset #2",
-      "Clone Preset #3",
-      "Clone Preset #4",
-      "Clone Preset #5",
-      "Clone Preset #6",
-      "Clone Preset #7",
-      "Clone Preset #8",
-      "Clone Preset #9"
+      "Custom Slot #1 (Skin ID 16)",
+      "Custom Slot #2 (Skin ID 17)",
+      "Custom Slot #3 (Skin ID 18)",
+      "Custom Slot #4 (Skin ID 19)",
+      "Custom Slot #5 (Skin ID 20)",
+      "Custom Slot #6 (Skin ID 21)",
+      "Custom Slot #7 (Skin ID 22)",
+      "Custom Slot #8 (Skin ID 23)"
     ];
 
     /** @type {Array<{ name: string, bytes: Uint8Array, width: number, height: number, img: HTMLImageElement } | null>} */
@@ -515,7 +515,9 @@
     const statusText = document.getElementById("statusText");
     const filledCountEl = document.getElementById("filledCount");
     const packNameInput = document.getElementById("packNameInput");
+    const customFolderCheck = document.getElementById("customFolderCheck");
     const overrideSteveCheck = document.getElementById("overrideSteveCheck");
+    customFolderCheck.addEventListener("change", () => renderSlots());
     const exportMcpackBtn = document.getElementById("exportMcpackBtn");
     const exportPngsBtn = document.getElementById("exportPngsBtn");
     const clearAllBtn = document.getElementById("clearAllBtn");
@@ -610,14 +612,18 @@
         const card = document.createElement("div");
         card.className = `slot-card${i === 0 ? " slot-zero" : ""}${skin ? " filled" : ""}`;
 
+        const useCustomFolder = customFolderCheck.checked;
+        const skinIdNum = useCustomFolder ? 16 + i : i;
+        const targetFile = useCustomFolder ? `custom_${i + 1}.png` : `skin_${i}.png`;
+
         const head = document.createElement("div");
         head.className = "slot-head";
-        head.innerHTML = `<span class="slot-id">Skin ID ${i}</span><span class="slot-target">skin_${i}.png</span>`;
+        head.innerHTML = `<span class="slot-id">Skin ID ${skinIdNum}</span><span class="slot-target">${targetFile}</span>`;
         card.appendChild(head);
 
         const role = document.createElement("div");
         role.className = "slot-role";
-        role.textContent = ROLE_LABELS[i];
+        role.textContent = useCustomFolder ? ROLE_LABELS[i] : (i === 0 ? "Default Creator Slot (Clone & Take)" : `Built-In Skin Slot #${i}`);
         card.appendChild(role);
 
         const preview = document.createElement("div");
@@ -700,7 +706,7 @@
         slotsGrid.appendChild(card);
       }
 
-      filledCountEl.textContent = `${loaded} / 10 custom slots loaded`;
+      filledCountEl.textContent = `${loaded} / ${SLOT_COUNT} custom slots loaded`;
       exportMcpackBtn.disabled = loaded === 0;
       exportPngsBtn.disabled = loaded === 0;
     }
@@ -731,7 +737,7 @@
       }
 
       renderSlots();
-      setStatus(`Loaded ${assigned} skin PNG(s) and assigned sequential names (skin_0.png .. skin_9.png).`);
+      setStatus(`Loaded ${assigned} skin PNG(s) into custom slots in order.`);
     }
 
     dropzone.addEventListener("click", () => {
@@ -937,36 +943,64 @@
       entries.push({ path: "manifest.json", bytes: enc.encode(JSON.stringify(manifest, null, 2)) });
       entries.push({ path: "pack_icon.png", bytes: await buildPackIconBytes() });
 
+      async function buildCardPreviewBytes(skin) {
+        const c = document.createElement("canvas");
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#0f1422";
+        ctx.fillRect(0, 0, 64, 64);
+
+        const p = document.createElement("canvas");
+        drawSkinPreview(p, skin);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(p, 0, 0, 16, 32, 16, 0, 32, 64);
+        const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+        return new Uint8Array(await blob.arrayBuffer());
+      }
+
+      const useCustomFolder = customFolderCheck.checked;
       let count = 0;
       for (let i = 0; i < SLOT_COUNT; i++) {
         if (!slots[i]) continue;
-        entries.push({ path: `textures/entity/mocap/skin_${i}.png`, bytes: slots[i].bytes });
+        const texPath = useCustomFolder
+          ? `textures/entity/mocap/custom/custom_${i + 1}.png`
+          : `textures/entity/mocap/skin_${i}.png`;
+        const cardId = useCustomFolder ? 16 + i : i;
+        entries.push({ path: texPath, bytes: slots[i].bytes });
+        entries.push({
+          path: `textures/ui/mocap/skins/card_${cardId}.png`,
+          bytes: await buildCardPreviewBytes(slots[i])
+        });
         count++;
       }
 
       if (overrideSteveCheck.checked && slots[0]) {
         entries.push({ path: "textures/entity/steve.png", bytes: slots[0].bytes });
+        entries.push({ path: "textures/entity/alex.png", bytes: slots[0].bytes });
       }
 
       const zipBlob = makeZip(entries);
       const safeName = packName.replace(/[^a-z0-9_-]+/gi, "_");
       triggerDownload(zipBlob, `${safeName}.mcpack`);
-      setStatus(`Exported ${safeName}.mcpack with ${count} custom clone skin(s)! Import it and place ABOVE Bedrock Mocap [RP].`);
+      setStatus(`Exported ${safeName}.mcpack with ${count} custom skin(s) + UI preview cards! Place ABOVE Bedrock Mocap [RP].`);
     });
 
     exportPngsBtn.addEventListener("click", () => {
+      const useCustomFolder = customFolderCheck.checked;
       let delay = 0;
       let count = 0;
       for (let i = 0; i < SLOT_COUNT; i++) {
         const s = slots[i];
         if (!s) continue;
+        const outName = useCustomFolder ? `custom_${i + 1}.png` : `skin_${i}.png`;
         count++;
         setTimeout(() => {
-          triggerDownload(new Blob([s.bytes], { type: "image/png" }), `skin_${i}.png`);
+          triggerDownload(new Blob([s.bytes], { type: "image/png" }), outName);
         }, delay);
         delay += 180;
       }
-      setStatus(`Downloading ${count} renamed file(s) (skin_0.png .. skin_9.png).`);
+      setStatus(`Downloading ${count} renamed file(s) (${useCustomFolder ? "custom_1..8.png" : "skin_0..7.png"}).`);
     });
 
     renderSlots();

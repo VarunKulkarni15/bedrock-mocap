@@ -445,7 +445,8 @@ function lookTargetFromRot(pos: Vec3, rot: Vec2, sneaking: boolean): Vec3 {
 
 function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension): boolean {
   const name = active.track.actorName || active.recording.name;
-  if (playbackMode === "simulated") {
+  const wantSimulated = playbackMode === "simulated" && active.track.skinId === 0;
+  if (wantSimulated) {
     try {
       const sim = spawnSimulatedPlayer(
         { dimension: dim, x: worldPos.x, y: worldPos.y, z: worldPos.z },
@@ -1278,7 +1279,7 @@ export function playTarget(target: string): { ok: boolean; message: string } {
     startDelayTicks: 0,
     offset: { x: 0, y: 0, z: 0 },
     actorName: rec.actorName || rec.name,
-    skinId: rec.skinId ?? 1,
+    skinId: rec.skinId ?? 0,
     holdFinalPose: Boolean(rec.holdFinalPose)
   };
   startEngine(rec.name, rec.dimensionId, [makeActiveTrack(track, rec)]);
@@ -1451,7 +1452,7 @@ export function applyLiveCloneAppearance(
   if (!tr) return { ok: false, isSimulated: playbackMode === "simulated" };
 
   const cleanName = actorName.trim() || tr.track.recordingName;
-  const cleanSkin = Math.max(0, Math.min(9, Math.floor(skinId)));
+  const cleanSkin = Math.max(0, Math.min(23, Math.floor(skinId)));
   tr.track.actorName = cleanName;
   tr.track.skinId = cleanSkin;
   tr.track.holdFinalPose = holdFinalPose;
@@ -1460,7 +1461,22 @@ export function applyLiveCloneAppearance(
     playbackMode = targetMode;
     for (const t of playback.tracks) removeTrackActor(t);
     scrubToTick(playback.cursor);
-    return { ok: true, isSimulated: playbackMode === "simulated" };
+    return { ok: true, isSimulated: playbackMode === "simulated" && cleanSkin === 0 };
+  }
+
+  const wantSim = playbackMode === "simulated" && cleanSkin === 0;
+  if (wantSim !== tr.isSimulated) {
+    removeTrackActor(tr);
+    const dim = world.getDimension(playback.dimensionId);
+    const localTick = Math.floor(playback.cursor) - tr.track.startDelayTicks;
+    const frameIdx =
+      localTick >= tr.recording.frames.length && tr.track.holdFinalPose
+        ? tr.recording.frames.length - 1
+        : Math.max(0, Math.min(tr.recording.frames.length - 1, localTick));
+    if (tr.recording.frames[frameIdx]) {
+      applyActorFrame(tr, tr.recording.frames[frameIdx], dim, playback.paused, true);
+    }
+    return { ok: true, isSimulated: tr.isSimulated };
   }
 
   if (tr.isSimulated && tr.simPlayer?.isValid) {
@@ -1476,7 +1492,7 @@ export function applyLiveCloneAppearance(
     }
     return { ok: true, isSimulated: false };
   }
-  return { ok: true, isSimulated: tr.isSimulated };
+  return { ok: true, isSimulated: wantSim };
 }
 
 export function getPlaybackStatus():

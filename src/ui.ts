@@ -37,10 +37,81 @@ import {
   startNextStudioClone,
   startSingleTakeRecording,
   stopSoloTake,
-  updateDraftClone,
   updateDraftCloneInPlace
 } from "./studio.js";
-import { listRecordings, listSingleRecordings, loadRecording, saveRecording } from "./storage.js";
+import {
+  deleteRecording,
+  deleteScene,
+  getRecordingMeta,
+  getSceneTrackCount,
+  listRecordings,
+  listSingleRecordings,
+  loadRecording,
+  renameRecording,
+  renameScene,
+  saveRecording
+} from "./storage.js";
+
+export interface SkinEntry {
+  id: number;
+  name: string;
+  tag: string;
+}
+
+export const SKIN_CATALOG: SkinEntry[] = [
+  { id: 0, name: "NotVictno (Default)", tag: "Your Skin" },
+  { id: 1, name: "IgnacioBlades", tag: "NameMC" },
+  { id: 2, name: "Steve", tag: "Classic" },
+  { id: 3, name: "Alex", tag: "Classic" },
+  { id: 4, name: "ClownPierce", tag: "Creator" },
+  { id: 5, name: "FlameFrags", tag: "Creator" },
+  { id: 6, name: "Sharpness", tag: "Creator" },
+  { id: 7, name: "MrBeast Gaming", tag: "Creator" },
+  { id: 8, name: "PatarHD", tag: "Creator" },
+  { id: 9, name: "IcyNutella", tag: "Skin" },
+  { id: 10, name: "Technoblade", tag: "Creator" },
+  { id: 11, name: "SammyGreen", tag: "Sweat" },
+  { id: 12, name: "Marlowww", tag: "Girl Sweat" },
+  { id: 13, name: "Laby Dark Sweat", tag: "Laby" },
+  { id: 14, name: "Laby Zip Sweat", tag: "Laby" },
+  { id: 15, name: "Laby Girl", tag: "Girl" },
+  { id: 16, name: "Custom 1 (Snow)", tag: "custom_1.png" },
+  { id: 17, name: "Custom 2 (Cross)", tag: "custom_2.png" },
+  { id: 18, name: "Custom 3 (Purpled)", tag: "custom_3.png" },
+  { id: 19, name: "Custom 4 (Astelic)", tag: "custom_4.png" },
+  { id: 20, name: "Custom 5 (Niki)", tag: "custom_5.png" },
+  { id: 21, name: "Custom 6 (Coat Girl)", tag: "custom_6.png" },
+  { id: 22, name: "Custom 7 (Sapnap)", tag: "custom_7.png" },
+  { id: 23, name: "Custom 8 (Dream)", tag: "custom_8.png" }
+];
+
+function skinName(id: number): string {
+  return SKIN_CATALOG[id]?.name ?? `Skin #${id}`;
+}
+
+function skinCardIcon(id: number): string {
+  const safe = Math.max(0, Math.min(23, Math.floor(id)));
+  return `textures/ui/mocap/skins/card_${safe}`;
+}
+
+export async function openSkinCardPicker(
+  player: Player,
+  subtitle: string,
+  currentSkinId: number
+): Promise<number | undefined> {
+  const form = new ActionFormData()
+    .title("mcp:Pick Skin Card")
+    .body(`§f${subtitle}\n§7Slots 16-23 load from §bRP/textures/entity/mocap/custom/custom_1..8.png§7.`);
+
+  for (const s of SKIN_CATALOG) {
+    const activeMark = s.id === currentSkinId ? " §a[Selected]" : "";
+    form.button(`${s.name} §7[${s.tag}]${activeMark}`, skinCardIcon(s.id));
+  }
+
+  const res = await form.show(player);
+  if (res.canceled || res.selection === undefined) return undefined;
+  return SKIN_CATALOG[res.selection]?.id ?? 0;
+}
 
 export async function openDirectorMenu(player: Player): Promise<void> {
   const status = getPlaybackStatus();
@@ -52,15 +123,15 @@ export async function openDirectorMenu(player: Player): Promise<void> {
   const headerLines = [
     recActive
       ? draft.recordingClone
-        ? `§c● §fStudio Recording Clone #${draft.tracks.length + 1}`
-        : "§c● §fRecording Solo Take §7(20Hz)"
+        ? `§c* §fStudio Recording Clone #${draft.tracks.length + 1}`
+        : "§c* §fRecording Solo Take §7(20Hz)"
       : draft.active
-        ? `§d◆ §fStudio Draft Open §7(${draft.tracks.length} clone(s) ready)`
-        : "§b○ §fRecorder Idle",
+        ? `§d* §fStudio Draft Open §7(${draft.tracks.length} clone(s) ready)`
+        : "§b- §fRecorder Idle",
     status
-      ? `§b▶ §f${status.label} §7(${status.cursor}/${status.maxEndTick}t, ${status.speed}x${status.paused ? ", §ePAUSED§7" : ""})`
-      : "§7■ §fPlayback Idle",
-    `§7Engine: §e${mode === "simulated" ? "Real Player (SimulatedPlayer)" : "Mannequin (Skins 0-9)"}`
+      ? `§b> §f${status.label} §7(${status.cursor}/${status.maxEndTick}t, ${status.speed}x${status.paused ? ", §ePAUSED§7" : ""})`
+      : "§7- §fPlayback Idle",
+    `§7Default Rig: §e${mode === "simulated" ? "Real Player + Custom Skins" : "Mannequin Only"}`
   ];
 
   const form = new ActionFormData()
@@ -94,11 +165,11 @@ export async function openDirectorMenu(player: Player): Promise<void> {
       );
       actions.push(() => openFinalizeStudioModal(player));
 
-      form.button("Edit / Remove Draft Clones", "textures/items/director_remote");
+      form.button("Edit / Delete Draft Clones", "textures/items/edit_tool");
       actions.push(() => openDraftCloneManager(player));
     }
 
-    form.button("Discard Studio Draft", "textures/items/record_tool");
+    form.button("Discard Studio Draft", "textures/ui/mocap/trash");
     actions.push(() => {
       discardStudioDraft();
       player.sendMessage("§e[Studio] Discarded current Studio Draft.");
@@ -114,7 +185,7 @@ export async function openDirectorMenu(player: Player): Promise<void> {
   }
 
   if (status) {
-    form.button("Quick-Edit Active Clone (Name & Skin)", "textures/items/edit_tool");
+    form.button("Quick-Edit Active Clone (Skin Cards)", "textures/items/edit_tool");
     actions.push(() => openQuickEditCloneFlow(player));
 
     form.button(
@@ -147,21 +218,21 @@ export async function openDirectorMenu(player: Player): Promise<void> {
     actions.push(() => openSinglePicker(player));
   }
 
-  form.button("Manage Saved Studios (Edit Clones)", "textures/items/director_remote");
+  form.button("Manage Studios (Edit / Rename / Delete)", "textures/items/director_remote");
   actions.push(() => openSavedStudioManager(player));
 
-  form.button("Edit Saved Single Takes (Name & Skin)", "textures/items/edit_tool");
-  actions.push(() => openSavedSingleTakeEditor(player));
+  form.button("Manage Single Takes (Skin / Rename / Delete)", "textures/items/edit_tool");
+  actions.push(() => openSavedSingleTakeManager(player));
 
   form.button(
-    mode === "simulated" ? "Switch to Mannequin Mode (Skins)" : "Switch to Real Player Mode",
+    mode === "simulated" ? "Force Mannequin Mode (All Clones)" : "Use Real Player Mode (Auto-Skin)",
     "textures/items/director_remote"
   );
   actions.push(() => {
     const next = mode === "simulated" ? "mannequin" : "simulated";
     setPlaybackMode(next);
     player.sendMessage(
-      `§b[Mocap] Switched mode to §e${next === "simulated" ? "Real Player (SimulatedPlayer)" : "Mannequin (Custom Skins 0-9)"}§b.`
+      `§b[Mocap] Mode set to §e${next === "simulated" ? "Real Player (Auto-Skin for custom skins)" : "Mannequin Only"}§b.`
     );
   });
 
@@ -180,7 +251,7 @@ export function launchNextStudioClone(player: Player): void {
   const res = startNextStudioClone(player, 0);
   if (res.ok) {
     player.sendMessage(
-      `§c● [Studio] Clone #${res.cloneNumber} recording started! Previous clone(s) are playing live — click Save Clone Tool when done.`
+      `§c* [Studio] Clone #${res.cloneNumber} recording started! Previous clone(s) are playing live - click Save Clone Tool when done.`
     );
   } else {
     player.sendMessage("§c[Studio] Could not start next clone recording.");
@@ -200,13 +271,13 @@ export async function openRecordModeMenu(player: Player): Promise<void> {
 
   if (res.selection === 0) {
     if (startSingleTakeRecording(player)) {
-      player.sendMessage("§c● [Single] Recording started (20Hz). Click Record Tool or Save Clone Tool when done.");
+      player.sendMessage("§c* [Single] Recording started (20Hz). Click Record Tool or Save Clone Tool when done.");
     }
   } else {
     const id = startFreshStudioClone1(player);
     if (id) {
       player.sendMessage(
-        "§c● [Studio] Clone #1 recording started! Act out your moves, then click the Save Clone Tool (disk icon) when done."
+        "§c* [Studio] Clone #1 recording started! Act out your moves, then click the Save Clone Tool when done."
       );
     }
   }
@@ -225,16 +296,13 @@ export async function openSaveStudioCloneModal(player: Player): Promise<void> {
   const form = new ModalFormData()
     .title(`mcp:Save Clone #${nextNum}`)
     .textField("§fClone NameTag", `Clone ${nextNum}`, { defaultValue: `Clone ${nextNum}` })
-    .slider("§fSkin ID (0=Your Skin, 1=Steve, 2-9=Presets)", 0, 9, {
-      valueStep: 1,
-      defaultValue: (nextNum - 1) % 10
-    })
     .toggle("§bStay Frozen Forever After Finishing?", { defaultValue: true })
+    .toggle("§eChoose Skin With Front-View Cards?", { defaultValue: false })
     .toggle("§aFinish & Save Whole Studio Now?", { defaultValue: false });
 
   const res = await form.show(player);
   if (res.canceled || !res.formValues) {
-    const out = saveCurrentStudioClone(`Clone ${nextNum}`, (nextNum - 1) % 10, true);
+    const out = saveCurrentStudioClone(`Clone ${nextNum}`, 0, true);
     player.sendMessage(
       `§a[Studio] Clone #${out.cloneNumber} saved! Click Record Tool for Clone #${out.cloneNumber + 1}, or Save Clone Tool to finish Studio.`
     );
@@ -242,18 +310,24 @@ export async function openSaveStudioCloneModal(player: Player): Promise<void> {
   }
 
   const tag = String(res.formValues[0] ?? `Clone ${nextNum}`).trim() || `Clone ${nextNum}`;
-  const skin = Number(res.formValues[1] ?? 0);
-  const forever = Boolean(res.formValues[2]);
+  const forever = Boolean(res.formValues[1]);
+  const pickSkinNow = Boolean(res.formValues[2]);
   const finishNow = Boolean(res.formValues[3]);
 
-  const out = saveCurrentStudioClone(tag, skin, forever);
+  let chosenSkin = 0;
+  if (pickSkinNow) {
+    const picked = await openSkinCardPicker(player, `Choose Skin for ${tag}`, 0);
+    if (picked !== undefined) chosenSkin = picked;
+  }
+
+  const out = saveCurrentStudioClone(tag, chosenSkin, forever);
   if (finishNow) {
     await openFinalizeStudioModal(player);
     return;
   }
 
   player.sendMessage(
-    `§a[Studio] Saved Clone #${out.cloneNumber} ('${tag}'${forever ? ", Stay Forever ON" : ""})! Click §cRecord Tool§a for Clone #${out.cloneNumber + 1}, or click §eSave Clone Tool§a again to finish the Studio.`
+    `§a[Studio] Saved Clone #${out.cloneNumber} ('${tag}', ${skinName(chosenSkin)})! Click §cRecord Tool§a for Clone #${out.cloneNumber + 1}, or click §eSave Clone Tool§a again to finish.`
   );
 }
 
@@ -270,8 +344,8 @@ export async function openStudioDraftMenu(player: Player): Promise<void> {
 
   form.button(`Finish & Save Whole Studio (${draft.tracks.length} Clones)`, "textures/items/clone_tool");
   form.button(`Record Clone #${draft.tracks.length + 1} Now`, "textures/items/record_tool");
-  form.button("Edit / Remove Draft Clones", "textures/items/director_remote");
-  form.button("Discard Studio Draft", "textures/items/record_tool");
+  form.button("Edit / Delete Draft Clones", "textures/items/edit_tool");
+  form.button("Discard Studio Draft", "textures/ui/mocap/trash");
 
   const res = await form.show(player);
   if (res.canceled || res.selection === undefined) return;
@@ -310,12 +384,12 @@ async function openDraftCloneManager(player: Player): Promise<void> {
 
   const form = new ActionFormData()
     .title("mcp:Edit Draft Clones")
-    .body("§fPick a clone in this draft to rename, change Skin, toggle Stay Forever, or delete.");
+    .body("§fPick a clone in this draft to swap Skin Cards, rename, toggle Stay Forever, or delete.");
   for (let i = 0; i < draft.tracks.length; i++) {
     const t = draft.tracks[i];
     form.button(
-      `#${i + 1} ${t.actorName} (${t.holdFinalPose ? "Forever" : "Normal"}, skin ${t.skinId})`,
-      "textures/items/clone_tool"
+      `#${i + 1} ${t.actorName} (${skinName(t.skinId)}, ${t.holdFinalPose ? "Forever" : "Normal"})`,
+      skinCardIcon(t.skinId)
     );
   }
   const r = await form.show(player);
@@ -324,27 +398,44 @@ async function openDraftCloneManager(player: Player): Promise<void> {
   const tr = draft.tracks[idx];
   if (!tr) return;
 
-  const modal = new ModalFormData()
+  const menu = new ActionFormData()
     .title(`mcp:Draft Clone #${idx + 1}`)
-    .textField("§fClone NameTag", "Clone", { defaultValue: tr.actorName })
-    .slider("§fSkin ID (0=Your Skin, 1=Steve, 2-9)", 0, 9, { valueStep: 1, defaultValue: tr.skinId })
-    .toggle("§bStay Frozen Forever After Finishing?", { defaultValue: Boolean(tr.holdFinalPose) })
-    .toggle("§cDelete Clone From Draft", { defaultValue: false });
+    .body(`§fClone: §e${tr.actorName}\n§7Skin: §b${skinName(tr.skinId)}\n§7Stay Forever: ${tr.holdFinalPose ? "§aON" : "§cOFF"}`);
 
-  const mres = await modal.show(player);
-  if (mres.canceled || !mres.formValues) return;
+  menu.button("Change Skin (Front-View Cards)", skinCardIcon(tr.skinId));
+  menu.button("Rename Clone NameTag", "textures/items/edit_tool");
+  menu.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
+  menu.button("Delete Clone From Draft", "textures/ui/mocap/trash");
 
-  if (Boolean(mres.formValues[3])) {
-    removeDraftClone(idx);
-    player.sendMessage(`§e[Studio] Removed Clone #${idx + 1} from draft.`);
+  const act = await menu.show(player);
+  if (act.canceled || act.selection === undefined) return;
+
+  if (act.selection === 0) {
+    const picked = await openSkinCardPicker(player, `Choose Skin for ${tr.actorName}`, tr.skinId);
+    if (picked !== undefined) {
+      updateDraftCloneInPlace(idx, tr.actorName, picked, Boolean(tr.holdFinalPose));
+      applyLiveCloneAppearance(idx, tr.actorName, picked, Boolean(tr.holdFinalPose));
+      player.sendMessage(`§a[Studio] Set Clone #${idx + 1} skin to ${skinName(picked)}!`);
+    }
+  } else if (act.selection === 1) {
+    const m = new ModalFormData()
+      .title(`mcp:Rename Clone #${idx + 1}`)
+      .textField("§fClone NameTag", tr.actorName, { defaultValue: tr.actorName });
+    const mr = await m.show(player);
+    if (!mr.canceled && mr.formValues) {
+      const next = String(mr.formValues[0] ?? tr.actorName).trim() || tr.actorName;
+      updateDraftCloneInPlace(idx, next, tr.skinId, Boolean(tr.holdFinalPose));
+      applyLiveCloneAppearance(idx, next, tr.skinId, Boolean(tr.holdFinalPose));
+      player.sendMessage(`§a[Studio] Renamed Clone #${idx + 1} to '${next}'.`);
+    }
+  } else if (act.selection === 2) {
+    const nextForever = !tr.holdFinalPose;
+    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, nextForever);
+    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, nextForever);
+    player.sendMessage(`§a[Studio] Clone #${idx + 1} Stay Forever: ${nextForever ? "ON" : "OFF"}.`);
   } else {
-    updateDraftClone(
-      idx,
-      String(mres.formValues[0] ?? tr.actorName),
-      Number(mres.formValues[1] ?? tr.skinId),
-      Boolean(mres.formValues[2])
-    );
-    player.sendMessage(`§a[Studio] Updated Draft Clone #${idx + 1}.`);
+    removeDraftClone(idx);
+    player.sendMessage(`§e[Studio] Deleted Clone #${idx + 1} from draft.`);
   }
 }
 
@@ -379,8 +470,8 @@ export async function openStudioPicker(player: Player): Promise<void> {
     .title("mcp:Play Multi-Clone Studios")
     .body("§fMulti-Clone Studio scenes saved separately from single takes.");
   for (const s of scenes) {
-    const sc = loadScene(s);
-    form.button(`.${s} (${sc?.tracks.length ?? 0} clones)`, "textures/items/clone_tool");
+    const count = getSceneTrackCount(s);
+    form.button(`.${s} (${count} clones)`, "textures/items/clone_tool");
   }
 
   const res = await form.show(player);
@@ -400,7 +491,9 @@ export async function openSinglePicker(player: Player): Promise<void> {
     .title("mcp:Play Single Recordings")
     .body("§fSolo recordings (separate from Multi-Clone Studios).");
   for (const r of singles) {
-    form.button(r, "textures/items/playback_tool");
+    const meta = getRecordingMeta(r);
+    const label = meta && meta.actorName !== r ? `${r} (${meta.actorName})` : r;
+    form.button(label, skinCardIcon(meta?.skinId ?? 0));
   }
 
   const res = await form.show(player);
@@ -424,13 +517,14 @@ export async function openPlayPicker(player: Player): Promise<void> {
 
   const targets: string[] = [];
   for (const s of scenes) {
-    const sc = loadScene(s);
+    const count = getSceneTrackCount(s);
     targets.push(`.${s}`);
-    form.button(`[Studio] .${s} (${sc?.tracks.length ?? 0} clones)`, "textures/items/clone_tool");
+    form.button(`[Studio] .${s} (${count} clones)`, "textures/items/clone_tool");
   }
   for (const r of singles) {
+    const meta = getRecordingMeta(r);
     targets.push(r);
-    form.button(`[Single] ${r}`, "textures/items/playback_tool");
+    form.button(`[Single] ${meta?.actorName || r}`, skinCardIcon(meta?.skinId ?? 0));
   }
 
   const res = await form.show(player);
@@ -475,31 +569,104 @@ async function openSavedStudioManager(player: Player): Promise<void> {
 
   const pick = new ActionFormData()
     .title("mcp:Manage Saved Studios")
-    .body("§fPick a Studio to edit its Clones (NameTag, Skin, Stay Forever, Delay, or Delete).");
-  for (const s of scenes) pick.button(`.${s}`, "textures/items/clone_tool");
+    .body("§fPick a Studio to Play, Edit Clones, Rename, or Delete.");
+  for (const s of scenes) {
+    pick.button(`.${s} (${getSceneTrackCount(s)} clones)`, "textures/items/clone_tool");
+  }
   const r = await pick.show(player);
   if (r.canceled || r.selection === undefined) return;
   const sceneName = scenes[r.selection];
   const scene = loadScene(sceneName);
-  if (!scene || scene.tracks.length === 0) {
-    player.sendMessage(`§e[Studio] '.${sceneName}' has no clones.`);
+  if (!scene) {
+    player.sendMessage(`§e[Studio] '.${sceneName}' not found.`);
     return;
   }
 
-  const form = new ActionFormData()
-    .title(`mcp:Clones in .${scene.name}`)
-    .body("§fClick a clone to edit its NameTag, Skin, Stay Forever, Delay, or delete.");
+  const menu = new ActionFormData()
+    .title(`mcp:Studio .${scene.name}`)
+    .body(`§f${scene.tracks.length} clone(s) in '.${scene.name}'. Choose an action or pick a clone below:`);
+
+  menu.button(`Play Studio .${scene.name}`, "textures/items/playback_tool");
+  menu.button(`Rename Studio '.${scene.name}'`, "textures/items/edit_tool");
+  menu.button(`Delete Whole Studio '.${scene.name}'`, "textures/ui/mocap/trash");
   for (let i = 0; i < scene.tracks.length; i++) {
     const tr = scene.tracks[i];
-    form.button(
-      `#${i + 1} ${tr.actorName || tr.recordingName} (${tr.holdFinalPose ? "Forever" : "Normal"}, t+${tr.startDelayTicks})`,
-      "textures/items/clone_tool"
+    menu.button(
+      `Edit #${i + 1} ${tr.actorName || tr.recordingName} (${skinName(tr.skinId)})`,
+      skinCardIcon(tr.skinId)
     );
   }
 
+  const res = await menu.show(player);
+  if (res.canceled || res.selection === undefined) return;
+
+  if (res.selection === 0) {
+    const out = playTarget(`.${scene.name}`);
+    player.sendMessage(`§b[Studio] ${out.message}`);
+  } else if (res.selection === 1) {
+    const m = new ModalFormData()
+      .title("mcp:Rename Studio")
+      .textField("§fNew Studio Name", scene.name, { defaultValue: scene.name });
+    const mr = await m.show(player);
+    if (!mr.canceled && mr.formValues) {
+      const next = String(mr.formValues[0] ?? "").trim();
+      if (next && renameScene(scene.name, next)) {
+        player.sendMessage(`§a[Studio] Renamed '.${scene.name}' -> '.${next}'.`);
+      }
+    }
+  } else if (res.selection === 2) {
+    const okDel = await confirmDeleteModal(player, `Delete Studio '.${scene.name}'?`);
+    if (okDel) {
+      deleteScene(scene.name);
+      player.sendMessage(`§c[Studio] Deleted Studio '.${scene.name}'.`);
+    }
+  } else {
+    const trackIdx = res.selection - 3;
+    await openEditSavedCloneAction(player, scene.name, trackIdx);
+  }
+}
+
+async function openEditSavedCloneAction(
+  player: Player,
+  sceneName: string,
+  trackIdx: number
+): Promise<void> {
+  const scene = loadScene(sceneName);
+  const tr = scene?.tracks[trackIdx];
+  if (!scene || !tr) return;
+
+  const form = new ActionFormData()
+    .title(`mcp:Clone #${trackIdx + 1}`)
+    .body(`§fStudio: §b.${scene.name}\n§fNameTag: §e${tr.actorName}\n§fSkin: §b${skinName(tr.skinId)}\n§fStay Forever: ${tr.holdFinalPose ? "§aON" : "§cOFF"}`);
+
+  form.button("Change Skin (Front-View Cards)", skinCardIcon(tr.skinId));
+  form.button("Edit NameTag, Delay & Offset", "textures/items/edit_tool");
+  form.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
+  form.button("Delete Clone From Studio", "textures/ui/mocap/trash");
+
   const res = await form.show(player);
   if (res.canceled || res.selection === undefined) return;
-  await openEditSavedCloneModal(player, scene.name, res.selection);
+
+  if (res.selection === 0) {
+    const picked = await openSkinCardPicker(player, `Skin for ${tr.actorName}`, tr.skinId);
+    if (picked !== undefined) {
+      tr.skinId = picked;
+      saveScene(scene);
+      player.sendMessage(`§a[Studio] Updated #${trackIdx + 1} skin -> ${skinName(picked)}.`);
+    }
+  } else if (res.selection === 1) {
+    await openEditSavedCloneModal(player, sceneName, trackIdx);
+  } else if (res.selection === 2) {
+    tr.holdFinalPose = !tr.holdFinalPose;
+    saveScene(scene);
+    player.sendMessage(`§a[Studio] Clone #${trackIdx + 1} Stay Forever: ${tr.holdFinalPose ? "ON" : "OFF"}.`);
+  } else {
+    const okDel = await confirmDeleteModal(player, `Delete Clone #${trackIdx + 1} ('${tr.actorName}')?`);
+    if (okDel) {
+      removeTrackFromScene(sceneName, trackIdx);
+      player.sendMessage(`§c[Studio] Deleted Clone #${trackIdx + 1} from '.${sceneName}'.`);
+    }
+  }
 }
 
 async function openEditSavedCloneModal(
@@ -514,34 +681,25 @@ async function openEditSavedCloneModal(
   const form = new ModalFormData()
     .title(`mcp:Edit Clone #${trackIdx + 1}`)
     .textField("§fClone NameTag", "Clone", { defaultValue: tr.actorName || tr.recordingName })
-    .slider("§fSkin ID (0=Your Skin, 1=Steve, 2-9)", 0, 9, { valueStep: 1, defaultValue: tr.skinId })
     .toggle("§bStay Frozen Forever After Finishing?", { defaultValue: Boolean(tr.holdFinalPose) })
     .textField("§fStart Delay (ticks)", "0", { defaultValue: String(tr.startDelayTicks) })
     .textField("§fX Offset", "0", { defaultValue: String(tr.offset.x) })
     .textField("§fY Offset", "0", { defaultValue: String(tr.offset.y) })
-    .textField("§fZ Offset", "0", { defaultValue: String(tr.offset.z) })
-    .toggle("§cDelete This Clone", { defaultValue: false });
+    .textField("§fZ Offset", "0", { defaultValue: String(tr.offset.z) });
 
   const res = await form.show(player);
   if (res.canceled || !res.formValues) return;
 
-  if (Boolean(res.formValues[7])) {
-    removeTrackFromScene(sceneName, trackIdx);
-    player.sendMessage(`§e[Studio] Removed Clone #${trackIdx + 1} from '.${sceneName}'.`);
-    return;
-  }
-
   tr.actorName = String(res.formValues[0] ?? "").trim() || tr.recordingName;
-  tr.skinId = Math.max(0, Math.min(9, Number(res.formValues[1] ?? 0)));
-  tr.holdFinalPose = Boolean(res.formValues[2]);
-  tr.startDelayTicks = Math.max(0, Math.floor(Number(res.formValues[3] ?? 0) || 0));
+  tr.holdFinalPose = Boolean(res.formValues[1]);
+  tr.startDelayTicks = Math.max(0, Math.floor(Number(res.formValues[2] ?? 0) || 0));
   tr.offset = {
-    x: Number(res.formValues[4] ?? 0) || 0,
-    y: Number(res.formValues[5] ?? 0) || 0,
-    z: Number(res.formValues[6] ?? 0) || 0
+    x: Number(res.formValues[3] ?? 0) || 0,
+    y: Number(res.formValues[4] ?? 0) || 0,
+    z: Number(res.formValues[5] ?? 0) || 0
   };
   saveScene(scene);
-  player.sendMessage(`§a[Studio] Updated Clone #${trackIdx + 1} ('${tr.actorName}') in '.${sceneName}'.`);
+  player.sendMessage(`§a[Studio] Saved changes to Clone #${trackIdx + 1} ('${tr.actorName}') in '.${sceneName}'.`);
 }
 
 async function openSceneBuilder(player: Player): Promise<void> {
@@ -560,7 +718,6 @@ async function openSceneBuilder(player: Player): Promise<void> {
     .textField("§bNew Studio Name", "studio_scene")
     .dropdown("§fClip", recs, { defaultValueIndex: 0 })
     .textField("§fClone NameTag", "Clone")
-    .slider("§fSkin ID (0=Your Skin, 1=Steve, 2-9)", 0, 9, { valueStep: 1, defaultValue: 0 })
     .toggle("§bStay Frozen Forever?", { defaultValue: true })
     .textField("§fStart Delay (ticks)", "0", { defaultValue: "0" });
 
@@ -574,14 +731,13 @@ async function openSceneBuilder(player: Player): Promise<void> {
 
   const recName = recs[Number(res.formValues[2] ?? 0)];
   const actorName = String(res.formValues[3] ?? "").trim() || recName;
-  const skinId = Number(res.formValues[4] ?? 0);
-  const forever = Boolean(res.formValues[5]);
-  const delay = Number(res.formValues[6] ?? 0) || 0;
+  const forever = Boolean(res.formValues[4]);
+  const delay = Number(res.formValues[5] ?? 0) || 0;
 
   createScene(sceneName);
   const updated = addTrackToScene(
     sceneName,
-    makeTrack(recName, delay, { x: 0, y: 0, z: 0 }, actorName, skinId, forever)
+    makeTrack(recName, delay, { x: 0, y: 0, z: 0 }, actorName, 0, forever)
   );
   player.sendMessage(`§a[Studio] Added '${actorName}' to '.${updated.name}'.`);
 }
@@ -597,17 +753,27 @@ export async function openYouTubeQRModal(player: Player): Promise<void> {
   await form.show(player);
 }
 
+async function confirmDeleteModal(player: Player, prompt: string): Promise<boolean> {
+  const form = new ActionFormData()
+    .title("mcp:Confirm Delete")
+    .body(`§c${prompt}\n§7This cannot be undone.`);
+  form.button("Yes, Delete Permanently", "textures/ui/mocap/trash");
+  form.button("Cancel", "textures/items/director_remote");
+  const res = await form.show(player);
+  return !res.canceled && res.selection === 0;
+}
+
 export async function openQuickEditCloneFlow(player: Player, forcedIdx?: number): Promise<void> {
   const status = getPlaybackStatus();
   const active = getActiveClones(player.location);
 
   if (status && active.length > 0) {
     if (forcedIdx !== undefined && active[forcedIdx]) {
-      await openQuickEditActiveCloneModal(player, forcedIdx);
+      await openQuickEditActiveCloneActions(player, forcedIdx);
       return;
     }
     if (active.length === 1) {
-      await openQuickEditActiveCloneModal(player, active[0].index);
+      await openQuickEditActiveCloneActions(player, active[0].index);
       return;
     }
 
@@ -616,19 +782,19 @@ export async function openQuickEditCloneFlow(player: Player, forcedIdx?: number)
     );
     const picker = new ActionFormData()
       .title("mcp:Pick Clone to Edit")
-      .body(`§fSelect a clone in §e${status.label}§f to edit NameTag, Skin, and Stay Forever (saves directly over the existing recording).`);
+      .body(`§fSelect a clone in §e${status.label}§f to change Skin Card, NameTag, or Stay Forever.`);
 
     for (const c of sorted) {
       picker.button(
-        `#${c.index + 1} ${c.actorName} (Skin ${c.skinId}${c.holdFinalPose ? ", Forever" : ""})`,
-        "textures/items/edit_tool"
+        `#${c.index + 1} ${c.actorName} (${skinName(c.skinId)})`,
+        skinCardIcon(c.skinId)
       );
     }
 
     const r = await picker.show(player);
     if (r.canceled || r.selection === undefined) return;
     const chosen = sorted[r.selection];
-    if (chosen) await openQuickEditActiveCloneModal(player, chosen.index);
+    if (chosen) await openQuickEditActiveCloneActions(player, chosen.index);
     return;
   }
 
@@ -639,48 +805,28 @@ export async function openQuickEditCloneFlow(player: Player, forcedIdx?: number)
   }
 
   const form = new ActionFormData()
-    .title("mcp:Edit Saved Clips & Studios")
-    .body("§fNo clones are currently spawned. Edit saved Multi-Clone Studios or Single Takes in place:");
-  form.button("Edit Saved Studios (Name & Skin)", "textures/items/clone_tool");
-  form.button("Edit Saved Single Takes (Name & Skin)", "textures/items/edit_tool");
+    .title("mcp:Manage Saved Clips")
+    .body("§fNo clones currently playing. Manage saved Multi-Clone Studios or Single Takes:");
+  form.button("Manage Studios (Skin / Rename / Delete)", "textures/items/clone_tool");
+  form.button("Manage Single Takes (Skin / Rename / Delete)", "textures/items/edit_tool");
 
   const res = await form.show(player);
   if (res.canceled || res.selection === undefined) return;
   if (res.selection === 0) await openSavedStudioManager(player);
-  else await openSavedSingleTakeEditor(player);
+  else await openSavedSingleTakeManager(player);
 }
 
-async function openQuickEditActiveCloneModal(player: Player, trackIdx: number): Promise<void> {
-  const status = getPlaybackStatus();
-  const clone = getActiveClones()[trackIdx];
-  if (!status || !clone) return;
-
-  const currentMode = getPlaybackMode();
-  const modal = new ModalFormData()
-    .title(`mcp:Edit ${clone.actorName}`)
-    .textField("§fClone NameTag", clone.actorName, { defaultValue: clone.actorName })
-    .slider("§fSkin ID (0=Your Skin, 1=Steve, 2-9)", 0, 9, {
-      valueStep: 1,
-      defaultValue: clone.skinId
-    })
-    .toggle("§bStay Frozen Forever After Finishing?", { defaultValue: clone.holdFinalPose })
-    .toggle("§eMannequin Rig (Show Per-Clone Skins 0-9)", {
-      defaultValue: currentMode === "mannequin"
-    });
-
-  const res = await modal.show(player);
-  if (res.canceled || !res.formValues) return;
-
-  const nextName = String(res.formValues[0] ?? clone.actorName).trim() || clone.recordingName;
-  const nextSkin = Math.max(0, Math.min(9, Math.floor(Number(res.formValues[1] ?? clone.skinId))));
-  const nextForever = Boolean(res.formValues[2]);
-  const wantMannequin = Boolean(res.formValues[3]);
-
-  // 1. Overwrite saved source IN PLACE (never creates a duplicate recording/studio!)
-  if (status.label === ".studio_draft") {
+function persistActiveCloneChange(
+  label: string,
+  trackIdx: number,
+  nextName: string,
+  nextSkin: number,
+  nextForever: boolean
+): void {
+  if (label === ".studio_draft") {
     updateDraftCloneInPlace(trackIdx, nextName, nextSkin, nextForever);
-  } else if (status.label.startsWith(".")) {
-    const scene = loadScene(status.label.slice(1));
+  } else if (label.startsWith(".")) {
+    const scene = loadScene(label.slice(1));
     if (scene && scene.tracks[trackIdx]) {
       scene.tracks[trackIdx].actorName = nextName;
       scene.tracks[trackIdx].skinId = nextSkin;
@@ -688,7 +834,7 @@ async function openQuickEditActiveCloneModal(player: Player, trackIdx: number): 
       saveScene(scene);
     }
   } else {
-    const rec = loadRecording(status.label);
+    const rec = loadRecording(label);
     if (rec) {
       rec.actorName = nextName;
       rec.skinId = nextSkin;
@@ -696,23 +842,74 @@ async function openQuickEditActiveCloneModal(player: Player, trackIdx: number): 
       saveRecording(rec);
     }
   }
-
-  // 2. Apply live in the world immediately (even while Paused/Frozen!)
-  const out = applyLiveCloneAppearance(
-    trackIdx,
-    nextName,
-    nextSkin,
-    nextForever,
-    wantMannequin ? "mannequin" : "simulated"
-  );
-
-  const skinNote = out.isSimulated
-    ? ` (§7Saved Skin ${nextSkin}; SimulatedPlayer uses RP steve.png unless Mannequin Rig is ON§a)`
-    : ` §7[Skin ${nextSkin} live!]`;
-  player.sendMessage(`§a[Mocap] Updated & saved '${nextName}' in place!${skinNote}`);
 }
 
-async function openSavedSingleTakeEditor(player: Player): Promise<void> {
+async function openQuickEditActiveCloneActions(player: Player, trackIdx: number): Promise<void> {
+  const status = getPlaybackStatus();
+  const clone = getActiveClones()[trackIdx];
+  if (!status || !clone) return;
+
+  const menu = new ActionFormData()
+    .title(`mcp:Edit ${clone.actorName}`)
+    .body(
+      `§fTarget: §e${status.label}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)}\n§fStay Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
+    );
+
+  menu.button("Change Skin (24 Front-View Cards)", skinCardIcon(clone.skinId));
+  menu.button("Rename Clone NameTag", "textures/items/edit_tool");
+  menu.button(
+    `Toggle Stay Forever (${clone.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`,
+    "textures/items/playback_tool"
+  );
+  if (status.label.startsWith(".")) {
+    menu.button("Delete This Clone From Scene", "textures/ui/mocap/trash");
+  } else {
+    menu.button(`Delete Recording '${status.label}'`, "textures/ui/mocap/trash");
+  }
+
+  const pick = await menu.show(player);
+  if (pick.canceled || pick.selection === undefined) return;
+
+  if (pick.selection === 0) {
+    const chosenSkin = await openSkinCardPicker(player, `Select Skin for ${clone.actorName}`, clone.skinId);
+    if (chosenSkin === undefined) return;
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose);
+    player.sendMessage(`§a[Mocap] Applied §b${skinName(chosenSkin)}§a to '${clone.actorName}' & saved in place!`);
+  } else if (pick.selection === 1) {
+    const modal = new ModalFormData()
+      .title(`mcp:Rename ${clone.actorName}`)
+      .textField("§fClone NameTag", clone.actorName, { defaultValue: clone.actorName });
+    const mr = await modal.show(player);
+    if (mr.canceled || !mr.formValues) return;
+    const nextName = String(mr.formValues[0] ?? clone.actorName).trim() || clone.recordingName;
+    persistActiveCloneChange(status.label, trackIdx, nextName, clone.skinId, clone.holdFinalPose);
+    applyLiveCloneAppearance(trackIdx, nextName, clone.skinId, clone.holdFinalPose);
+    player.sendMessage(`§a[Mocap] Renamed to '${nextName}' & saved in place!`);
+  } else if (pick.selection === 2) {
+    const nextForever = !clone.holdFinalPose;
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, nextForever);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever);
+    player.sendMessage(`§a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
+  } else if (pick.selection === 3) {
+    const okDel = await confirmDeleteModal(
+      player,
+      status.label.startsWith(".") ? `Remove clone '${clone.actorName}'?` : `Delete recording '${status.label}'?`
+    );
+    if (!okDel) return;
+    stopPlayback();
+    if (status.label === ".studio_draft") {
+      removeDraftClone(trackIdx);
+    } else if (status.label.startsWith(".")) {
+      removeTrackFromScene(status.label.slice(1), trackIdx);
+    } else {
+      deleteRecording(status.label);
+    }
+    player.sendMessage("§c[Mocap] Deleted cleanly.");
+  }
+}
+
+async function openSavedSingleTakeManager(player: Player): Promise<void> {
   const singles = listSingleRecordings();
   if (singles.length === 0) {
     player.sendMessage("§e[Single] No saved Single Takes yet.");
@@ -720,35 +917,75 @@ async function openSavedSingleTakeEditor(player: Player): Promise<void> {
   }
 
   const pick = new ActionFormData()
-    .title("mcp:Edit Single Takes")
-    .body("§fPick a Single Take to update its Character NameTag, Skin ID, and Stay Forever (overwrites in place).");
+    .title("mcp:Manage Single Takes")
+    .body("§fPick a recording to Play, Change Skin Cards, Rename, or Delete.");
   for (const r of singles) {
-    const rec = loadRecording(r);
-    const label = rec?.actorName && rec.actorName !== r ? `${r} (${rec.actorName})` : r;
-    pick.button(label, "textures/items/edit_tool");
+    const meta = getRecordingMeta(r);
+    const label = meta && meta.actorName !== r ? `${r} (${meta.actorName})` : r;
+    pick.button(`${label} [${meta?.ticks ?? 0}t]`, skinCardIcon(meta?.skinId ?? 0));
   }
   const r = await pick.show(player);
   if (r.canceled || r.selection === undefined) return;
-  const rec = loadRecording(singles[r.selection]);
-  if (!rec) return;
+  const recName = singles[r.selection];
+  const meta = getRecordingMeta(recName);
+  const currentSkin = meta?.skinId ?? 0;
+  const currentActor = meta?.actorName || recName;
+  const currentForever = Boolean(meta?.holdFinalPose);
 
-  const modal = new ModalFormData()
-    .title(`mcp:Edit ${rec.name}`)
-    .textField("§fCharacter NameTag", rec.name, { defaultValue: rec.actorName || rec.name })
-    .slider("§fSkin ID (0=Your Skin, 1=Steve, 2-9)", 0, 9, {
-      valueStep: 1,
-      defaultValue: rec.skinId ?? 1
-    })
-    .toggle("§bStay Frozen Forever After Finishing?", { defaultValue: Boolean(rec.holdFinalPose) });
+  const act = new ActionFormData()
+    .title(`mcp:Take ${recName}`)
+    .body(`§fFile: §e${recName}\n§fNameTag: §b${currentActor}\n§fSkin: §a${skinName(currentSkin)}\n§fStay Forever: ${currentForever ? "§aON" : "§cOFF"}`);
 
-  const res = await modal.show(player);
-  if (res.canceled || !res.formValues) return;
+  act.button(`Play '${recName}'`, "textures/items/playback_tool");
+  act.button("Change Skin (Front-View Cards)", skinCardIcon(currentSkin));
+  act.button("Rename File & NameTag", "textures/items/edit_tool");
+  act.button(`Toggle Stay Forever (${currentForever ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
+  act.button(`Delete '${recName}'`, "textures/ui/mocap/trash");
 
-  rec.actorName = String(res.formValues[0] ?? rec.name).trim() || rec.name;
-  rec.skinId = Math.max(0, Math.min(9, Math.floor(Number(res.formValues[1] ?? 1))));
-  rec.holdFinalPose = Boolean(res.formValues[2]);
-  saveRecording(rec);
-  player.sendMessage(
-    `§a[Single] Saved changes to '${rec.name}' (NameTag: '${rec.actorName}', Skin ${rec.skinId}).`
-  );
+  const chosen = await act.show(player);
+  if (chosen.canceled || chosen.selection === undefined) return;
+
+  if (chosen.selection === 0) {
+    const out = playTarget(recName);
+    player.sendMessage(`§b[Single] ${out.message}`);
+  } else if (chosen.selection === 1) {
+    const pickedSkin = await openSkinCardPicker(player, `Skin for ${recName}`, currentSkin);
+    if (pickedSkin === undefined) return;
+    const rec = loadRecording(recName);
+    if (!rec) return;
+    rec.skinId = pickedSkin;
+    saveRecording(rec);
+    player.sendMessage(`§a[Single] Saved Skin '${skinName(pickedSkin)}' into '${recName}'.`);
+  } else if (chosen.selection === 2) {
+    const modal = new ModalFormData()
+      .title(`mcp:Rename ${recName}`)
+      .textField("§fRecording File Name", recName, { defaultValue: recName })
+      .textField("§fCharacter NameTag", currentActor, { defaultValue: currentActor });
+    const mr = await modal.show(player);
+    if (mr.canceled || !mr.formValues) return;
+    const nextFile = String(mr.formValues[0] ?? recName).trim() || recName;
+    const nextTag = String(mr.formValues[1] ?? nextFile).trim() || nextFile;
+    let finalName = recName;
+    if (nextFile !== recName && renameRecording(recName, nextFile)) {
+      finalName = nextFile;
+    }
+    const rec = loadRecording(finalName);
+    if (rec) {
+      rec.actorName = nextTag;
+      saveRecording(rec);
+    }
+    player.sendMessage(`§a[Single] Saved rename -> '${finalName}' (NameTag: '${nextTag}').`);
+  } else if (chosen.selection === 3) {
+    const rec = loadRecording(recName);
+    if (!rec) return;
+    rec.holdFinalPose = !rec.holdFinalPose;
+    saveRecording(rec);
+    player.sendMessage(`§a[Single] '${recName}' Stay Forever: ${rec.holdFinalPose ? "ON" : "OFF"}.`);
+  } else {
+    const okDel = await confirmDeleteModal(player, `Delete Single Recording '${recName}'?`);
+    if (okDel) {
+      deleteRecording(recName);
+      player.sendMessage(`§c[Single] Deleted '${recName}'.`);
+    }
+  }
 }

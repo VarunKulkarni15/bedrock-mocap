@@ -18,7 +18,21 @@
         "skin_6": "textures/entity/mocap/skin_6",
         "skin_7": "textures/entity/mocap/skin_7",
         "skin_8": "textures/entity/mocap/skin_8",
-        "skin_9": "textures/entity/mocap/skin_9"
+        "skin_9": "textures/entity/mocap/skin_9",
+        "skin_10": "textures/entity/mocap/skin_10",
+        "skin_11": "textures/entity/mocap/skin_11",
+        "skin_12": "textures/entity/mocap/skin_12",
+        "skin_13": "textures/entity/mocap/skin_13",
+        "skin_14": "textures/entity/mocap/skin_14",
+        "skin_15": "textures/entity/mocap/skin_15",
+        "skin_16": "textures/entity/mocap/custom/custom_1",
+        "skin_17": "textures/entity/mocap/custom/custom_2",
+        "skin_18": "textures/entity/mocap/custom/custom_3",
+        "skin_19": "textures/entity/mocap/custom/custom_4",
+        "skin_20": "textures/entity/mocap/custom/custom_5",
+        "skin_21": "textures/entity/mocap/custom/custom_6",
+        "skin_22": "textures/entity/mocap/custom/custom_7",
+        "skin_23": "textures/entity/mocap/custom/custom_8"
       },
       "geometry": {
         "default": "geometry.humanoid.custom"

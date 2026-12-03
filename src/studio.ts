@@ -134,7 +134,7 @@ export function updateDraftClone(
   const tr = draft.tracks[index];
   if (!tr) return false;
   tr.actorName = actorName.trim() || tr.actorName;
-  tr.skinId = Math.max(0, Math.min(9, Math.floor(skinId)));
+  tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
   tr.holdFinalPose = holdFinalPose;
   if (draft.tracks.length > 0) {
     playDraftTracks(draft.tracks, ".studio_draft", 0);
@@ -151,7 +151,7 @@ export function updateDraftCloneInPlace(
   const tr = draft.tracks[index];
   if (!tr) return false;
   tr.actorName = actorName.trim() || tr.actorName;
-  tr.skinId = Math.max(0, Math.min(9, Math.floor(skinId)));
+  tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
   tr.holdFinalPose = holdFinalPose;
   return true;
 }

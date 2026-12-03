@@ -14,7 +14,21 @@
             "Texture.skin_6",
             "Texture.skin_7",
             "Texture.skin_8",
-            "Texture.skin_9"
+            "Texture.skin_9",
+            "Texture.skin_10",
+            "Texture.skin_11",
+            "Texture.skin_12",
+            "Texture.skin_13",
+            "Texture.skin_14",
+            "Texture.skin_15",
+            "Texture.skin_16",
+            "Texture.skin_17",
+            "Texture.skin_18",
+            "Texture.skin_19",
+            "Texture.skin_20",
+            "Texture.skin_21",
+            "Texture.skin_22",
+            "Texture.skin_23"
           ]
         }
       },
@@ -25,7 +39,7 @@
         }
       ],
       "textures": [
-        "Array.skins[math.clamp(query.property('mocap:skin_id'), 0, 9)]"
+        "Array.skins[math.clamp(query.property('mocap:skin_id'), 0, 23)]"
       ]
     }
   }

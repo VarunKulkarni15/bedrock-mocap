@@ -46,14 +46,14 @@ Run `/mocap:kit` to receive all 5 studio tools in hotbar slots `1–5`:
 
 ---
 
-## 🎨 Custom Player & Clone Skins (`Skin ID 0–9`)
-
-- **Clone 1 / Studio Default (`Skin ID 0` -> `skin_0.png`):** Uses the creator's custom default skin slot (`0=Your Skin`).
-- **Regular Single Take Default (`Skin ID 1` -> `skin_1.png`):** Defaults to **Vanilla Steve** so normal single recordings start as Steve.
-- **How Players Change Clone Skins (`docs/index.html`):**
-  - Open **[docs/index.html](./docs/index.html)** directly in any browser (or via GitHub Pages).
-  - Drag and drop your Minecraft skin `.png` files in order (`Slot 0` -> `Slot 9`), reorder them anytime with **↑ / ↓**, and click **Download `.mcpack` Patch**.
-  - Import the generated `.mcpack` into Minecraft Bedrock and place it **above** `Bedrock Motion Capture [RP] (Beta)` in Resource Packs (switch to **Mannequin Mode** in the Director Remote for per-clone `skin_0..skin_9`, or check *Override SimulatedPlayer (`steve.png`)* when exporting if you use Real Player mode).
+- **Your Skin As Default Everywhere (`Skin ID 0` -> `NotVictno`) + 24 Front-View Skin Cards:**
+  - Every new Single Take and Studio Clone defaults to **NotVictno (`Skin ID 0`)** (`victnonew.png` on both `SimulatedPlayer` and `skin_0.png`).
+  - Open **Change Skin (24 Front-View Cards)** inside **Edit Clone** or **Director** to visually browse **IgnacioBlades**, **Steve**, **Alex**, **ClownPierce**, **FlameFrags**, **Sharpness**, **MrBeast Gaming**, **PatarHD**, **IcyNutella**, **Technoblade**, **SammyGreen**, **Marlowww**, trending **Laby.net** sweat/girl skins, plus **Custom Slots `custom_1`–`custom_8`**!
+  - Picking any custom skin (`1–23`) automatically uses `mocap:actor` for that clone so the skin changes live in-world even while playing or frozen.
+- **Dedicated Custom Skins Folder (`RP/textures/entity/mocap/custom/`):**
+  - Replace **`custom_1.png`–`custom_8.png`** inside `RP/textures/entity/mocap/custom/` (fixed slot filenames required by Bedrock Resource Packs) OR use **[docs/index.html](./docs/index.html)** to drop PNGs in order and generate a `.mcpack` patch automatically (with live front-view UI cards `card_16`–`card_23` included!).
+- **Full Rename & Delete Management (`Trash` Icon) + Standard Chat Fonts:**
+  - Rename or delete individual clones, whole `.studio` scenes, and Solo Takes cleanly inside Director menus, backed by cached O(1) metadata (`mocap:rec_meta`) for instant menu loading and standard Minecraft bitmap chat formatting.
 
 ---
 
