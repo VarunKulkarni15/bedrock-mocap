@@ -3,7 +3,115 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bedrock Mocap — Skin &amp; Pack Studio</title>
+  <title>Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder (bedrockmocap.qd.je)</title>
+  <link rel="canonical" href="https://bedrockmocap.qd.je/" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="description" content="Official companion studio and download hub for Bedrock Motion Capture Studio by NotVictno. Record real SimulatedPlayer clones in Minecraft Bedrock Edition, customize 24 skins and 32 per-clone capes (including official and custom Cosmos/Laby capes), and merge skins/capes into Actions &amp; Stuff or any animation pack in your browser." />
+  <meta name="keywords" content="Bedrock Motion Capture Studio, Bedrock Mocap, bedrockmocap.qd.je, Minecraft Bedrock motion capture addon, SimulatedPlayer clone recorder, Replay Mod Minecraft Bedrock, Minecraft Bedrock custom cape maker, Actions and Stuff compatible skin pack, NotVictno" />
+  <meta name="author" content="NotVictno" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#38a6f0" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Bedrock Motion Capture Studio" />
+  <meta property="og:url" content="https://bedrockmocap.qd.je/" />
+  <meta property="og:title" content="Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder" />
+  <meta property="og:description" content="Record real SimulatedPlayer clones in Minecraft Bedrock, customize per-clone skins &amp; 3D flapping capes, and merge custom skins/capes into Actions &amp; Stuff locally in your browser." />
+  <meta property="og:image" content="https://bedrockmocap.qd.je/og-preview.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder" />
+  <meta name="twitter:description" content="Build custom Minecraft Bedrock clone skin &amp; cape .mcpack files and merge external player animation packs locally on bedrockmocap.qd.je." />
+  <meta name="twitter:image" content="https://bedrockmocap.qd.je/og-preview.png" />
+
+  <!-- Structured Data for Google Search & AI Overviews -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Bedrock Motion Capture Studio",
+        "alternateName": ["Bedrock Mocap", "Bedrock Mocap Skin & Cape Studio"],
+        "url": "https://bedrockmocap.qd.je/",
+        "creator": {
+          "@type": "Person",
+          "name": "NotVictno",
+          "url": "https://www.youtube.com/@NotVictno"
+        }
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Bedrock Mocap Skin & Cape Studio",
+        "url": "https://bedrockmocap.qd.je/",
+        "applicationCategory": "GameUtility",
+        "operatingSystem": "Windows, Android, iOS, macOS, Any Browser",
+        "browserRequirements": "Requires modern browser with Web Streams and Canvas support",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Pack up to 8 custom 64x64 or 64x32 Minecraft skins into ordered clone slots",
+          "Pack up to 8 custom 2:1 Bedrock, Cosmos, or Laby cape PNGs into per-clone slots",
+          "Merge custom skins and capes directly into Actions & Stuff or any player animation .mcpack while keeping the original pack name and icon",
+          "100% client-side ZIP processing inside the browser with no file uploads to any server"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Bedrock Motion Capture Studio Add-On",
+        "softwareVersion": "Beta v0.9.5",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Minecraft Bedrock Edition 1.26+",
+        "downloadUrl": "https://github.com/VarunKulkarni15/bedrock-mocap/releases/latest",
+        "url": "https://github.com/VarunKulkarni15/bedrock-mocap",
+        "author": {
+          "@type": "Person",
+          "name": "NotVictno",
+          "url": "https://www.youtube.com/@NotVictno"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Bedrock Motion Capture Studio?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Bedrock Motion Capture Studio (by NotVictno) is a free Minecraft Bedrock Edition add-on and web studio at bedrockmocap.qd.je that lets creators record real SimulatedPlayer clones at 20Hz, stage multi-clone scenes with pause and tick scrubbing, and customize each clone independently with 24 skins and 32 per-clone 3D capes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I use Actions & Stuff or other animation packs with custom Mocap skins and capes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Drop your animation pack (.mcpack or .zip) into the left panel on bedrockmocap.qd.je along with up to 8 custom skins and 8 custom capes, click Download .mcpack, import it into Minecraft Bedrock, and place that pack above Bedrock Motion Capture in Resource Packs."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do custom capes apply to every clone or only individual clones?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Capes are configured per clone inside the Edit Clone menu. Giving one clone a cape (built-in or custom) does not apply it to other clones or to real players."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <style>
     @font-face {
       font-family: 'MinecraftFive';
@@ -402,6 +510,50 @@
       padding-top: 10px;
     }
     .steps-strip strong { color: #eef4ff; }
+
+    /* About / Add-on Download & FAQ Card below Studio */
+    .info-section {
+      display: grid;
+      gap: 12px;
+      user-select: text;
+    }
+    .info-section * { user-select: text; }
+    .info-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .info-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .info-actions a { text-decoration: none; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 860px) {
+      .info-grid { grid-template-columns: 1fr; }
+    }
+    .info-box {
+      background: #0e1119;
+      border: 1px solid #242c3e;
+      border-top: 2px solid #30394e;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+    .info-box h3 {
+      font-size: 0.78rem;
+      color: #38a6f0;
+      letter-spacing: 0.04em;
+    }
+    .info-box p {
+      font-size: 0.77rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -534,6 +686,47 @@
               <span><strong>1.</strong> Add custom skins or 2:1 cape PNGs in order.</span>
               <span><strong>2.</strong> Optionally attach an animation pack on the left.</span>
               <span><strong>3.</strong> Download, double-click to import into Minecraft, and place it above Bedrock Motion Capture.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- About, Add-On Download & FAQ Section (for Visitors & Search Indexing) -->
+      <div class="plate-card">
+        <div class="plate-card-inner info-section">
+          <div class="info-head">
+            <div class="sec-title font-display">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fcc638" stroke-width="2"/><path d="M12 10v6m0-9h.01" stroke="#fcc638" stroke-width="2" stroke-linecap="round"/></svg>
+              ABOUT BEDROCK MOTION CAPTURE STUDIO
+            </div>
+            <div class="info-actions">
+              <a class="btn-wrap btn-green" href="https://github.com/VarunKulkarni15/bedrock-mocap/releases/latest" target="_blank" rel="noopener">
+                <span class="btn-face font-display">DOWNLOAD ADD-ON (.MCADDON)</span>
+              </a>
+              <a class="btn-wrap btn-blue" href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank" rel="noopener">
+                <span class="btn-face font-display">GITHUB REPOSITORY</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-box">
+              <h3 class="font-display">IN-GAME CLONE RECORDER</h3>
+              <p>
+                Record real Minecraft Bedrock player movement at 20Hz into replayable SimulatedPlayer clones with multi-clone Studios, armor/item sync, block &amp; projectile playback, pause/scrub controls, and per-clone skin + slim-arm selection.
+              </p>
+            </div>
+            <div class="info-box">
+              <h3 class="font-display">24 SKINS + 32 PER-CLONE CAPES</h3>
+              <p>
+                Pick from 24 built-in skins and 24 built-in capes (official Minecraft Bedrock/MineCon capes plus HD shield &amp; experience capes), or add up to 8 custom skins and 8 custom 2:1 capes right here on bedrockmocap.qd.je — each applied per clone.
+              </p>
+            </div>
+            <div class="info-box">
+              <h3 class="font-display">ANIMATION PACK COMPATIBILITY</h3>
+              <p>
+                Everything runs locally in your browser with zero server uploads. Drop Actions &amp; Stuff or any custom player animation pack on the left to merge your custom skins and capes cleanly while preserving that pack's name, icon, and subpacks.
+              </p>
             </div>
           </div>
         </div>
@@ -920,8 +1113,11 @@
       if (peCount === 0) throw new Error("This pack does not change player models — just activate Mocap above it!");
 
       let manifestName = fileName.replace(/\.mcpack$|\.zip$/i, "");
-      const mEntry = entries.find((e) => e.lower === "manifest.json");
+      let rootPrefix = "";
+      const mEntry = entries.find((e) => e.lower === "manifest.json")
+        || entries.filter((e) => e.lower.endsWith("/manifest.json")).sort((a, b) => a.name.length - b.name.length)[0];
       if (mEntry) {
+        rootPrefix = mEntry.name.slice(0, mEntry.name.length - "manifest.json".length);
         try {
           const raw = dec.decode(await inflateSlice(mEntry, u8, view));
           const m = JSON.parse(stripJsonComments(raw));
@@ -934,7 +1130,7 @@
           e.textData = dec.decode(await inflateSlice(e, u8, view));
         }
       }
-      return { fileName, manifestName, entries };
+      return { fileName, manifestName, rootPrefix, entries };
     }
 
     function patchPlayerEntityString(rawText) {
@@ -1226,9 +1422,12 @@
       }
 
       if (loadedPack) {
+        const rp = loadedPack.rootPrefix || "";
+        const mergedMap = new Map();
+        for (const [p, b] of assetEntries.entries()) mergedMap.set(`${rp}${p}`, b);
         const outEntries = [];
         for (const orig of loadedPack.entries) {
-          if (assetEntries.has(orig.name)) continue;
+          if (mergedMap.has(orig.name)) continue;
 
           if (orig.lower.endsWith("entity/player.entity.json") && orig.textData) {
             outEntries.push({ path: orig.name, bytes: enc.encode(patchPlayerEntityString(orig.textData)) });
@@ -1245,10 +1444,11 @@
             });
           }
         }
-        if (!loadedPack.entries.some((e) => e.lower === "models/entity/mocap_cape.geo.json")) {
-          outEntries.push({ path: "models/entity/mocap_cape.geo.json", bytes: enc.encode(MOCAP_CAPE_GEO_JSON) });
+        const capeGeoPath = `${rp}models/entity/mocap_cape.geo.json`;
+        if (!loadedPack.entries.some((e) => e.lower === capeGeoPath.toLowerCase())) {
+          outEntries.push({ path: capeGeoPath, bytes: enc.encode(MOCAP_CAPE_GEO_JSON) });
         }
-        for (const [p, b] of assetEntries.entries()) outEntries.push({ path: p, bytes: b });
+        for (const [p, b] of mergedMap.entries()) outEntries.push({ path: p, bytes: b });
         triggerDownload(buildHybridZip(outEntries), loadedPack.fileName);
         setStatus(`Exported '${loadedPack.fileName}'.`);
         return;
