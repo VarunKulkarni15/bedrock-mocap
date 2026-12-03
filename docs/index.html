@@ -1399,7 +1399,7 @@
         arrays: {
           textures: { "Array.capes": Array.from({ length: 31 }, (_, i) => `Texture.cape_${i + 1}`) }
         },
-        geometry: "Geometry.mocap_cape",
+        geometry: "Geometry.cape",
         materials: [{ "*": "Material.cape" }],
         textures: ["Array.capes[math.clamp(query.property('mocap:cape_id') - 1, 0, 30)]"]
       };
@@ -1563,7 +1563,6 @@
             parent: "body",
             pivot: [0.0, 24.0, 3.0],
             bind_pose_rotation: [0.0, 180.0, 0.0],
-            rotation: [0.0, 180.0, 0.0],
             cubes: [{ origin: [-5.0, 8.0, 3.0], size: [10, 16, 1], uv: [0, 0] }]
           }
         ]

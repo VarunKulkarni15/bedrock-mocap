@@ -1059,29 +1059,19 @@ function applyEquipmentToEntity(entity, eqSnap) {
     try {
       const mhStack = buildItemStack(eqSnap.mainhand);
       const inv = entity.getComponent(EntityComponentTypes2.Inventory);
-      if (mhStack) {
+      if (inv?.container) {
+        inv.container.setItem(0, mhStack);
+        const mhId = eqSnap.mainhand?.typeId ?? "";
+        if ((mhId.includes("bow") || mhId.includes("crossbow")) && inv.container.getItem(9)?.typeId !== "minecraft:arrow") {
+          inv.container.setItem(9, new ItemStack2("minecraft:arrow", 64));
+        }
+      } else if (mhStack) {
         try {
           sim.setItem(mhStack, 0, true);
-        } catch {
-          inv?.container?.setItem(0, mhStack);
-        }
-      } else {
-        try {
-          inv?.container?.setItem(0, void 0);
         } catch {
         }
       }
       sim.selectedSlotIndex = 0;
-      const mhId = eqSnap.mainhand?.typeId ?? "";
-      if ((mhId.includes("bow") || mhId.includes("crossbow")) && inv?.container?.getItem(9)?.typeId !== "minecraft:arrow") {
-        inv?.container?.setItem(9, new ItemStack2("minecraft:arrow", 64));
-      }
-      if (eq) {
-        try {
-          eq.setEquipment(EquipmentSlot2.Mainhand, mhStack);
-        } catch {
-        }
-      }
     } catch {
     }
   }
@@ -1141,7 +1131,6 @@ function spawnAccurateMob(dim, m, pos) {
     } catch {
     }
     try {
-      mobEnt.addEffect("slowness", 2e7, { amplifier: 255, showParticles: false });
       mobEnt.addEffect("regeneration", 2e7, { amplifier: 5, showParticles: false });
     } catch {
     }
@@ -1215,7 +1204,21 @@ function syncNearbyMobs(active2, mobs, dim) {
       }
     }
     try {
-      mobEnt.teleport(pos, { rotation: m.rot });
+      const mc = mobEnt.location;
+      const mdx = pos.x - mc.x;
+      const mdy = pos.y - mc.y;
+      const mdz = pos.z - mc.z;
+      const mDist = Math.hypot(mdx, mdy, mdz);
+      if (mDist > 2) {
+        mobEnt.clearVelocity();
+        mobEnt.teleport(pos, { rotation: m.rot });
+      } else if (mDist > 0.025) {
+        mobEnt.clearVelocity();
+        mobEnt.applyImpulse({ x: mdx * 0.9, y: mdy * 0.85, z: mdz * 0.9 });
+        mobEnt.setRotation(m.rot);
+      } else {
+        mobEnt.setRotation(m.rot);
+      }
     } catch {
     }
   }
@@ -1384,37 +1387,50 @@ function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPo
         const errX = worldPos.x - cur.x;
         const errY = worldPos.y - cur.y;
         const errZ = worldPos.z - cur.z;
+        const horizErr = Math.hypot(errX, errZ);
         const stepX = targetVelPos.x - cur.x;
         const stepZ = targetVelPos.z - cur.z;
         const stepHoriz = Math.hypot(stepX, stepZ);
-        const isMovingHoriz = frame.limbSwingAmount > 0.04 || Math.hypot(errX, errZ) > 0.06;
-        if (!frame.flags.isFlying && isMovingHoriz && stepHoriz > 0.015) {
-          const moveSpeed = frame.flags.isSprinting ? 1 : frame.flags.isSneaking ? 0.5 : Math.min(1, Math.max(0.45, frame.limbSwingAmount));
-          sim.move(stepX / stepHoriz, stepZ / stepHoriz, moveSpeed);
+        const isMovingHoriz = frame.limbSwingAmount > 0.04 || horizErr > 0.12;
+        if (!frame.flags.isFlying && !inWater) {
+          if (isMovingHoriz && stepHoriz > 0.015) {
+            const moveSpeed = frame.flags.isSprinting ? 1 : frame.flags.isSneaking ? 0.5 : Math.min(1, Math.max(0.45, frame.limbSwingAmount));
+            sim.move(stepX / stepHoriz, stepZ / stepHoriz, moveSpeed);
+            if (horizErr > 0.35) {
+              const curVel = sim.getVelocity();
+              sim.applyImpulse({
+                x: (errX * 0.45 - curVel.x) * 0.5,
+                y: 0,
+                z: (errZ * 0.45 - curVel.z) * 0.5
+              });
+            }
+          } else {
+            sim.stopMoving();
+            if (horizErr > 0.15) {
+              const curVel = sim.getVelocity();
+              sim.applyImpulse({
+                x: errX * 0.4 - curVel.x * 0.5,
+                y: 0,
+                z: errZ * 0.4 - curVel.z * 0.5
+              });
+            }
+          }
         } else {
           sim.stopMoving();
+          const curVel = sim.getVelocity();
+          const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
+          const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
+          const wantVy = frame.flags.isFlying ? (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65 : Math.abs(errY) > 0.08 ? Math.max(-0.24, Math.min(0.24, errY * 0.35)) : curVel.y;
+          sim.applyImpulse({
+            x: (leadVx - curVel.x) * 0.7,
+            y: wantVy - curVel.y,
+            z: (leadVz - curVel.z) * 0.7
+          });
         }
-        const curVel = sim.getVelocity();
-        const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
-        const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
-        let wantVy = curVel.y;
-        if (frame.flags.isFlying) {
-          wantVy = (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65;
-        } else if (inWater && Math.abs(errY) > 0.08) {
-          wantVy = Math.max(-0.24, Math.min(0.24, errY * 0.35));
-        } else if (errY > 0.45) {
-          wantVy = Math.min(0.22, errY * 0.28);
-        }
-        sim.applyImpulse({
-          x: (leadVx - curVel.x) * 0.72,
-          y: wantVy - curVel.y,
-          z: (leadVz - curVel.z) * 0.72
-        });
       } catch {
         sim.teleport(worldPos, { rotation: rot });
       }
       try {
-        sim.setRotation(targetRot);
         sim.lookAtLocation(lookPt, LookDuration.Instant);
       } catch {
       }
@@ -2856,6 +2872,10 @@ function removeDraftClone(index) {
     playDraftTracks(draft.tracks, ".studio_draft", 0);
   } else {
     stopPlayback();
+    draft.active = false;
+    draft.draftId = "";
+    draft.recordingClone = false;
+    draft.activeDelayTick = 0;
   }
   return true;
 }
@@ -2888,6 +2908,7 @@ function stopSoloTake() {
 }
 
 // src/ui.ts
+import { ItemStack as ItemStack4 } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 var SKIN_CATALOG = [
   { id: 0, name: "NotVictno (Default)", tag: "Slim / Your Skin", slim: true },
@@ -3110,6 +3131,37 @@ function launchNextStudioClone(player) {
     player.sendMessage("\xA7c[Studio] Could not start next clone recording.");
   }
 }
+async function openDraftRecordChoiceMenu(player) {
+  const draft2 = getStudioDraft();
+  if (!draft2.active || draft2.tracks.length === 0) {
+    await openRecordModeMenu(player);
+    return;
+  }
+  const form = new ActionFormData().title("mcp:Studio Workspace Open").body(`\xA7d${draft2.tracks.length} clone(s) / NPC(s)\xA7f active in workspace.
+Pick what you want to do next:`);
+  form.button(`Record Next Clone #${draft2.tracks.length + 1} (With Clones)`, "textures/items/record_tool");
+  form.button("Summon Another Static NPC (Keep Workspace)", "textures/items/edit_tool");
+  form.button(`Finish & Save Whole Studio (${draft2.tracks.length})`, "textures/items/clone_tool");
+  form.button("Clear Workspace & Start Single Take", "textures/items/record_tool");
+  form.button("Clear Workspace & Remove All Clones/NPCs", "textures/ui/mocap/trash");
+  const res = await form.show(player);
+  if (res.canceled || res.selection === void 0) return;
+  if (res.selection === 0) {
+    launchNextStudioClone(player);
+  } else if (res.selection === 1) {
+    await openSummonStaticCloneModal(player);
+  } else if (res.selection === 2) {
+    await openFinalizeStudioModal(player);
+  } else if (res.selection === 3) {
+    discardStudioDraft();
+    if (startSingleTakeRecording(player)) {
+      player.sendMessage("\xA7c* [Single] Cleared draft & started Single Take (20Hz)!");
+    }
+  } else {
+    discardStudioDraft();
+    player.sendMessage("\xA7e[Studio] Cleared workspace & removed all NPCs/clones.");
+  }
+}
 async function openRecordModeMenu(player) {
   const form = new ActionFormData().title("mcp:Start Recording").body("\xA7fChoose Single Take, Multi-Clone Studio, or Summon a Static Player NPC (poses & gear).");
   form.button("Single Take (One Player)", "textures/items/record_tool");
@@ -3133,9 +3185,23 @@ async function openRecordModeMenu(player) {
   }
 }
 function normalizeItemSpec(raw) {
-  const clean = raw.trim().toLowerCase();
-  if (!clean || clean === "air" || clean === "none" || clean === "minecraft:air") return void 0;
-  return { typeId: clean.includes(":") ? clean : `minecraft:${clean}`, glint: false };
+  let clean = raw.trim().toLowerCase();
+  if (!clean || clean === "air" || clean === "none" || clean === "minecraft:air") return {};
+  if (clean.startsWith("minecraft ")) clean = clean.slice("minecraft ".length).trim();
+  const hasNs = clean.includes(":");
+  let formatted = clean.replace(/[\s-]+/g, "_");
+  if (hasNs) {
+    const [ns, ...rest] = formatted.split(":");
+    formatted = `${ns}:${rest.join("_").replace(/^_+/, "")}`;
+  } else {
+    formatted = `minecraft:${formatted}`;
+  }
+  try {
+    new ItemStack4(formatted, 1);
+    return { spec: { typeId: formatted, glint: false } };
+  } catch {
+    return { invalid: formatted };
+  }
 }
 function shortItemName(it) {
   return it ? it.typeId.replace("minecraft:", "") : "none";
@@ -3645,8 +3711,10 @@ async function openEditCloneEquipmentMenu(player, statusLabel, trackIdx, actorNa
 \xA7fArmor: \xA7b${shortItemName(curEq.head)} \xA77/ \xA7b${shortItemName(curEq.chest)} \xA77/ \xA7b${shortItemName(curEq.legs)} \xA77/ \xA7b${shortItemName(curEq.feet)}`
   );
   menu.button("Copy My Hand, Offhand & Armor", "textures/items/clone_tool");
-  menu.button("Set Held Weapon / Item & Offhand", "textures/items/edit_tool");
-  menu.button("Set Armor (Helmet / Chest / Legs / Boots)", "textures/items/director_remote");
+  menu.button("Quick Weapons & Props (Sword / Bow / TNT...)", "textures/items/edit_tool");
+  menu.button("Quick Armor Sets (Diamond / Netherite / Iron)", "textures/items/director_remote");
+  menu.button("Type Item ID for Hand & Offhand", "textures/items/edit_tool");
+  menu.button("Type Armor Item IDs", "textures/items/director_remote");
   menu.button("Clear All Items & Armor", "textures/ui/mocap/trash");
   const res = await menu.show(player);
   if (res.canceled || res.selection === void 0) return;
@@ -3655,21 +3723,96 @@ async function openEditCloneEquipmentMenu(player, statusLabel, trackIdx, actorNa
     applyLiveCloneEquipment(statusLabel, trackIdx, mine);
     player.sendMessage(`\xA7a[Mocap] Copied your held items & armor onto '${actorName}'!`);
   } else if (res.selection === 1) {
-    const modal = new ModalFormData().title(`mcp:Hands - ${actorName}`).textField("\xA7fMainhand Item ID (e.g. diamond_sword, tnt, air)", "air", {
+    const presets = [
+      ["Diamond Sword (Mainhand)", { mainhand: { typeId: "minecraft:diamond_sword", glint: false } }],
+      ["Netherite Sword + Shield", { mainhand: { typeId: "minecraft:netherite_sword", glint: false }, offhand: { typeId: "minecraft:shield", glint: false } }],
+      ["Netherite Axe + Totem", { mainhand: { typeId: "minecraft:netherite_axe", glint: false }, offhand: { typeId: "minecraft:totem_of_undying", glint: false } }],
+      ["Bow (Mainhand)", { mainhand: { typeId: "minecraft:bow", glint: false } }],
+      ["Mace (Mainhand)", { mainhand: { typeId: "minecraft:mace", glint: false } }],
+      ["Trident (Mainhand)", { mainhand: { typeId: "minecraft:trident", glint: false } }],
+      ["TNT + Flint and Steel", { mainhand: { typeId: "minecraft:tnt", glint: false }, offhand: { typeId: "minecraft:flint_and_steel", glint: false } }],
+      ["Diamond Pickaxe (Mainhand)", { mainhand: { typeId: "minecraft:diamond_pickaxe", glint: false } }],
+      ["Clear Both Hands Only", { mainhand: void 0, offhand: void 0 }]
+    ];
+    const pForm = new ActionFormData().title(`mcp:Weapons - ${actorName}`).body("\xA7fPick a preset weapon or prop to equip right onto this clone:");
+    for (const [label] of presets) pForm.button(label, "textures/items/edit_tool");
+    const pr = await pForm.show(player);
+    if (pr.canceled || pr.selection === void 0) return;
+    const chosen = presets[pr.selection];
+    if (!chosen) return;
+    applyLiveCloneEquipment(statusLabel, trackIdx, { ...curEq, ...chosen[1] });
+    player.sendMessage(`\xA7a[Mocap] Equipped '${chosen[0]}' on '${actorName}'!`);
+  } else if (res.selection === 2) {
+    const sets = [
+      [
+        "Full Diamond Armor",
+        {
+          head: { typeId: "minecraft:diamond_helmet", glint: false },
+          chest: { typeId: "minecraft:diamond_chestplate", glint: false },
+          legs: { typeId: "minecraft:diamond_leggings", glint: false },
+          feet: { typeId: "minecraft:diamond_boots", glint: false }
+        }
+      ],
+      [
+        "Full Netherite Armor",
+        {
+          head: { typeId: "minecraft:netherite_helmet", glint: false },
+          chest: { typeId: "minecraft:netherite_chestplate", glint: false },
+          legs: { typeId: "minecraft:netherite_leggings", glint: false },
+          feet: { typeId: "minecraft:netherite_boots", glint: false }
+        }
+      ],
+      [
+        "Full Iron Armor",
+        {
+          head: { typeId: "minecraft:iron_helmet", glint: false },
+          chest: { typeId: "minecraft:iron_chestplate", glint: false },
+          legs: { typeId: "minecraft:iron_leggings", glint: false },
+          feet: { typeId: "minecraft:iron_boots", glint: false }
+        }
+      ],
+      [
+        "Elytra Only (Chestplate Slot)",
+        {
+          chest: { typeId: "minecraft:elytra", glint: false }
+        }
+      ],
+      [
+        "Remove All Armor Only",
+        { head: void 0, chest: void 0, legs: void 0, feet: void 0 }
+      ]
+    ];
+    const aForm = new ActionFormData().title(`mcp:Armor Sets - ${actorName}`).body("\xA7fPick an armor preset for this clone:");
+    for (const [label] of sets) aForm.button(label, "textures/items/director_remote");
+    const ar = await aForm.show(player);
+    if (ar.canceled || ar.selection === void 0) return;
+    const chosen = sets[ar.selection];
+    if (!chosen) return;
+    applyLiveCloneEquipment(statusLabel, trackIdx, { ...curEq, ...chosen[1] });
+    player.sendMessage(`\xA7a[Mocap] Applied '${chosen[0]}' to '${actorName}'!`);
+  } else if (res.selection === 3) {
+    const modal = new ModalFormData().title(`mcp:Hands - ${actorName}`).textField("\xA7fMainhand Item (e.g. diamond_sword, tnt, air)", "air", {
       defaultValue: shortItemName(curEq.mainhand) === "none" ? "" : shortItemName(curEq.mainhand)
-    }).textField("\xA7fOffhand Item ID (e.g. shield, totem_of_undying, air)", "air", {
+    }).textField("\xA7fOffhand Item (e.g. shield, totem_of_undying, air)", "air", {
       defaultValue: shortItemName(curEq.offhand) === "none" ? "" : shortItemName(curEq.offhand)
     });
     const mr = await modal.show(player);
     if (mr.canceled || !mr.formValues) return;
-    const nextEq = {
+    const mRes = normalizeItemSpec(String(mr.formValues[0] ?? ""));
+    const oRes = normalizeItemSpec(String(mr.formValues[1] ?? ""));
+    if (mRes.invalid || oRes.invalid) {
+      player.sendMessage(
+        `\xA7c[Mocap] Unknown item ID: \xA7e${mRes.invalid || oRes.invalid}\xA7c (example: diamond_sword or bow).`
+      );
+      return;
+    }
+    applyLiveCloneEquipment(statusLabel, trackIdx, {
       ...curEq,
-      mainhand: normalizeItemSpec(String(mr.formValues[0] ?? "")),
-      offhand: normalizeItemSpec(String(mr.formValues[1] ?? ""))
-    };
-    applyLiveCloneEquipment(statusLabel, trackIdx, nextEq);
+      mainhand: mRes.spec,
+      offhand: oRes.spec
+    });
     player.sendMessage(`\xA7a[Mocap] Updated '${actorName}' hand items!`);
-  } else if (res.selection === 2) {
+  } else if (res.selection === 4) {
     const modal = new ModalFormData().title(`mcp:Armor - ${actorName}`).textField("\xA7fHelmet (e.g. diamond_helmet, air)", "air", {
       defaultValue: shortItemName(curEq.head) === "none" ? "" : shortItemName(curEq.head)
     }).textField("\xA7fChestplate (e.g. diamond_chestplate, elytra, air)", "air", {
@@ -3681,14 +3824,22 @@ async function openEditCloneEquipmentMenu(player, statusLabel, trackIdx, actorNa
     });
     const mr = await modal.show(player);
     if (mr.canceled || !mr.formValues) return;
-    const nextEq = {
+    const hRes = normalizeItemSpec(String(mr.formValues[0] ?? ""));
+    const cRes = normalizeItemSpec(String(mr.formValues[1] ?? ""));
+    const lRes = normalizeItemSpec(String(mr.formValues[2] ?? ""));
+    const fRes = normalizeItemSpec(String(mr.formValues[3] ?? ""));
+    const bad = hRes.invalid || cRes.invalid || lRes.invalid || fRes.invalid;
+    if (bad) {
+      player.sendMessage(`\xA7c[Mocap] Unknown armor ID: \xA7e${bad}`);
+      return;
+    }
+    applyLiveCloneEquipment(statusLabel, trackIdx, {
       ...curEq,
-      head: normalizeItemSpec(String(mr.formValues[0] ?? "")),
-      chest: normalizeItemSpec(String(mr.formValues[1] ?? "")),
-      legs: normalizeItemSpec(String(mr.formValues[2] ?? "")),
-      feet: normalizeItemSpec(String(mr.formValues[3] ?? ""))
-    };
-    applyLiveCloneEquipment(statusLabel, trackIdx, nextEq);
+      head: hRes.spec,
+      chest: cRes.spec,
+      legs: lRes.spec,
+      feet: fRes.spec
+    });
     player.sendMessage(`\xA7a[Mocap] Updated '${actorName}' armor!`);
   } else {
     applyLiveCloneEquipment(statusLabel, trackIdx, {});
@@ -3927,8 +4078,8 @@ world4.afterEvents.itemUse.subscribe((ev) => {
       }
       return;
     }
-    if (draft2.active) {
-      launchNextStudioClone(player);
+    if (draft2.active && draft2.tracks.length > 0) {
+      void openDraftRecordChoiceMenu(player);
       return;
     }
     void openRecordModeMenu(player);

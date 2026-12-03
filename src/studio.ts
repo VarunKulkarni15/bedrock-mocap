@@ -192,6 +192,10 @@ export function removeDraftClone(index: number): boolean {
     playDraftTracks(draft.tracks, ".studio_draft", 0);
   } else {
     stopPlayback();
+    draft.active = false;
+    draft.draftId = "";
+    draft.recordingClone = false;
+    draft.activeDelayTick = 0;
   }
   return true;
 }

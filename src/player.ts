@@ -279,31 +279,18 @@ function applyEquipmentToEntity(entity: Entity, eqSnap: EquipmentSnapshot): void
       const inv = entity.getComponent(EntityComponentTypes.Inventory) as
         | EntityInventoryComponent
         | undefined;
-      if (mhStack) {
+      if (inv?.container) {
+        inv.container.setItem(0, mhStack);
+        const mhId = eqSnap.mainhand?.typeId ?? "";
+        if ((mhId.includes("bow") || mhId.includes("crossbow")) && inv.container.getItem(9)?.typeId !== "minecraft:arrow") {
+          inv.container.setItem(9, new ItemStack("minecraft:arrow", 64));
+        }
+      } else if (mhStack) {
         try {
           sim.setItem(mhStack, 0, true);
-        } catch {
-          inv?.container?.setItem(0, mhStack);
-        }
-      } else {
-        try {
-          inv?.container?.setItem(0, undefined);
-        } catch {
-          // Ignore clear slot error
-        }
+        } catch { }
       }
       sim.selectedSlotIndex = 0;
-      const mhId = eqSnap.mainhand?.typeId ?? "";
-      if ((mhId.includes("bow") || mhId.includes("crossbow")) && inv?.container?.getItem(9)?.typeId !== "minecraft:arrow") {
-        inv?.container?.setItem(9, new ItemStack("minecraft:arrow", 64));
-      }
-      if (eq) {
-        try {
-          eq.setEquipment(EquipmentSlot.Mainhand, mhStack);
-        } catch {
-          // Some builds reject Mainhand via Equippable when hotbar is set
-        }
-      }
     } catch {
       // Ignore hotbar slot set error
     }
@@ -368,7 +355,6 @@ function spawnAccurateMob(dim: Dimension, m: MobSnapshot, pos: Vec3): Entity {
       // Not ageable
     }
     try {
-      mobEnt.addEffect("slowness", 20000000, { amplifier: 255, showParticles: false });
       mobEnt.addEffect("regeneration", 20000000, { amplifier: 5, showParticles: false });
     } catch {
       // Ignore
@@ -442,7 +428,21 @@ function syncNearbyMobs(active: ActiveTrack, mobs: MobSnapshot[] | undefined, di
       }
     }
     try {
-      mobEnt.teleport(pos, { rotation: m.rot });
+      const mc = mobEnt.location;
+      const mdx = pos.x - mc.x;
+      const mdy = pos.y - mc.y;
+      const mdz = pos.z - mc.z;
+      const mDist = Math.hypot(mdx, mdy, mdz);
+      if (mDist > 2.0) {
+        mobEnt.clearVelocity();
+        mobEnt.teleport(pos, { rotation: m.rot });
+      } else if (mDist > 0.025) {
+        mobEnt.clearVelocity();
+        mobEnt.applyImpulse({ x: mdx * 0.9, y: mdy * 0.85, z: mdz * 0.9 });
+        mobEnt.setRotation(m.rot);
+      } else {
+        mobEnt.setRotation(m.rot);
+      }
     } catch {
       // Ignore unloaded edge
     }
@@ -631,45 +631,60 @@ function applyActorFrame(
         const errX = worldPos.x - cur.x;
         const errY = worldPos.y - cur.y;
         const errZ = worldPos.z - cur.z;
+        const horizErr = Math.hypot(errX, errZ);
         const stepX = targetVelPos.x - cur.x;
         const stepZ = targetVelPos.z - cur.z;
         const stepHoriz = Math.hypot(stepX, stepZ);
-        const isMovingHoriz = frame.limbSwingAmount > 0.04 || Math.hypot(errX, errZ) > 0.06;
+        const isMovingHoriz = frame.limbSwingAmount > 0.04 || horizErr > 0.12;
 
-        if (!frame.flags.isFlying && isMovingHoriz && stepHoriz > 0.015) {
-          const moveSpeed = frame.flags.isSprinting
-            ? 1.0
-            : frame.flags.isSneaking
-              ? 0.5
-              : Math.min(1.0, Math.max(0.45, frame.limbSwingAmount));
-          // Direct directional steering avoids A* pathfinder hesitation/rubberbanding
-          sim.move(stepX / stepHoriz, stepZ / stepHoriz, moveSpeed);
+        if (!frame.flags.isFlying && !inWater) {
+          if (isMovingHoriz && stepHoriz > 0.015) {
+            const moveSpeed = frame.flags.isSprinting
+              ? 1.0
+              : frame.flags.isSneaking
+                ? 0.5
+                : Math.min(1.0, Math.max(0.45, frame.limbSwingAmount));
+            sim.move(stepX / stepHoriz, stepZ / stepHoriz, moveSpeed);
+            if (horizErr > 0.35) {
+              const curVel = sim.getVelocity();
+              sim.applyImpulse({
+                x: (errX * 0.45 - curVel.x) * 0.5,
+                y: 0,
+                z: (errZ * 0.45 - curVel.z) * 0.5
+              });
+            }
+          } else {
+            sim.stopMoving();
+            if (horizErr > 0.15) {
+              const curVel = sim.getVelocity();
+              sim.applyImpulse({
+                x: errX * 0.4 - curVel.x * 0.5,
+                y: 0,
+                z: errZ * 0.4 - curVel.z * 0.5
+              });
+            }
+          }
         } else {
           sim.stopMoving();
+          const curVel = sim.getVelocity();
+          const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
+          const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
+          const wantVy = frame.flags.isFlying
+            ? (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65
+            : Math.abs(errY) > 0.08
+              ? Math.max(-0.24, Math.min(0.24, errY * 0.35))
+              : curVel.y;
+          sim.applyImpulse({
+            x: (leadVx - curVel.x) * 0.7,
+            y: wantVy - curVel.y,
+            z: (leadVz - curVel.z) * 0.7
+          });
         }
-
-        const curVel = sim.getVelocity();
-        const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
-        const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
-        let wantVy = curVel.y;
-        if (frame.flags.isFlying) {
-          wantVy = (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65;
-        } else if (inWater && Math.abs(errY) > 0.08) {
-          wantVy = Math.max(-0.24, Math.min(0.24, errY * 0.35));
-        } else if (errY > 0.45) {
-          wantVy = Math.min(0.22, errY * 0.28);
-        }
-        sim.applyImpulse({
-          x: (leadVx - curVel.x) * 0.72,
-          y: wantVy - curVel.y,
-          z: (leadVz - curVel.z) * 0.72
-        });
       } catch {
         sim.teleport(worldPos, { rotation: rot });
       }
 
       try {
-        sim.setRotation(targetRot);
         sim.lookAtLocation(lookPt, LookDuration.Instant);
       } catch {
         // Ignore look error

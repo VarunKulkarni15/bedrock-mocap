@@ -6,6 +6,7 @@ import { getStudioDraft } from "./studio.js";
 import {
   launchNextStudioClone,
   openDirectorMenu,
+  openDraftRecordChoiceMenu,
   openPlayPicker,
   openQuickEditCloneFlow,
   openRecordModeMenu,
@@ -48,8 +49,8 @@ world.afterEvents.itemUse.subscribe((ev) => {
       return;
     }
 
-    if (draft.active) {
-      launchNextStudioClone(player);
+    if (draft.active && draft.tracks.length > 0) {
+      void openDraftRecordChoiceMenu(player);
       return;
     }
 

@@ -273,7 +273,7 @@
           ]
         }
       },
-      "geometry": "Geometry.mocap_cape",
+      "geometry": "Geometry.cape",
       "materials": [
         {
           "*": "Material.cape"

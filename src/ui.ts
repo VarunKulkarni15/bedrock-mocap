@@ -1,4 +1,4 @@
-import { Player } from "@minecraft/server";
+import { ItemStack, Player } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import type { EquipmentSnapshot, SerializedItem } from "./types.js";
 import {
@@ -349,6 +349,43 @@ export function launchNextStudioClone(player: Player): void {
   }
 }
 
+export async function openDraftRecordChoiceMenu(player: Player): Promise<void> {
+  const draft = getStudioDraft();
+  if (!draft.active || draft.tracks.length === 0) {
+    await openRecordModeMenu(player);
+    return;
+  }
+
+  const form = new ActionFormData()
+    .title("mcp:Studio Workspace Open")
+    .body(`§d${draft.tracks.length} clone(s) / NPC(s)§f active in workspace.\nPick what you want to do next:`);
+
+  form.button(`Record Next Clone #${draft.tracks.length + 1} (With Clones)`, "textures/items/record_tool");
+  form.button("Summon Another Static NPC (Keep Workspace)", "textures/items/edit_tool");
+  form.button(`Finish & Save Whole Studio (${draft.tracks.length})`, "textures/items/clone_tool");
+  form.button("Clear Workspace & Start Single Take", "textures/items/record_tool");
+  form.button("Clear Workspace & Remove All Clones/NPCs", "textures/ui/mocap/trash");
+
+  const res = await form.show(player);
+  if (res.canceled || res.selection === undefined) return;
+
+  if (res.selection === 0) {
+    launchNextStudioClone(player);
+  } else if (res.selection === 1) {
+    await openSummonStaticCloneModal(player);
+  } else if (res.selection === 2) {
+    await openFinalizeStudioModal(player);
+  } else if (res.selection === 3) {
+    discardStudioDraft();
+    if (startSingleTakeRecording(player)) {
+      player.sendMessage("§c* [Single] Cleared draft & started Single Take (20Hz)!");
+    }
+  } else {
+    discardStudioDraft();
+    player.sendMessage("§e[Studio] Cleared workspace & removed all NPCs/clones.");
+  }
+}
+
 export async function openRecordModeMenu(player: Player): Promise<void> {
   const form = new ActionFormData()
     .title("mcp:Start Recording")
@@ -377,10 +414,24 @@ export async function openRecordModeMenu(player: Player): Promise<void> {
   }
 }
 
-function normalizeItemSpec(raw: string): SerializedItem | undefined {
-  const clean = raw.trim().toLowerCase();
-  if (!clean || clean === "air" || clean === "none" || clean === "minecraft:air") return undefined;
-  return { typeId: clean.includes(":") ? clean : `minecraft:${clean}`, glint: false };
+function normalizeItemSpec(raw: string): { spec?: SerializedItem; invalid?: string } {
+  let clean = raw.trim().toLowerCase();
+  if (!clean || clean === "air" || clean === "none" || clean === "minecraft:air") return {};
+  if (clean.startsWith("minecraft ")) clean = clean.slice("minecraft ".length).trim();
+  const hasNs = clean.includes(":");
+  let formatted = clean.replace(/[\s-]+/g, "_");
+  if (hasNs) {
+    const [ns, ...rest] = formatted.split(":");
+    formatted = `${ns}:${rest.join("_").replace(/^_+/, "")}`;
+  } else {
+    formatted = `minecraft:${formatted}`;
+  }
+  try {
+    new ItemStack(formatted, 1);
+    return { spec: { typeId: formatted, glint: false } };
+  } catch {
+    return { invalid: formatted };
+  }
 }
 
 function shortItemName(it?: SerializedItem): string {
@@ -1052,8 +1103,10 @@ async function openEditCloneEquipmentMenu(
     );
 
   menu.button("Copy My Hand, Offhand & Armor", "textures/items/clone_tool");
-  menu.button("Set Held Weapon / Item & Offhand", "textures/items/edit_tool");
-  menu.button("Set Armor (Helmet / Chest / Legs / Boots)", "textures/items/director_remote");
+  menu.button("Quick Weapons & Props (Sword / Bow / TNT...)", "textures/items/edit_tool");
+  menu.button("Quick Armor Sets (Diamond / Netherite / Iron)", "textures/items/director_remote");
+  menu.button("Type Item ID for Hand & Offhand", "textures/items/edit_tool");
+  menu.button("Type Armor Item IDs", "textures/items/director_remote");
   menu.button("Clear All Items & Armor", "textures/ui/mocap/trash");
 
   const res = await menu.show(player);
@@ -1064,24 +1117,103 @@ async function openEditCloneEquipmentMenu(
     applyLiveCloneEquipment(statusLabel, trackIdx, mine);
     player.sendMessage(`§a[Mocap] Copied your held items & armor onto '${actorName}'!`);
   } else if (res.selection === 1) {
+    const presets: Array<[string, Partial<EquipmentSnapshot>]> = [
+      ["Diamond Sword (Mainhand)", { mainhand: { typeId: "minecraft:diamond_sword", glint: false } }],
+      ["Netherite Sword + Shield", { mainhand: { typeId: "minecraft:netherite_sword", glint: false }, offhand: { typeId: "minecraft:shield", glint: false } }],
+      ["Netherite Axe + Totem", { mainhand: { typeId: "minecraft:netherite_axe", glint: false }, offhand: { typeId: "minecraft:totem_of_undying", glint: false } }],
+      ["Bow (Mainhand)", { mainhand: { typeId: "minecraft:bow", glint: false } }],
+      ["Mace (Mainhand)", { mainhand: { typeId: "minecraft:mace", glint: false } }],
+      ["Trident (Mainhand)", { mainhand: { typeId: "minecraft:trident", glint: false } }],
+      ["TNT + Flint and Steel", { mainhand: { typeId: "minecraft:tnt", glint: false }, offhand: { typeId: "minecraft:flint_and_steel", glint: false } }],
+      ["Diamond Pickaxe (Mainhand)", { mainhand: { typeId: "minecraft:diamond_pickaxe", glint: false } }],
+      ["Clear Both Hands Only", { mainhand: undefined, offhand: undefined }]
+    ];
+    const pForm = new ActionFormData()
+      .title(`mcp:Weapons - ${actorName}`)
+      .body("§fPick a preset weapon or prop to equip right onto this clone:");
+    for (const [label] of presets) pForm.button(label, "textures/items/edit_tool");
+    const pr = await pForm.show(player);
+    if (pr.canceled || pr.selection === undefined) return;
+    const chosen = presets[pr.selection];
+    if (!chosen) return;
+    applyLiveCloneEquipment(statusLabel, trackIdx, { ...curEq, ...chosen[1] });
+    player.sendMessage(`§a[Mocap] Equipped '${chosen[0]}' on '${actorName}'!`);
+  } else if (res.selection === 2) {
+    const sets: Array<[string, Partial<EquipmentSnapshot>]> = [
+      [
+        "Full Diamond Armor",
+        {
+          head: { typeId: "minecraft:diamond_helmet", glint: false },
+          chest: { typeId: "minecraft:diamond_chestplate", glint: false },
+          legs: { typeId: "minecraft:diamond_leggings", glint: false },
+          feet: { typeId: "minecraft:diamond_boots", glint: false }
+        }
+      ],
+      [
+        "Full Netherite Armor",
+        {
+          head: { typeId: "minecraft:netherite_helmet", glint: false },
+          chest: { typeId: "minecraft:netherite_chestplate", glint: false },
+          legs: { typeId: "minecraft:netherite_leggings", glint: false },
+          feet: { typeId: "minecraft:netherite_boots", glint: false }
+        }
+      ],
+      [
+        "Full Iron Armor",
+        {
+          head: { typeId: "minecraft:iron_helmet", glint: false },
+          chest: { typeId: "minecraft:iron_chestplate", glint: false },
+          legs: { typeId: "minecraft:iron_leggings", glint: false },
+          feet: { typeId: "minecraft:iron_boots", glint: false }
+        }
+      ],
+      [
+        "Elytra Only (Chestplate Slot)",
+        {
+          chest: { typeId: "minecraft:elytra", glint: false }
+        }
+      ],
+      [
+        "Remove All Armor Only",
+        { head: undefined, chest: undefined, legs: undefined, feet: undefined }
+      ]
+    ];
+    const aForm = new ActionFormData()
+      .title(`mcp:Armor Sets - ${actorName}`)
+      .body("§fPick an armor preset for this clone:");
+    for (const [label] of sets) aForm.button(label, "textures/items/director_remote");
+    const ar = await aForm.show(player);
+    if (ar.canceled || ar.selection === undefined) return;
+    const chosen = sets[ar.selection];
+    if (!chosen) return;
+    applyLiveCloneEquipment(statusLabel, trackIdx, { ...curEq, ...chosen[1] });
+    player.sendMessage(`§a[Mocap] Applied '${chosen[0]}' to '${actorName}'!`);
+  } else if (res.selection === 3) {
     const modal = new ModalFormData()
       .title(`mcp:Hands - ${actorName}`)
-      .textField("§fMainhand Item ID (e.g. diamond_sword, tnt, air)", "air", {
+      .textField("§fMainhand Item (e.g. diamond_sword, tnt, air)", "air", {
         defaultValue: shortItemName(curEq.mainhand) === "none" ? "" : shortItemName(curEq.mainhand)
       })
-      .textField("§fOffhand Item ID (e.g. shield, totem_of_undying, air)", "air", {
+      .textField("§fOffhand Item (e.g. shield, totem_of_undying, air)", "air", {
         defaultValue: shortItemName(curEq.offhand) === "none" ? "" : shortItemName(curEq.offhand)
       });
     const mr = await modal.show(player);
     if (mr.canceled || !mr.formValues) return;
-    const nextEq: EquipmentSnapshot = {
+    const mRes = normalizeItemSpec(String(mr.formValues[0] ?? ""));
+    const oRes = normalizeItemSpec(String(mr.formValues[1] ?? ""));
+    if (mRes.invalid || oRes.invalid) {
+      player.sendMessage(
+        `§c[Mocap] Unknown item ID: §e${mRes.invalid || oRes.invalid}§c (example: diamond_sword or bow).`
+      );
+      return;
+    }
+    applyLiveCloneEquipment(statusLabel, trackIdx, {
       ...curEq,
-      mainhand: normalizeItemSpec(String(mr.formValues[0] ?? "")),
-      offhand: normalizeItemSpec(String(mr.formValues[1] ?? ""))
-    };
-    applyLiveCloneEquipment(statusLabel, trackIdx, nextEq);
+      mainhand: mRes.spec,
+      offhand: oRes.spec
+    });
     player.sendMessage(`§a[Mocap] Updated '${actorName}' hand items!`);
-  } else if (res.selection === 2) {
+  } else if (res.selection === 4) {
     const modal = new ModalFormData()
       .title(`mcp:Armor - ${actorName}`)
       .textField("§fHelmet (e.g. diamond_helmet, air)", "air", {
@@ -1098,14 +1230,22 @@ async function openEditCloneEquipmentMenu(
       });
     const mr = await modal.show(player);
     if (mr.canceled || !mr.formValues) return;
-    const nextEq: EquipmentSnapshot = {
+    const hRes = normalizeItemSpec(String(mr.formValues[0] ?? ""));
+    const cRes = normalizeItemSpec(String(mr.formValues[1] ?? ""));
+    const lRes = normalizeItemSpec(String(mr.formValues[2] ?? ""));
+    const fRes = normalizeItemSpec(String(mr.formValues[3] ?? ""));
+    const bad = hRes.invalid || cRes.invalid || lRes.invalid || fRes.invalid;
+    if (bad) {
+      player.sendMessage(`§c[Mocap] Unknown armor ID: §e${bad}`);
+      return;
+    }
+    applyLiveCloneEquipment(statusLabel, trackIdx, {
       ...curEq,
-      head: normalizeItemSpec(String(mr.formValues[0] ?? "")),
-      chest: normalizeItemSpec(String(mr.formValues[1] ?? "")),
-      legs: normalizeItemSpec(String(mr.formValues[2] ?? "")),
-      feet: normalizeItemSpec(String(mr.formValues[3] ?? ""))
-    };
-    applyLiveCloneEquipment(statusLabel, trackIdx, nextEq);
+      head: hRes.spec,
+      chest: cRes.spec,
+      legs: lRes.spec,
+      feet: fRes.spec
+    });
     player.sendMessage(`§a[Mocap] Updated '${actorName}' armor!`);
   } else {
     applyLiveCloneEquipment(statusLabel, trackIdx, {});
