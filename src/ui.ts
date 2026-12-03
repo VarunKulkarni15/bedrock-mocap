@@ -870,10 +870,11 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
   const clone = getActiveClones()[trackIdx];
   if (!status || !clone) return;
 
+  const rigLabel = clone.isSimulated ? "Real Player (SimulatedPlayer)" : "Custom Skin Rig (mocap:actor)";
   const menu = new ActionFormData()
     .title(`mcp:Edit ${clone.actorName}`)
     .body(
-      `§fTarget: §e${status.label}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)} §7(${clone.isSlim ? "Slim 3px" : "Wide 4px"})\n§fStay Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
+      `§fTarget: §e${status.label}\n§fRig: §d${rigLabel}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)} §7(${clone.isSlim ? "Slim 3px" : "Wide 4px"})\n§fStay Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
     );
 
   menu.button("Change Skin (24 Front-View Cards)", skinCardIcon(clone.skinId));

@@ -83,6 +83,7 @@
           "variable.smooth_land = 0.0;"
         ],
         "pre_animation": [
+          "variable.helmet_layer_visible = !query.has_head_gear;",
           "variable.dt = math.min(0.25, query.delta_time);",
           "variable.alpha = query.property('mocap:is_paused') ? 1.0 : math.min(1.0, variable.dt * 26.0);",
           "variable.head_alpha = query.property('mocap:is_paused') ? 1.0 : math.min(1.0, variable.dt * 42.0);",

@@ -3134,8 +3134,10 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
   const status = getPlaybackStatus();
   const clone = getActiveClones()[trackIdx];
   if (!status || !clone) return;
+  const rigLabel = clone.isSimulated ? "Real Player (SimulatedPlayer)" : "Custom Skin Rig (mocap:actor)";
   const menu = new ActionFormData().title(`mcp:Edit ${clone.actorName}`).body(
     `\xA7fTarget: \xA7e${status.label}
+\xA7fRig: \xA7d${rigLabel}
 \xA7fNameTag: \xA7b${clone.actorName}
 \xA7fSkin: \xA7a${skinName(clone.skinId)} \xA77(${clone.isSlim ? "Slim 3px" : "Wide 4px"})
 \xA7fStay Forever: ${clone.holdFinalPose ? "\xA7aON" : "\xA7cOFF"}`
