@@ -37,7 +37,8 @@ export function makeTrack(
   actorName = "",
   skinId = 0,
   holdFinalPose = false,
-  isSlim = false
+  isSlim = false,
+  capeId = 0
 ): MocapTrack {
   return {
     recordingName,
@@ -46,6 +47,7 @@ export function makeTrack(
     actorName,
     skinId: Math.max(0, Math.min(23, Math.floor(skinId))),
     isSlim,
+    capeId: Math.max(0, Math.min(31, Math.floor(capeId))),
     holdFinalPose
   };
 }

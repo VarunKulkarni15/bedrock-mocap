@@ -5,7 +5,7 @@
       "initial_state": "default",
       "states": {
         "default": {
-          "animations": ["move_arms", "move_legs", "holding", "idle_breath"]
+          "animations": ["move_arms", "move_legs", "holding", "idle_breath", "cape"]
         }
       }
     },

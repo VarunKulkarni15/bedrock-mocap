@@ -12,6 +12,7 @@ export interface RecordingMeta {
   actorName: string;
   skinId: number;
   isSlim: boolean;
+  capeId?: number;
   holdFinalPose: boolean;
   ticks: number;
 }
@@ -101,6 +102,7 @@ export function saveRecording(rec: MocapRecording): void {
     actorName: rec.actorName || rec.name,
     skinId: rec.skinId ?? 0,
     isSlim: Boolean(rec.isSlim),
+    capeId: rec.capeId ?? 0,
     holdFinalPose: Boolean(rec.holdFinalPose),
     ticks: rec.frames.length
   };
@@ -121,6 +123,7 @@ export function getRecordingMeta(name: string): RecordingMeta | undefined {
     actorName: r.actorName || r.name,
     skinId: r.skinId ?? 0,
     isSlim: Boolean(r.isSlim),
+    capeId: r.capeId ?? 0,
     holdFinalPose: Boolean(r.holdFinalPose),
     ticks: r.frames.length
   };
@@ -196,6 +199,7 @@ export function listSingleRecordings(): string[] {
         actorName: r.actorName || r.name,
         skinId: r.skinId ?? 0,
         isSlim: Boolean(r.isSlim),
+        capeId: r.capeId ?? 0,
         holdFinalPose: Boolean(r.holdFinalPose),
         ticks: r.frames.length
       };

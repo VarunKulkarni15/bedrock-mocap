@@ -1,0 +1,31 @@
+============================================================
+HOW TO ADD YOUR OWN CUSTOM SKINS (SLOTS 16 - 23)
+Bedrock Motion Capture Studio - Made by NotVictno
+============================================================
+
+OPTION 1 (EASIEST - WEB STUDIO):
+1. Open the Bedrock Mocap Skin & Cape Studio web page:
+   https://varunkulkarni15.github.io/bedrock-mocap/
+   (or open docs/index.html from the project repo in any browser)
+2. Drop up to 8 Minecraft skin PNG files (64x64 or 64x32) into Slots 1-8.
+   - If you use an animation pack like Actions & Stuff, drop its
+     .mcpack / .zip in the left box so your animations keep working too.
+3. Click "DOWNLOAD .MCPACK", double-click it to import into Minecraft,
+   and activate it ABOVE "Bedrock Motion Capture [RP]" in Global Resources
+   or your World Resource Packs.
+
+OPTION 2 (MANUAL FOLDER REPLACEMENT):
+1. Prepare up to 8 standard Minecraft skin files (PNG format, 64x64 or 64x32).
+2. Name them strictly:
+     custom_1.png   -> In-game Skin Card #16 (Custom 1)
+     custom_2.png   -> In-game Skin Card #17 (Custom 2)
+     custom_3.png   -> In-game Skin Card #18 (Custom 3)
+     custom_4.png   -> In-game Skin Card #19 (Custom 4)
+     custom_5.png   -> In-game Skin Card #20 (Custom 5)
+     custom_6.png   -> In-game Skin Card #21 (Custom 6)
+     custom_7.png   -> In-game Skin Card #22 (Custom 7)
+     custom_8.png   -> In-game Skin Card #23 (Custom 8)
+3. Replace those files right inside this folder:
+     RP/textures/entity/mocap/custom/
+4. Restart Minecraft so textures reload, then select "Custom 1..8"
+   from any clone's "Change Skin" menu (use "Toggle Slim Skin" if 3px arms).

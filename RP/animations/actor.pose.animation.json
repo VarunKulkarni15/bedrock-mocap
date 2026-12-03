@@ -240,6 +240,14 @@
           "rotation": [-8.0, 0.0, 6.0]
         }
       }
+    },
+    "animation.mocap.actor.cape": {
+      "loop": true,
+      "bones": {
+        "cape": {
+          "rotation": ["-6.0 - math.clamp(variable.smooth_limb_amt, 0.0, 1.0) * 62.0", 0.0, 0.0]
+        }
+      }
     }
   }
 }

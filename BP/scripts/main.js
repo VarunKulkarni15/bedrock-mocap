@@ -93,6 +93,7 @@ function saveRecording(rec) {
     actorName: rec.actorName || rec.name,
     skinId: rec.skinId ?? 0,
     isSlim: Boolean(rec.isSlim),
+    capeId: rec.capeId ?? 0,
     holdFinalPose: Boolean(rec.holdFinalPose),
     ticks: rec.frames.length
   };
@@ -111,6 +112,7 @@ function getRecordingMeta(name) {
     actorName: r.actorName || r.name,
     skinId: r.skinId ?? 0,
     isSlim: Boolean(r.isSlim),
+    capeId: r.capeId ?? 0,
     holdFinalPose: Boolean(r.holdFinalPose),
     ticks: r.frames.length
   };
@@ -178,6 +180,7 @@ function listSingleRecordings() {
         actorName: r.actorName || r.name,
         skinId: r.skinId ?? 0,
         isSlim: Boolean(r.isSlim),
+        capeId: r.capeId ?? 0,
         holdFinalPose: Boolean(r.holdFinalPose),
         ticks: r.frames.length
       };
@@ -1176,6 +1179,7 @@ function spawnActorForTrack(active2, worldPos, dim) {
       try {
         sim.setProperty("mocap:skin_id", Math.max(0, Math.min(23, Math.floor(active2.track.skinId))));
         sim.setProperty("mocap:is_slim", Boolean(active2.track.isSlim));
+        sim.setProperty("mocap:cape_id", Math.max(0, Math.min(31, Math.floor(active2.track.capeId ?? 0))));
         sim.selectedSlotIndex = 0;
         sim.setItem(new ItemStack2("minecraft:arrow", 64), 9, false);
       } catch {
@@ -1200,6 +1204,7 @@ function spawnActorForTrack(active2, worldPos, dim) {
     ent.nameTag = name;
     ent.setProperty("mocap:skin_id", active2.track.skinId);
     ent.setProperty("mocap:is_slim", Boolean(active2.track.isSlim));
+    ent.setProperty("mocap:cape_id", Math.max(0, Math.min(31, Math.floor(active2.track.capeId ?? 0))));
     active2.simPlayer = void 0;
     active2.entity = ent;
     active2.isSimulated = false;
@@ -1948,6 +1953,7 @@ function playTarget(target) {
     actorName: rec.actorName || rec.name,
     skinId: rec.skinId ?? 0,
     isSlim: Boolean(rec.isSlim),
+    capeId: rec.capeId ?? 0,
     holdFinalPose: Boolean(rec.holdFinalPose)
   };
   startEngine(rec.name, rec.dimensionId, [makeActiveTrack(track, rec)]);
@@ -2052,6 +2058,7 @@ function getActiveClones(nearPos) {
       recordingName: tr.track.recordingName,
       skinId: tr.track.skinId,
       isSlim: Boolean(tr.track.isSlim),
+      capeId: tr.track.capeId ?? 0,
       holdFinalPose: Boolean(tr.track.holdFinalPose),
       isSimulated: tr.isSimulated,
       distanceSq
@@ -2066,13 +2073,15 @@ function findActiveCloneByEntityId(entityId) {
   }
   return void 0;
 }
-function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSlim, targetMode) {
+function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSlim, targetMode, capeId) {
   if (!playback) return { ok: false, isSimulated: playbackMode === "simulated" };
   const tr = playback.tracks[index];
   if (!tr) return { ok: false, isSimulated: playbackMode === "simulated" };
   const cleanName = actorName.trim() || tr.track.recordingName;
   const cleanSkin = Math.max(0, Math.min(23, Math.floor(skinId)));
   if (isSlim !== void 0) tr.track.isSlim = isSlim;
+  if (capeId !== void 0) tr.track.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
+  const cleanCape = Math.max(0, Math.min(31, Math.floor(tr.track.capeId ?? 0)));
   tr.track.actorName = cleanName;
   tr.track.skinId = cleanSkin;
   tr.track.holdFinalPose = holdFinalPose;
@@ -2098,6 +2107,7 @@ function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSli
     try {
       tr.simPlayer.setProperty("mocap:skin_id", cleanSkin);
       tr.simPlayer.setProperty("mocap:is_slim", Boolean(tr.track.isSlim));
+      tr.simPlayer.setProperty("mocap:cape_id", cleanCape);
     } catch {
     }
     return { ok: true, isSimulated: true };
@@ -2107,6 +2117,7 @@ function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSli
     try {
       tr.entity.setProperty("mocap:skin_id", cleanSkin);
       tr.entity.setProperty("mocap:is_slim", Boolean(tr.track.isSlim));
+      tr.entity.setProperty("mocap:cape_id", cleanCape);
     } catch {
     }
     return { ok: true, isSimulated: false };
@@ -2155,7 +2166,7 @@ function removeTrackFromScene(sceneName, index) {
   saveScene(scene);
   return scene;
 }
-function makeTrack(recordingName, startDelayTicks = 0, offset = { x: 0, y: 0, z: 0 }, actorName = "", skinId = 0, holdFinalPose = false, isSlim = false) {
+function makeTrack(recordingName, startDelayTicks = 0, offset = { x: 0, y: 0, z: 0 }, actorName = "", skinId = 0, holdFinalPose = false, isSlim = false, capeId = 0) {
   return {
     recordingName,
     startDelayTicks: Math.max(0, Math.floor(startDelayTicks)),
@@ -2163,6 +2174,7 @@ function makeTrack(recordingName, startDelayTicks = 0, offset = { x: 0, y: 0, z:
     actorName,
     skinId: Math.max(0, Math.min(23, Math.floor(skinId))),
     isSlim,
+    capeId: Math.max(0, Math.min(31, Math.floor(capeId))),
     holdFinalPose
   };
 }
@@ -2326,10 +2338,11 @@ function registerCommands() {
           { name: "yOffset", type: CustomCommandParamType.Float },
           { name: "zOffset", type: CustomCommandParamType.Float },
           { name: "actorName", type: CustomCommandParamType.String },
-          { name: "skinId", type: CustomCommandParamType.Integer }
+          { name: "skinId", type: CustomCommandParamType.Integer },
+          { name: "capeId", type: CustomCommandParamType.Integer }
         ]
       },
-      (_origin, sceneName, recName, delayTicks = 0, xOff = 0, yOff = 0, zOff = 0, actorName = "", skinId = 0) => {
+      (_origin, sceneName, recName, delayTicks = 0, xOff = 0, yOff = 0, zOff = 0, actorName = "", skinId = 0, capeId = 0) => {
         const scene = addTrackToScene(
           sceneName,
           makeTrack(
@@ -2337,7 +2350,10 @@ function registerCommands() {
             delayTicks,
             { x: xOff, y: yOff, z: zOff },
             actorName,
-            skinId
+            skinId,
+            false,
+            false,
+            capeId
           )
         );
         return ok(`Added '${recName}' to '.${scene.name}' (${scene.tracks.length} tracks).`);
@@ -2458,7 +2474,7 @@ function startNextStudioClone(player, delayTick = 0) {
   }
   return { ok: true, cloneNumber: draft.tracks.length + 1 };
 }
-function saveCurrentStudioClone(actorName, skinId, holdFinalPose, isSlim = false) {
+function saveCurrentStudioClone(actorName, skinId, holdFinalPose, isSlim = false, capeId = 0) {
   const rec = stopRecording();
   stopPlayback();
   const cloneNumber = draft.tracks.length + 1;
@@ -2467,7 +2483,7 @@ function saveCurrentStudioClone(actorName, skinId, holdFinalPose, isSlim = false
   if (rec) {
     saveLastRecording(clipName, true);
     draft.tracks.push(
-      makeTrack(clipName, draft.activeDelayTick, { x: 0, y: 0, z: 0 }, cleanName, skinId, holdFinalPose, isSlim)
+      makeTrack(clipName, draft.activeDelayTick, { x: 0, y: 0, z: 0 }, cleanName, skinId, holdFinalPose, isSlim, capeId)
     );
   }
   draft.recordingClone = false;
@@ -2501,13 +2517,14 @@ function removeDraftClone(index) {
   }
   return true;
 }
-function updateDraftCloneInPlace(index, actorName, skinId, holdFinalPose, isSlim) {
+function updateDraftCloneInPlace(index, actorName, skinId, holdFinalPose, isSlim, capeId) {
   const tr = draft.tracks[index];
   if (!tr) return false;
   tr.actorName = actorName.trim() || tr.actorName;
   tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
   tr.holdFinalPose = holdFinalPose;
   if (isSlim !== void 0) tr.isSlim = isSlim;
+  if (capeId !== void 0) tr.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
   return true;
 }
 function discardStudioDraft() {
@@ -2566,9 +2583,65 @@ function skinCardIcon(id) {
   const safe = Math.max(0, Math.min(23, Math.floor(id)));
   return `textures/ui/mocap/skins/card_${safe}`;
 }
+var CAPE_CATALOG = [
+  { id: 0, name: "No Cape (Default)", tag: "None" },
+  { id: 1, name: "Blue Steel Shield", tag: "HD Shield" },
+  { id: 2, name: "Minecraft Experience", tag: "HD Experience" },
+  { id: 3, name: "Migrator", tag: "Official" },
+  { id: 4, name: "15th Anniversary", tag: "Official" },
+  { id: 5, name: "Cherry Blossom", tag: "Official" },
+  { id: 6, name: "Common", tag: "Official" },
+  { id: 7, name: "Pan", tag: "Official" },
+  { id: 8, name: "Founder's", tag: "Official" },
+  { id: 9, name: "Vanilla", tag: "Official" },
+  { id: 10, name: "Menace", tag: "Official" },
+  { id: 11, name: "Home", tag: "Official" },
+  { id: 12, name: "Copper", tag: "Official" },
+  { id: 13, name: "Purple Heart", tag: "Official" },
+  { id: 14, name: "Follower's", tag: "Official" },
+  { id: 15, name: "Mojang Office", tag: "Official" },
+  { id: 16, name: "MCC 15th Year", tag: "Official" },
+  { id: 17, name: "Aurora", tag: "Official" },
+  { id: 18, name: "MineCon 2016", tag: "Classic" },
+  { id: 19, name: "MineCon 2015", tag: "Classic" },
+  { id: 20, name: "MineCon 2013", tag: "Classic" },
+  { id: 21, name: "MineCon 2012", tag: "Classic" },
+  { id: 22, name: "MineCon 2011", tag: "Classic" },
+  { id: 23, name: "Mojang Studios", tag: "Official" },
+  { id: 24, name: "Custom Cape 1", tag: "custom_cape_1.png" },
+  { id: 25, name: "Custom Cape 2", tag: "custom_cape_2.png" },
+  { id: 26, name: "Custom Cape 3", tag: "custom_cape_3.png" },
+  { id: 27, name: "Custom Cape 4", tag: "custom_cape_4.png" },
+  { id: 28, name: "Custom Cape 5", tag: "custom_cape_5.png" },
+  { id: 29, name: "Custom Cape 6", tag: "custom_cape_6.png" },
+  { id: 30, name: "Custom Cape 7", tag: "custom_cape_7.png" },
+  { id: 31, name: "Custom Cape 8", tag: "custom_cape_8.png" }
+];
+function capeName(id) {
+  return CAPE_CATALOG[id]?.name ?? `Cape #${id}`;
+}
+function capeCardIcon(id) {
+  const safe = Math.max(0, Math.min(31, Math.floor(id)));
+  return `textures/ui/mocap/capes/card_${safe}`;
+}
+async function openCapeCardPicker(player, subtitle, currentCapeId) {
+  const form = new ActionFormData().title("mcp:Pick Cape Card").body(
+    `\xA7f${subtitle}
+\xA77Only applies to this clone! Slots 24-31 load from \xA7bcustom_cape_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_CAPES.txt\xA77 or our web Skin & Cape Studio).`
+  );
+  for (const c of CAPE_CATALOG) {
+    const activeMark = c.id === currentCapeId ? " \xA7a[Selected]" : "";
+    form.button(`${c.name} \xA77[${c.tag}]${activeMark}`, capeCardIcon(c.id));
+  }
+  const res = await form.show(player);
+  if (res.canceled || res.selection === void 0) return void 0;
+  return CAPE_CATALOG[res.selection]?.id ?? 0;
+}
 async function openSkinCardPicker(player, subtitle, currentSkinId) {
-  const form = new ActionFormData().title("mcp:Pick Skin Card").body(`\xA7f${subtitle}
-\xA77Slots 16-23 load from \xA7bRP/textures/entity/mocap/custom/custom_1..8.png\xA77.`);
+  const form = new ActionFormData().title("mcp:Pick Skin Card").body(
+    `\xA7f${subtitle}
+\xA77Slots 16-23 load from \xA7bcustom_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_SKINS.txt\xA77 or our web Skin & Cape Studio).`
+  );
   for (const s of SKIN_CATALOG) {
     const activeMark = s.id === currentSkinId ? " \xA7a[Selected]" : "";
     form.button(`${s.name} \xA77[${s.tag}]${activeMark}`, skinCardIcon(s.id));
@@ -2718,7 +2791,7 @@ async function openStopSingleTakeFlow(player) {
 async function openSaveStudioCloneModal(player) {
   const draft2 = getStudioDraft();
   const nextNum = draft2.tracks.length + 1;
-  const form = new ModalFormData().title(`mcp:Save Clone #${nextNum}`).textField("\xA7fClone NameTag", `Clone ${nextNum}`, { defaultValue: `Clone ${nextNum}` }).toggle("\xA7bStay Frozen Forever After Finishing?", { defaultValue: true }).toggle("\xA7eChoose Skin With Front-View Cards?", { defaultValue: false }).toggle("\xA7aFinish & Save Whole Studio Now?", { defaultValue: false });
+  const form = new ModalFormData().title(`mcp:Save Clone #${nextNum}`).textField("\xA7fClone NameTag", `Clone ${nextNum}`, { defaultValue: `Clone ${nextNum}` }).toggle("\xA7bStay Frozen Forever After Finishing?", { defaultValue: true }).toggle("\xA7eChoose Skin With Front-View Cards?", { defaultValue: false }).toggle("\xA7dChoose Cape With Card Previews?", { defaultValue: false }).toggle("\xA7aFinish & Save Whole Studio Now?", { defaultValue: false });
   const res = await form.show(player);
   if (res.canceled || !res.formValues) {
     const out2 = saveCurrentStudioClone(`Clone ${nextNum}`, 0, true);
@@ -2730,19 +2803,26 @@ async function openSaveStudioCloneModal(player) {
   const tag = String(res.formValues[0] ?? `Clone ${nextNum}`).trim() || `Clone ${nextNum}`;
   const forever = Boolean(res.formValues[1]);
   const pickSkinNow = Boolean(res.formValues[2]);
-  const finishNow = Boolean(res.formValues[3]);
+  const pickCapeNow = Boolean(res.formValues[3]);
+  const finishNow = Boolean(res.formValues[4]);
   let chosenSkin = 0;
   if (pickSkinNow) {
     const picked = await openSkinCardPicker(player, `Choose Skin for ${tag}`, 0);
     if (picked !== void 0) chosenSkin = picked;
   }
-  const out = saveCurrentStudioClone(tag, chosenSkin, forever, skinDefaultSlim(chosenSkin));
+  let chosenCape = 0;
+  if (pickCapeNow) {
+    const pickedCape = await openCapeCardPicker(player, `Choose Cape for ${tag}`, 0);
+    if (pickedCape !== void 0) chosenCape = pickedCape;
+  }
+  const out = saveCurrentStudioClone(tag, chosenSkin, forever, skinDefaultSlim(chosenSkin), chosenCape);
   if (finishNow) {
     await openFinalizeStudioModal(player);
     return;
   }
+  const capeTag = chosenCape > 0 ? `, Cape: ${capeName(chosenCape)}` : "";
   player.sendMessage(
-    `\xA7a[Studio] Saved Clone #${out.cloneNumber} ('${tag}', ${skinName(chosenSkin)})! Click \xA7cRecord Tool\xA7a for Clone #${out.cloneNumber + 1}, or click \xA7eSave Clone Tool\xA7a again to finish.`
+    `\xA7a[Studio] Saved Clone #${out.cloneNumber} ('${tag}', ${skinName(chosenSkin)}${capeTag})! Click \xA7cRecord Tool\xA7a for Clone #${out.cloneNumber + 1}, or click \xA7eSave Clone Tool\xA7a again to finish.`
   );
 }
 async function openStudioDraftMenu(player) {
@@ -2796,10 +2876,13 @@ async function openDraftCloneManager(player) {
   const idx = r.selection;
   const tr = draft2.tracks[idx];
   if (!tr) return;
+  const curCape = tr.capeId ?? 0;
   const menu = new ActionFormData().title(`mcp:Draft Clone #${idx + 1}`).body(`\xA7fClone: \xA7e${tr.actorName}
 \xA77Skin: \xA7b${skinName(tr.skinId)} \xA77(${tr.isSlim ? "Slim 3px" : "Wide 4px"})
+\xA77Cape: \xA7d${capeName(curCape)}
 \xA77Stay Forever: ${tr.holdFinalPose ? "\xA7aON" : "\xA7cOFF"}`);
   menu.button("Change Skin (Front-View Cards)", skinCardIcon(tr.skinId));
+  menu.button("Change Cape (32 Cards)", capeCardIcon(curCape));
   menu.button(`Toggle Slim Skin (${tr.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`, "textures/items/director_remote");
   menu.button("Rename Clone NameTag", "textures/items/edit_tool");
   menu.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
@@ -2810,28 +2893,35 @@ async function openDraftCloneManager(player) {
     const picked = await openSkinCardPicker(player, `Choose Skin for ${tr.actorName}`, tr.skinId);
     if (picked !== void 0) {
       const nextSlim = skinDefaultSlim(picked);
-      updateDraftCloneInPlace(idx, tr.actorName, picked, Boolean(tr.holdFinalPose), nextSlim);
-      applyLiveCloneAppearance(idx, tr.actorName, picked, Boolean(tr.holdFinalPose), nextSlim);
+      updateDraftCloneInPlace(idx, tr.actorName, picked, Boolean(tr.holdFinalPose), nextSlim, curCape);
+      applyLiveCloneAppearance(idx, tr.actorName, picked, Boolean(tr.holdFinalPose), nextSlim, void 0, curCape);
       player.sendMessage(`\xA7a[Studio] Set Clone #${idx + 1} skin to ${skinName(picked)} (${nextSlim ? "Slim" : "Wide"})!`);
     }
   } else if (act.selection === 1) {
-    const nextSlim = !tr.isSlim;
-    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), nextSlim);
-    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), nextSlim);
-    player.sendMessage(`\xA7a[Studio] Clone #${idx + 1} Arms: ${nextSlim ? "Slim (3px)" : "Wide (4px)"}.`);
+    const pickedCape = await openCapeCardPicker(player, `Choose Cape for ${tr.actorName}`, curCape);
+    if (pickedCape !== void 0) {
+      updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim, pickedCape);
+      applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim, void 0, pickedCape);
+      player.sendMessage(`\xA7a[Studio] Set Clone #${idx + 1} cape to ${capeName(pickedCape)}!`);
+    }
   } else if (act.selection === 2) {
+    const nextSlim = !tr.isSlim;
+    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), nextSlim, curCape);
+    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, Boolean(tr.holdFinalPose), nextSlim, void 0, curCape);
+    player.sendMessage(`\xA7a[Studio] Clone #${idx + 1} Arms: ${nextSlim ? "Slim (3px)" : "Wide (4px)"}.`);
+  } else if (act.selection === 3) {
     const m = new ModalFormData().title(`mcp:Rename Clone #${idx + 1}`).textField("\xA7fClone NameTag", tr.actorName, { defaultValue: tr.actorName });
     const mr = await m.show(player);
     if (!mr.canceled && mr.formValues) {
       const next = String(mr.formValues[0] ?? tr.actorName).trim() || tr.actorName;
-      updateDraftCloneInPlace(idx, next, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim);
-      applyLiveCloneAppearance(idx, next, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim);
+      updateDraftCloneInPlace(idx, next, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim, curCape);
+      applyLiveCloneAppearance(idx, next, tr.skinId, Boolean(tr.holdFinalPose), tr.isSlim, void 0, curCape);
       player.sendMessage(`\xA7a[Studio] Renamed Clone #${idx + 1} to '${next}'.`);
     }
-  } else if (act.selection === 3) {
+  } else if (act.selection === 4) {
     const nextForever = !tr.holdFinalPose;
-    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim);
-    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim);
+    updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim, curCape);
+    applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim, void 0, curCape);
     player.sendMessage(`\xA7a[Studio] Clone #${idx + 1} Stay Forever: ${nextForever ? "ON" : "OFF"}.`);
   } else {
     removeDraftClone(idx);
@@ -2985,11 +3075,14 @@ async function openEditSavedCloneAction(player, sceneName, trackIdx) {
   const scene = loadScene(sceneName);
   const tr = scene?.tracks[trackIdx];
   if (!scene || !tr) return;
+  const curCape = tr.capeId ?? 0;
   const form = new ActionFormData().title(`mcp:Clone #${trackIdx + 1}`).body(`\xA7fStudio: \xA7b.${scene.name}
 \xA7fNameTag: \xA7e${tr.actorName}
 \xA7fSkin: \xA7b${skinName(tr.skinId)}
+\xA7fCape: \xA7d${capeName(curCape)}
 \xA7fStay Forever: ${tr.holdFinalPose ? "\xA7aON" : "\xA7cOFF"}`);
   form.button("Change Skin (Front-View Cards)", skinCardIcon(tr.skinId));
+  form.button("Change Cape (32 Cards)", capeCardIcon(curCape));
   form.button(`Toggle Slim Skin (${tr.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`, "textures/items/director_remote");
   form.button("Edit NameTag, Delay & Offset", "textures/items/edit_tool");
   form.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
@@ -3005,12 +3098,19 @@ async function openEditSavedCloneAction(player, sceneName, trackIdx) {
       player.sendMessage(`\xA7a[Studio] Updated #${trackIdx + 1} skin -> ${skinName(picked)} (${tr.isSlim ? "Slim" : "Wide"}).`);
     }
   } else if (res.selection === 1) {
+    const pickedCape = await openCapeCardPicker(player, `Cape for ${tr.actorName}`, curCape);
+    if (pickedCape !== void 0) {
+      tr.capeId = pickedCape;
+      saveScene(scene);
+      player.sendMessage(`\xA7a[Studio] Updated #${trackIdx + 1} cape -> ${capeName(pickedCape)}.`);
+    }
+  } else if (res.selection === 2) {
     tr.isSlim = !tr.isSlim;
     saveScene(scene);
     player.sendMessage(`\xA7a[Studio] Clone #${trackIdx + 1} Arms: ${tr.isSlim ? "Slim (3px)" : "Wide (4px)"}.`);
-  } else if (res.selection === 2) {
-    await openEditSavedCloneModal(player, sceneName, trackIdx);
   } else if (res.selection === 3) {
+    await openEditSavedCloneModal(player, sceneName, trackIdx);
+  } else if (res.selection === 4) {
     tr.holdFinalPose = !tr.holdFinalPose;
     saveScene(scene);
     player.sendMessage(`\xA7a[Studio] Clone #${trackIdx + 1} Stay Forever: ${tr.holdFinalPose ? "ON" : "OFF"}.`);
@@ -3121,15 +3221,16 @@ async function openQuickEditCloneFlow(player, forcedIdx) {
   if (res.selection === 0) await openSavedStudioManager(player);
   else await openSavedSingleTakeManager(player);
 }
-function persistActiveCloneChange(label, trackIdx, nextName, nextSkin, nextForever, nextSlim) {
+function persistActiveCloneChange(label, trackIdx, nextName, nextSkin, nextForever, nextSlim, nextCape) {
   if (label === ".studio_draft") {
-    updateDraftCloneInPlace(trackIdx, nextName, nextSkin, nextForever, nextSlim);
+    updateDraftCloneInPlace(trackIdx, nextName, nextSkin, nextForever, nextSlim, nextCape);
   } else if (label.startsWith(".")) {
     const scene = loadScene(label.slice(1));
     if (scene && scene.tracks[trackIdx]) {
       scene.tracks[trackIdx].actorName = nextName;
       scene.tracks[trackIdx].skinId = nextSkin;
       scene.tracks[trackIdx].isSlim = nextSlim;
+      scene.tracks[trackIdx].capeId = nextCape;
       scene.tracks[trackIdx].holdFinalPose = nextForever;
       saveScene(scene);
     }
@@ -3139,6 +3240,7 @@ function persistActiveCloneChange(label, trackIdx, nextName, nextSkin, nextForev
       rec.actorName = nextName;
       rec.skinId = nextSkin;
       rec.isSlim = nextSlim;
+      rec.capeId = nextCape;
       rec.holdFinalPose = nextForever;
       saveRecording(rec);
     }
@@ -3154,9 +3256,11 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
 \xA7fRig: \xA7d${rigLabel}
 \xA7fNameTag: \xA7b${clone.actorName}
 \xA7fSkin: \xA7a${skinName(clone.skinId)} \xA77(${clone.isSlim ? "Slim 3px" : "Wide 4px"})
+\xA7fCape: \xA7d${capeName(clone.capeId)}
 \xA7fStay Forever: ${clone.holdFinalPose ? "\xA7aON" : "\xA7cOFF"}`
   );
   menu.button("Change Skin (24 Front-View Cards)", skinCardIcon(clone.skinId));
+  menu.button("Change Cape (32 Cards)", capeCardIcon(clone.capeId));
   menu.button(
     `Toggle Slim Skin (${clone.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`,
     "textures/items/director_remote"
@@ -3177,32 +3281,40 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
     const chosenSkin = await openSkinCardPicker(player, `Select Skin for ${clone.actorName}`, clone.skinId);
     if (chosenSkin === void 0) return;
     const nextSlim = skinDefaultSlim(chosenSkin);
-    persistActiveCloneChange(status.label, trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose, nextSlim);
-    applyLiveCloneAppearance(trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose, nextSlim);
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose, nextSlim, clone.capeId);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, chosenSkin, clone.holdFinalPose, nextSlim, void 0, clone.capeId);
     player.sendMessage(
       `\xA7a[Mocap] Applied \xA7b${skinName(chosenSkin)}\xA7a (${nextSlim ? "Slim 3px" : "Wide 4px"}) to '${clone.actorName}'!`
     );
   } else if (pick.selection === 1) {
+    const chosenCape = await openCapeCardPicker(player, `Select Cape for ${clone.actorName}`, clone.capeId);
+    if (chosenCape === void 0) return;
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, clone.isSlim, chosenCape);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, clone.isSlim, void 0, chosenCape);
+    player.sendMessage(
+      `\xA7a[Mocap] Applied Cape \xA7d${capeName(chosenCape)}\xA7a to '${clone.actorName}'!`
+    );
+  } else if (pick.selection === 2) {
     const nextSlim = !clone.isSlim;
-    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim);
-    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim);
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim, clone.capeId);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, clone.holdFinalPose, nextSlim, void 0, clone.capeId);
     player.sendMessage(
       `\xA7a[Mocap] Switched '${clone.actorName}' to \xA7e${nextSlim ? "Slim Arms (3px)" : "Wide Arms (4px)"}\xA7a & saved!`
     );
-  } else if (pick.selection === 2) {
+  } else if (pick.selection === 3) {
     const modal = new ModalFormData().title(`mcp:Rename ${clone.actorName}`).textField("\xA7fClone NameTag", clone.actorName, { defaultValue: clone.actorName });
     const mr = await modal.show(player);
     if (mr.canceled || !mr.formValues) return;
     const nextName = String(mr.formValues[0] ?? clone.actorName).trim() || clone.recordingName;
-    persistActiveCloneChange(status.label, trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim);
-    applyLiveCloneAppearance(trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim);
+    persistActiveCloneChange(status.label, trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim, clone.capeId);
+    applyLiveCloneAppearance(trackIdx, nextName, clone.skinId, clone.holdFinalPose, clone.isSlim, void 0, clone.capeId);
     player.sendMessage(`\xA7a[Mocap] Renamed to '${nextName}' & saved in place!`);
-  } else if (pick.selection === 3) {
-    const nextForever = !clone.holdFinalPose;
-    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim);
-    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim);
-    player.sendMessage(`\xA7a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
   } else if (pick.selection === 4) {
+    const nextForever = !clone.holdFinalPose;
+    persistActiveCloneChange(status.label, trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim, clone.capeId);
+    applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim, void 0, clone.capeId);
+    player.sendMessage(`\xA7a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
+  } else if (pick.selection === 5) {
     const okDel = await confirmDeleteModal(
       player,
       status.label.startsWith(".") ? `Remove clone '${clone.actorName}'?` : `Delete recording '${status.label}'?`
@@ -3236,6 +3348,7 @@ async function openSavedSingleTakeManager(player) {
   const recName = singles[r.selection];
   const meta = getRecordingMeta(recName);
   const currentSkin = meta?.skinId ?? 0;
+  const currentCape = meta?.capeId ?? 0;
   const currentActor = meta?.actorName || recName;
   const currentSlim = Boolean(meta?.isSlim);
   const currentForever = Boolean(meta?.holdFinalPose);
@@ -3243,10 +3356,12 @@ async function openSavedSingleTakeManager(player) {
     `\xA7fFile: \xA7e${recName}
 \xA7fNameTag: \xA7b${currentActor}
 \xA7fSkin: \xA7a${skinName(currentSkin)} \xA77(${currentSlim ? "Slim 3px" : "Wide 4px"})
+\xA7fCape: \xA7d${capeName(currentCape)}
 \xA7fStay Forever: ${currentForever ? "\xA7aON" : "\xA7cOFF"}`
   );
   act.button(`Play '${recName}'`, "textures/items/playback_tool");
   act.button("Change Skin (Front-View Cards)", skinCardIcon(currentSkin));
+  act.button("Change Cape (32 Cards)", capeCardIcon(currentCape));
   act.button(
     `Toggle Slim Skin (${currentSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`,
     "textures/items/director_remote"
@@ -3271,12 +3386,22 @@ async function openSavedSingleTakeManager(player) {
       `\xA7a[Single] Saved Skin '${skinName(pickedSkin)}' (${rec.isSlim ? "Slim" : "Wide"}) into '${recName}'.`
     );
   } else if (chosen.selection === 2) {
+    const pickedCape = await openCapeCardPicker(player, `Cape for ${recName}`, currentCape);
+    if (pickedCape === void 0) return;
+    const rec = loadRecording(recName);
+    if (!rec) return;
+    rec.capeId = pickedCape;
+    saveRecording(rec);
+    player.sendMessage(
+      `\xA7a[Single] Saved Cape '${capeName(pickedCape)}' into '${recName}'.`
+    );
+  } else if (chosen.selection === 3) {
     const rec = loadRecording(recName);
     if (!rec) return;
     rec.isSlim = !rec.isSlim;
     saveRecording(rec);
     player.sendMessage(`\xA7a[Single] '${recName}' Arms: ${rec.isSlim ? "Slim (3px)" : "Wide (4px)"}.`);
-  } else if (chosen.selection === 3) {
+  } else if (chosen.selection === 4) {
     const modal = new ModalFormData().title(`mcp:Rename ${recName}`).textField("\xA7fRecording File Name", recName, { defaultValue: recName }).textField("\xA7fCharacter NameTag", currentActor, { defaultValue: currentActor });
     const mr = await modal.show(player);
     if (mr.canceled || !mr.formValues) return;
@@ -3292,7 +3417,7 @@ async function openSavedSingleTakeManager(player) {
       saveRecording(rec);
     }
     player.sendMessage(`\xA7a[Single] Saved rename -> '${finalName}' (NameTag: '${nextTag}').`);
-  } else if (chosen.selection === 4) {
+  } else if (chosen.selection === 5) {
     const rec = loadRecording(recName);
     if (!rec) return;
     rec.holdFinalPose = !rec.holdFinalPose;

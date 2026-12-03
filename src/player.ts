@@ -457,6 +457,7 @@ function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension)
       try {
         sim.setProperty("mocap:skin_id", Math.max(0, Math.min(23, Math.floor(active.track.skinId))));
         sim.setProperty("mocap:is_slim", Boolean(active.track.isSlim));
+        sim.setProperty("mocap:cape_id", Math.max(0, Math.min(31, Math.floor(active.track.capeId ?? 0))));
         sim.selectedSlotIndex = 0;
         sim.setItem(new ItemStack("minecraft:arrow", 64), 9, false);
       } catch {
@@ -482,6 +483,7 @@ function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension)
     ent.nameTag = name;
     ent.setProperty("mocap:skin_id", active.track.skinId);
     ent.setProperty("mocap:is_slim", Boolean(active.track.isSlim));
+    ent.setProperty("mocap:cape_id", Math.max(0, Math.min(31, Math.floor(active.track.capeId ?? 0))));
     active.simPlayer = undefined;
     active.entity = ent;
     active.isSimulated = false;
@@ -1290,6 +1292,7 @@ export function playTarget(target: string): { ok: boolean; message: string } {
     actorName: rec.actorName || rec.name,
     skinId: rec.skinId ?? 0,
     isSlim: Boolean(rec.isSlim),
+    capeId: rec.capeId ?? 0,
     holdFinalPose: Boolean(rec.holdFinalPose)
   };
   startEngine(rec.name, rec.dimensionId, [makeActiveTrack(track, rec)]);
@@ -1413,6 +1416,7 @@ export interface ActiveCloneInfo {
   recordingName: string;
   skinId: number;
   isSlim: boolean;
+  capeId: number;
   holdFinalPose: boolean;
   isSimulated: boolean;
   distanceSq?: number;
@@ -1436,6 +1440,7 @@ export function getActiveClones(nearPos?: Vec3): ActiveCloneInfo[] {
       recordingName: tr.track.recordingName,
       skinId: tr.track.skinId,
       isSlim: Boolean(tr.track.isSlim),
+      capeId: tr.track.capeId ?? 0,
       holdFinalPose: Boolean(tr.track.holdFinalPose),
       isSimulated: tr.isSimulated,
       distanceSq
@@ -1458,7 +1463,8 @@ export function applyLiveCloneAppearance(
   skinId: number,
   holdFinalPose: boolean,
   isSlim?: boolean,
-  targetMode?: PlaybackMode
+  targetMode?: PlaybackMode,
+  capeId?: number
 ): { ok: boolean; isSimulated: boolean } {
   if (!playback) return { ok: false, isSimulated: playbackMode === "simulated" };
   const tr = playback.tracks[index];
@@ -1467,6 +1473,8 @@ export function applyLiveCloneAppearance(
   const cleanName = actorName.trim() || tr.track.recordingName;
   const cleanSkin = Math.max(0, Math.min(23, Math.floor(skinId)));
   if (isSlim !== undefined) tr.track.isSlim = isSlim;
+  if (capeId !== undefined) tr.track.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
+  const cleanCape = Math.max(0, Math.min(31, Math.floor(tr.track.capeId ?? 0)));
   tr.track.actorName = cleanName;
   tr.track.skinId = cleanSkin;
   tr.track.holdFinalPose = holdFinalPose;
@@ -1498,6 +1506,7 @@ export function applyLiveCloneAppearance(
     try {
       tr.simPlayer.setProperty("mocap:skin_id", cleanSkin);
       tr.simPlayer.setProperty("mocap:is_slim", Boolean(tr.track.isSlim));
+      tr.simPlayer.setProperty("mocap:cape_id", cleanCape);
     } catch {
       // Ignore property sync error
     }
@@ -1508,6 +1517,7 @@ export function applyLiveCloneAppearance(
     try {
       tr.entity.setProperty("mocap:skin_id", cleanSkin);
       tr.entity.setProperty("mocap:is_slim", Boolean(tr.track.isSlim));
+      tr.entity.setProperty("mocap:cape_id", cleanCape);
     } catch {
       // Ignore property sync error
     }

@@ -211,7 +211,8 @@ export function registerCommands(): void {
           { name: "yOffset", type: CustomCommandParamType.Float },
           { name: "zOffset", type: CustomCommandParamType.Float },
           { name: "actorName", type: CustomCommandParamType.String },
-          { name: "skinId", type: CustomCommandParamType.Integer }
+          { name: "skinId", type: CustomCommandParamType.Integer },
+          { name: "capeId", type: CustomCommandParamType.Integer }
         ]
       },
       (
@@ -223,7 +224,8 @@ export function registerCommands(): void {
         yOff = 0,
         zOff = 0,
         actorName = "",
-        skinId = 0
+        skinId = 0,
+        capeId = 0
       ) => {
         const scene = addTrackToScene(
           sceneName,
@@ -232,7 +234,10 @@ export function registerCommands(): void {
             delayTicks,
             { x: xOff, y: yOff, z: zOff },
             actorName,
-            skinId
+            skinId,
+            false,
+            false,
+            capeId
           )
         );
         return ok(`Added '${recName}' to '.${scene.name}' (${scene.tracks.length} tracks).`);

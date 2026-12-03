@@ -426,13 +426,13 @@
               </svg>
             </div>
             <div>
-              <div class="header-title font-display">BEDROCK MOCAP SKIN STUDIO</div>
-              <div class="header-sub">Create a custom clone skin pack or combine your skins with any animation pack.</div>
+              <div class="header-title font-display">BEDROCK MOCAP SKIN &amp; CAPE STUDIO</div>
+              <div class="header-sub">Create custom clone skins &amp; capes or combine them with any animation pack.</div>
             </div>
           </div>
 
           <div class="header-pills">
-            <span class="plate-pill slate"><span class="plate-pill-inner font-display">BETA v0.9.4</span></span>
+            <span class="plate-pill slate"><span class="plate-pill-inner font-display">BETA v0.9.5</span></span>
             <a class="plate-pill" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">
               <span class="plate-pill-inner font-display">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="#2b1802"><path d="M23 7s-.2-1.7-.9-2.4c-.9-.9-1.9-.9-2.4-1C16.3 3.3 12 3.3 12 3.3h0s-4.3 0-7.7.3c-.5.1-1.5.1-2.4 1C1.2 5.3 1 7 1 7S.8 9 .8 11v2c0 2 .2 4 .2 4s.2 1.7.9 2.4c.9.9 2.1.9 2.6 1 1.9.2 7.5.2 7.5.2s4.3 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.4.9-2.4s.2-2 .2-4v-2c0-2-.2-4-.2-4zM9.7 15.2V8.8l6.1 3.2-6.1 3.2z"/></svg>
@@ -453,7 +453,7 @@
               ANIMATION PACK (OPTIONAL)
             </div>
             <p class="hint-copy">
-              Already use Actions &amp; Stuff or another player animation pack? Drop it here so it keeps working alongside your Mocap skins.
+              Already use Actions &amp; Stuff or another player animation pack? Drop it here so it keeps working alongside your Mocap skins and capes.
             </p>
 
             <div class="plate-inset">
@@ -480,7 +480,7 @@
 
             <label class="field-lbl">
               <span id="packNameLabel">Pack Name</span>
-              <input type="text" id="packNameInput" value="Custom Clone Skins" maxlength="48" />
+              <input type="text" id="packNameInput" value="Custom Clone Skins &amp; Capes" maxlength="48" />
             </label>
 
             <label class="check-row">
@@ -498,19 +498,23 @@
                 <span class="btn-face font-display">DOWNLOAD PNG FILES</span>
               </button>
               <button class="btn-wrap btn-red" id="clearAllBtn">
-                <span class="btn-face font-display">CLEAR ALL SKINS</span>
+                <span class="btn-face font-display">CLEAR ACTIVE SLOTS</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Right Panel: 8 Ordered Skin Slots -->
+        <!-- Right Panel: 8 Skin Slots + 8 Cape Slots Tabs -->
         <div class="plate-card">
           <div class="plate-card-inner">
             <div class="slots-top">
-              <div class="sec-title font-display">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="#fcc638" stroke-width="2"/><circle cx="12" cy="9" r="3" stroke="#fcc638" stroke-width="2"/><path d="M7 18c0-2.5 2.2-4 5-4s5 1.5 5 4" stroke="#fcc638" stroke-width="2" stroke-linecap="round"/></svg>
-                CUSTOM CLONE SKINS (<span id="filledCount">0 / 8</span>)
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <button class="btn-wrap btn-blue" id="tabSkinsBtn">
+                  <span class="btn-face font-display">CUSTOM SKINS (<span id="filledCount">0 / 8</span>)</span>
+                </button>
+                <button class="btn-wrap btn-slate" id="tabCapesBtn">
+                  <span class="btn-face font-display">CUSTOM CAPES (<span id="filledCapesCount">0 / 8</span>)</span>
+                </button>
               </div>
               <span class="hint-copy" id="statusText">Drop Minecraft skin PNGs below in order.</span>
             </div>
@@ -518,8 +522,8 @@
             <div class="plate-inset">
               <div class="drop-well" id="dropzone">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#38a6f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <strong>Drop Skin PNG Files Here (or Click to Browse)</strong>
-                <span>Standard 64x64 or 64x32 PNG files — reordered slots update automatically</span>
+                <strong id="dropTitle">Drop Skin PNG Files Here (or Click to Browse)</strong>
+                <span id="dropSub">Standard 64x64 or 64x32 PNG files — assigned to slots 1 to 8 automatically</span>
                 <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
               </div>
             </div>
@@ -527,7 +531,7 @@
             <div class="slots-grid" id="slotsGrid"></div>
 
             <div class="steps-strip">
-              <span><strong>1.</strong> Add your skins in order.</span>
+              <span><strong>1.</strong> Add custom skins or 2:1 cape PNGs in order.</span>
               <span><strong>2.</strong> Optionally attach an animation pack on the left.</span>
               <span><strong>3.</strong> Download, double-click to import into Minecraft, and place it above Bedrock Motion Capture.</span>
             </div>
@@ -544,6 +548,8 @@
 
     /** @type {Array<{ name: string, bytes: Uint8Array, width: number, height: number, isSlim: boolean, img: HTMLImageElement } | null>} */
     const slots = Array(SLOT_COUNT).fill(null);
+    const capeSlots = Array(SLOT_COUNT).fill(null);
+    let activeTab = "skins";
     let activePickSlot = 0;
 
     /** @type {{ fileName: string, manifestName: string, entries: Array<{ name: string, lower: string, method: number, crc: number, compSize: number, uncompSize: number, localOff: number, compressedBytes: Uint8Array, textData?: string }> } | null} */
@@ -551,14 +557,19 @@
 
     const slotsGrid = document.getElementById("slotsGrid");
     const dropzone = document.getElementById("dropzone");
+    const dropTitle = document.getElementById("dropTitle");
+    const dropSub = document.getElementById("dropSub");
     const multiInput = document.getElementById("multiInput");
     const singleInput = document.getElementById("singleInput");
+    const tabSkinsBtn = document.getElementById("tabSkinsBtn");
+    const tabCapesBtn = document.getElementById("tabCapesBtn");
     const animDropzone = document.getElementById("animDropzone");
     const animInput = document.getElementById("animInput");
     const animPackStatus = document.getElementById("animPackStatus");
     const clearAnimBtn = document.getElementById("clearAnimBtn");
     const statusText = document.getElementById("statusText");
     const filledCountEl = document.getElementById("filledCount");
+    const filledCapesCountEl = document.getElementById("filledCapesCount");
     const packNameInput = document.getElementById("packNameInput");
     const packNameLabel = document.getElementById("packNameLabel");
     const customFolderCheck = document.getElementById("customFolderCheck");
@@ -613,6 +624,23 @@
       }
     }
 
+    async function readCapeFile(file) {
+      const s = await readSkinFile(file);
+      if (s.width !== s.height * 2) {
+        throw new Error(`'${file.name}' is ${s.width}x${s.height}. Expected a 2:1 Bedrock cape PNG (e.g. 64x32 or 256x128).`);
+      }
+      return s;
+    }
+
+    function drawCapePreview(canvas, cape) {
+      const ctx = canvas.getContext("2d");
+      canvas.width = 20; canvas.height = 32;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 20, 32);
+      const sx = cape.width / 64, sy = cape.height / 32;
+      ctx.drawImage(cape.img, 1 * sx, 1 * sy, 10 * sx, 16 * sy, 0, 0, 20, 32);
+    }
+
     function drawSkinPreview(canvas, skin) {
       const ctx = canvas.getContext("2d");
       canvas.width = 16; canvas.height = 32;
@@ -649,10 +677,22 @@
     }
 
     function updateControlsState() {
-      const loaded = slots.filter(Boolean).length;
-      filledCountEl.textContent = `${loaded} / ${SLOT_COUNT}`;
-      exportMcpackBtn.disabled = loaded === 0 && !loadedPack;
-      exportPngsBtn.disabled = loaded === 0;
+      const loadedSkins = slots.filter(Boolean).length;
+      const loadedCapes = capeSlots.filter(Boolean).length;
+      filledCountEl.textContent = `${loadedSkins} / ${SLOT_COUNT}`;
+      filledCapesCountEl.textContent = `${loadedCapes} / ${SLOT_COUNT}`;
+      const activeArr = activeTab === "capes" ? capeSlots : slots;
+      const loadedActive = activeArr.filter(Boolean).length;
+      exportMcpackBtn.disabled = loadedSkins === 0 && loadedCapes === 0 && !loadedPack;
+      exportPngsBtn.disabled = loadedActive === 0;
+      tabSkinsBtn.className = `btn-wrap ${activeTab === "skins" ? "btn-blue" : "btn-slate"}`;
+      tabCapesBtn.className = `btn-wrap ${activeTab === "capes" ? "btn-blue" : "btn-slate"}`;
+      dropTitle.textContent = activeTab === "capes"
+        ? "Drop Cape PNG Files Here (or Click to Browse)"
+        : "Drop Skin PNG Files Here (or Click to Browse)";
+      dropSub.textContent = activeTab === "capes"
+        ? "Bedrock 2:1 cape PNG files (64x32, 128x64, or 256x128) — assigned to custom cape slots 1 to 8"
+        : "Standard 64x64 or 64x32 PNG files — assigned to slots 1 to 8 automatically";
       if (loadedPack) {
         packNameInput.value = loadedPack.manifestName || loadedPack.fileName.replace(/\.mcpack$|\.zip$/i, "");
         packNameInput.disabled = true;
@@ -675,67 +715,72 @@
 
     function renderSlots() {
       slotsGrid.innerHTML = "";
+      const activeArr = activeTab === "capes" ? capeSlots : slots;
+      const isCapeTab = activeTab === "capes";
       for (let i = 0; i < SLOT_COUNT; i++) {
-        const skin = slots[i];
+        const item = activeArr[i];
         const card = document.createElement("div");
-        card.className = `slot-item${skin ? " filled" : ""}`;
+        card.className = `slot-item${item ? " filled" : ""}`;
 
         const inner = document.createElement("div");
         inner.className = "slot-item-inner";
 
         const head = document.createElement("div");
         head.className = "slot-head";
-        head.innerHTML = `<span class="slot-num font-display">CUSTOM ${i + 1}</span>
-          <span class="slot-arm ${skin ? (skin.isSlim ? "slim" : "wide") : ""}">${skin ? (skin.isSlim ? "SLIM" : "WIDE") : "EMPTY"}</span>`;
+        const badgeCls = item ? (isCapeTab ? "slim" : (item.isSlim ? "slim" : "wide")) : "";
+        const badgeText = item ? (isCapeTab ? `${item.width}x${item.height}` : (item.isSlim ? "SLIM" : "WIDE")) : "EMPTY";
+        head.innerHTML = `<span class="slot-num font-display">${isCapeTab ? `CAPE ${i + 1}` : `CUSTOM ${i + 1}`}</span>
+          <span class="slot-arm ${badgeCls}">${badgeText}</span>`;
         inner.appendChild(head);
 
         const preview = document.createElement("div");
         preview.className = "preview-well";
         preview.onclick = () => { activePickSlot = i; singleInput.value = ""; singleInput.click(); };
-        if (skin) {
+        if (item) {
           const canvas = document.createElement("canvas");
           canvas.className = "pixelated";
-          drawSkinPreview(canvas, skin);
+          if (isCapeTab) drawCapePreview(canvas, item);
+          else drawSkinPreview(canvas, item);
           preview.appendChild(canvas);
         } else {
           const hint = document.createElement("div");
           hint.className = "empty-slot-msg";
-          hint.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg><span>Add Skin</span>`;
+          hint.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg><span>${isCapeTab ? "Add Cape" : "Add Skin"}</span>`;
           preview.appendChild(hint);
         }
         inner.appendChild(preview);
 
         const nm = document.createElement("div");
         nm.className = "slot-name";
-        nm.textContent = skin ? skin.name : "Slot unused";
-        nm.title = skin ? skin.name : "";
+        nm.textContent = item ? item.name : "Slot unused";
+        nm.title = item ? item.name : "";
         inner.appendChild(nm);
 
         const ctrl = document.createElement("div");
         ctrl.className = "slot-controls";
-        ctrl.appendChild(makeSmallBtn("btn-slate", skin ? "CHANGE" : "UPLOAD", "Choose PNG", false, () => {
+        ctrl.appendChild(makeSmallBtn("btn-slate", item ? "CHANGE" : "UPLOAD", "Choose PNG", false, () => {
           activePickSlot = i; singleInput.value = ""; singleInput.click();
         }));
         ctrl.appendChild(makeSmallBtn(
           "btn-slate",
           `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0l6-6m-6 6l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
           "Move left",
-          i === 0 || (!skin && !slots[i - 1]),
-          () => { [slots[i - 1], slots[i]] = [slots[i], slots[i - 1]]; renderSlots(); }
+          i === 0 || (!item && !activeArr[i - 1]),
+          () => { [activeArr[i - 1], activeArr[i]] = [activeArr[i], activeArr[i - 1]]; renderSlots(); }
         ));
         ctrl.appendChild(makeSmallBtn(
           "btn-slate",
           `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
           "Move right",
-          i === SLOT_COUNT - 1 || (!skin && !slots[i + 1]),
-          () => { [slots[i + 1], slots[i]] = [slots[i], slots[i + 1]]; renderSlots(); }
+          i === SLOT_COUNT - 1 || (!item && !activeArr[i + 1]),
+          () => { [activeArr[i + 1], activeArr[i]] = [activeArr[i], activeArr[i + 1]]; renderSlots(); }
         ));
         ctrl.appendChild(makeSmallBtn(
           "btn-red",
           `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 18L18 6M6 6l12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
           "Clear",
-          !skin,
-          () => { slots[i] = null; renderSlots(); }
+          !item,
+          () => { activeArr[i] = null; renderSlots(); }
         ));
 
         inner.appendChild(ctrl);
@@ -748,13 +793,15 @@
     async function handleFilesInOrder(fileList, startSlot = null) {
       const files = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".png") || f.type === "image/png");
       if (files.length === 0) { setStatus("No PNG files selected."); return; }
+      const targetArr = activeTab === "capes" ? capeSlots : slots;
+      const reader = activeTab === "capes" ? readCapeFile : readSkinFile;
       let target = startSlot !== null ? startSlot : 0;
       let assigned = 0;
       for (const file of files) {
-        if (startSlot === null) { while (target < SLOT_COUNT && slots[target] !== null) target++; }
+        if (startSlot === null) { while (target < SLOT_COUNT && targetArr[target] !== null) target++; }
         if (target >= SLOT_COUNT) break;
         try {
-          slots[target] = await readSkinFile(file);
+          targetArr[target] = await reader(file);
           assigned++;
           target++;
         } catch (err) {
@@ -762,8 +809,11 @@
         }
       }
       renderSlots();
-      setStatus(`Added ${assigned} skin(s).`);
+      setStatus(`Added ${assigned} ${activeTab === "capes" ? "cape(s)" : "skin(s)"}.`);
     }
+
+    tabSkinsBtn.addEventListener("click", () => { activeTab = "skins"; renderSlots(); setStatus("Viewing Custom Skins (1-8)."); });
+    tabCapesBtn.addEventListener("click", () => { activeTab = "capes"; renderSlots(); setStatus("Viewing Custom Capes (1-8)."); });
 
     dropzone.addEventListener("click", () => { multiInput.value = ""; multiInput.click(); });
     dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
@@ -774,16 +824,23 @@
     singleInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      const targetArr = activeTab === "capes" ? capeSlots : slots;
+      const reader = activeTab === "capes" ? readCapeFile : readSkinFile;
       try {
-        slots[activePickSlot] = await readSkinFile(file);
+        targetArr[activePickSlot] = await reader(file);
         renderSlots();
-        setStatus(`Updated Custom ${activePickSlot + 1}.`);
+        setStatus(`Updated ${activeTab === "capes" ? "Cape" : "Custom"} ${activePickSlot + 1}.`);
       } catch (err) {
         setStatus(err.message);
       }
     });
 
-    clearAllBtn.addEventListener("click", () => { slots.fill(null); renderSlots(); setStatus("Cleared all skins."); });
+    clearAllBtn.addEventListener("click", () => {
+      if (activeTab === "capes") capeSlots.fill(null);
+      else slots.fill(null);
+      renderSlots();
+      setStatus(`Cleared all ${activeTab === "capes" ? "capes" : "skins"}.`);
+    });
 
     // ---- JSONC Stripper & ZIP Pass-Through Engine ----
     function stripJsonComments(str) {
@@ -885,12 +942,18 @@
       const desc = pe["minecraft:client_entity"]?.description;
       if (!desc) return rawText;
 
+      desc.materials = desc.materials || {};
+      if (!desc.materials.cape) desc.materials.cape = "entity_alphatest";
       desc.geometry = desc.geometry || {};
       if (!desc.geometry.slim) desc.geometry.slim = "geometry.humanoid.customSlim";
+      if (!desc.geometry.mocap_cape) desc.geometry.mocap_cape = "geometry.mocap.cape";
       desc.textures = desc.textures || {};
       for (let i = 0; i < 16; i++) desc.textures[`skin_${i}`] = `textures/entity/mocap/skin_${i}`;
       for (let i = 1; i <= 8; i++) desc.textures[`skin_${15 + i}`] = `textures/entity/mocap/custom/custom_${i}`;
+      for (let i = 1; i <= 23; i++) desc.textures[`cape_${i}`] = `textures/entity/mocap/capes/cape_${i}`;
+      for (let i = 1; i <= 8; i++) desc.textures[`cape_${23 + i}`] = `textures/entity/mocap/capes/custom/custom_cape_${i}`;
 
+      const simCapeCondition = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0 && query.property('mocap:cape_id') > 0 && query.get_equipped_item_name('chest') != 'elytra' && !query.is_invisible";
       const patchedRcList = [];
       let addedSimRc = false;
       for (const rcEntry of (desc.render_controllers || [])) {
@@ -898,6 +961,7 @@
           if (rcEntry.includes("third_person") && !rcEntry.includes("spectator")) {
             patchedRcList.push({ [rcEntry]: "query.property('mocap:skin_id') < 0" });
             patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
+            patchedRcList.push({ "controller.render.mocap.sim_cape": simCapeCondition });
             addedSimRc = true;
           } else {
             patchedRcList.push(rcEntry);
@@ -916,12 +980,14 @@
           patchedRcList.push(obj);
           if (matchedThird) {
             patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
+            patchedRcList.push({ "controller.render.mocap.sim_cape": simCapeCondition });
             addedSimRc = true;
           }
         }
       }
       if (!addedSimRc) {
         patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
+        patchedRcList.push({ "controller.render.mocap.sim_cape": simCapeCondition });
       }
       desc.render_controllers = patchedRcList;
       return JSON.stringify(pe, null, 2);
@@ -951,6 +1017,14 @@
         materials: [{ "*": "Material.default" }],
         textures: ["Array.skins[math.clamp(query.property('mocap:skin_id'), 0, 23)]"],
         part_visibility: inheritedPv
+      };
+      rcOut.render_controllers["controller.render.mocap.sim_cape"] = {
+        arrays: {
+          textures: { "Array.capes": Array.from({ length: 31 }, (_, i) => `Texture.cape_${i + 1}`) }
+        },
+        geometry: "Geometry.mocap_cape",
+        materials: [{ "*": "Material.cape" }],
+        textures: ["Array.capes[math.clamp(query.property('mocap:cape_id') - 1, 0, 30)]"]
       };
       return JSON.stringify(rcOut, null, 2);
     }
@@ -985,7 +1059,7 @@
       animPackStatus.className = "status-chip";
       animPackStatus.textContent = "No animation pack selected";
       clearAnimBtn.disabled = true;
-      packNameInput.value = "Custom Clone Skins";
+      packNameInput.value = "Custom Clone Skins & Capes";
       updateControlsState();
       setStatus("Animation pack removed.");
     });
@@ -1085,6 +1159,40 @@
       return new Uint8Array(await blob.arrayBuffer());
     }
 
+    async function buildCapeCardPreviewBytes(cape) {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0e1119"; ctx.fillRect(0, 0, 64, 64);
+      const p = document.createElement("canvas");
+      drawCapePreview(p, cape);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(p, 0, 0, 20, 32, 17, 8, 30, 48);
+      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
+    const MOCAP_CAPE_GEO_JSON = JSON.stringify({
+      format_version: "1.8.0",
+      "geometry.mocap.cape": {
+        texturewidth: 64,
+        textureheight: 32,
+        bones: [
+          { name: "root", pivot: [0.0, 0.0, 0.0] },
+          { name: "waist", parent: "root", neverRender: true, pivot: [0.0, 12.0, 0.0] },
+          { name: "body", parent: "waist", pivot: [0.0, 24.0, 0.0] },
+          {
+            name: "cape",
+            parent: "body",
+            pivot: [0.0, 24.0, 3.0],
+            bind_pose_rotation: [0.0, 180.0, 0.0],
+            rotation: [0.0, 180.0, 0.0],
+            cubes: [{ origin: [-5.0, 8.0, 3.0], size: [10, 16, 1], uv: [0, 0] }]
+          }
+        ]
+      }
+    }, null, 2);
+
     function triggerDownload(blob, filename) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -1096,24 +1204,31 @@
 
     exportMcpackBtn.addEventListener("click", async () => {
       const enc = new TextEncoder();
-      const skinEntries = new Map();
+      const assetEntries = new Map();
 
-      let count = 0;
+      let skinCount = 0;
       for (let i = 0; i < SLOT_COUNT; i++) {
         if (!slots[i]) continue;
-        skinEntries.set(`textures/entity/mocap/custom/custom_${i + 1}.png`, slots[i].bytes);
-        skinEntries.set(`textures/ui/mocap/skins/card_${16 + i}.png`, await buildCardPreviewBytes(slots[i]));
-        count++;
+        assetEntries.set(`textures/entity/mocap/custom/custom_${i + 1}.png`, slots[i].bytes);
+        assetEntries.set(`textures/ui/mocap/skins/card_${16 + i}.png`, await buildCardPreviewBytes(slots[i]));
+        skinCount++;
+      }
+      let capeCount = 0;
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        if (!capeSlots[i]) continue;
+        assetEntries.set(`textures/entity/mocap/capes/custom/custom_cape_${i + 1}.png`, capeSlots[i].bytes);
+        assetEntries.set(`textures/ui/mocap/capes/card_${24 + i}.png`, await buildCapeCardPreviewBytes(capeSlots[i]));
+        capeCount++;
       }
       if (overrideSteveCheck.checked && slots[0]) {
-        skinEntries.set("textures/entity/steve.png", slots[0].bytes);
-        skinEntries.set("textures/entity/alex.png", slots[0].bytes);
+        assetEntries.set("textures/entity/steve.png", slots[0].bytes);
+        assetEntries.set("textures/entity/alex.png", slots[0].bytes);
       }
 
       if (loadedPack) {
         const outEntries = [];
         for (const orig of loadedPack.entries) {
-          if (skinEntries.has(orig.name)) continue;
+          if (assetEntries.has(orig.name)) continue;
 
           if (orig.lower.endsWith("entity/player.entity.json") && orig.textData) {
             outEntries.push({ path: orig.name, bytes: enc.encode(patchPlayerEntityString(orig.textData)) });
@@ -1130,13 +1245,16 @@
             });
           }
         }
-        for (const [p, b] of skinEntries.entries()) outEntries.push({ path: p, bytes: b });
+        if (!loadedPack.entries.some((e) => e.lower === "models/entity/mocap_cape.geo.json")) {
+          outEntries.push({ path: "models/entity/mocap_cape.geo.json", bytes: enc.encode(MOCAP_CAPE_GEO_JSON) });
+        }
+        for (const [p, b] of assetEntries.entries()) outEntries.push({ path: p, bytes: b });
         triggerDownload(buildHybridZip(outEntries), loadedPack.fileName);
         setStatus(`Exported '${loadedPack.fileName}'.`);
         return;
       }
 
-      const packName = packNameInput.value.trim() || "Custom Clone Skins";
+      const packName = packNameInput.value.trim() || "Custom Clone Skins & Capes";
       const outEntries = [
         {
           path: "manifest.json",
@@ -1144,7 +1262,7 @@
             format_version: 2,
             header: {
               name: packName,
-              description: "Custom Clone Skins.",
+              description: "Custom Clone Skins & Capes.",
               uuid: uuidv4(),
               version: [1, 0, 0],
               min_engine_version: [1, 21, 50]
@@ -1154,19 +1272,21 @@
         },
         { path: "pack_icon.png", bytes: await buildPackIconBytes() }
       ];
-      for (const [p, b] of skinEntries.entries()) outEntries.push({ path: p, bytes: b });
+      for (const [p, b] of assetEntries.entries()) outEntries.push({ path: p, bytes: b });
       const safeName = packName.replace(/[^a-z0-9_-]+/gi, "_");
       triggerDownload(buildHybridZip(outEntries), `${safeName}.mcpack`);
-      setStatus(`Exported ${safeName}.mcpack (${count} skin(s)).`);
+      setStatus(`Exported ${safeName}.mcpack (${skinCount} skin(s), ${capeCount} cape(s)).`);
     });
 
     exportPngsBtn.addEventListener("click", () => {
+      const targetArr = activeTab === "capes" ? capeSlots : slots;
+      const prefix = activeTab === "capes" ? "custom_cape_" : "custom_";
       let delay = 0, count = 0;
       for (let i = 0; i < SLOT_COUNT; i++) {
-        const s = slots[i];
+        const s = targetArr[i];
         if (!s) continue;
         count++;
-        setTimeout(() => triggerDownload(new Blob([s.bytes], { type: "image/png" }), `custom_${i + 1}.png`), delay);
+        setTimeout(() => triggerDownload(new Blob([s.bytes], { type: "image/png" }), `${prefix}${i + 1}.png`), delay);
         delay += 180;
       }
       setStatus(`Downloaded ${count} PNG file(s).`);

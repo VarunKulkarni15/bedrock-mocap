@@ -234,6 +234,54 @@
           "belt": "variable.chest_layer_visible && variable.leg_layer_visible"
         }
       ]
+    },
+    "controller.render.mocap.sim_cape": {
+      "arrays": {
+        "textures": {
+          "Array.capes": [
+            "Texture.cape_1",
+            "Texture.cape_2",
+            "Texture.cape_3",
+            "Texture.cape_4",
+            "Texture.cape_5",
+            "Texture.cape_6",
+            "Texture.cape_7",
+            "Texture.cape_8",
+            "Texture.cape_9",
+            "Texture.cape_10",
+            "Texture.cape_11",
+            "Texture.cape_12",
+            "Texture.cape_13",
+            "Texture.cape_14",
+            "Texture.cape_15",
+            "Texture.cape_16",
+            "Texture.cape_17",
+            "Texture.cape_18",
+            "Texture.cape_19",
+            "Texture.cape_20",
+            "Texture.cape_21",
+            "Texture.cape_22",
+            "Texture.cape_23",
+            "Texture.cape_24",
+            "Texture.cape_25",
+            "Texture.cape_26",
+            "Texture.cape_27",
+            "Texture.cape_28",
+            "Texture.cape_29",
+            "Texture.cape_30",
+            "Texture.cape_31"
+          ]
+        }
+      },
+      "geometry": "Geometry.mocap_cape",
+      "materials": [
+        {
+          "*": "Material.cape"
+        }
+      ],
+      "textures": [
+        "Array.capes[math.clamp(query.property('mocap:cape_id') - 1, 0, 30)]"
+      ]
     }
   }
 }

@@ -5,6 +5,7 @@
       "identifier": "mocap:actor",
       "materials": {
         "default": "entity_alphatest",
+        "cape": "entity_alphatest",
         "armor": "armor",
         "armor_enchanted": "armor_enchanted"
       },
@@ -32,10 +33,42 @@
         "skin_20": "textures/entity/mocap/custom/custom_5",
         "skin_21": "textures/entity/mocap/custom/custom_6",
         "skin_22": "textures/entity/mocap/custom/custom_7",
-        "skin_23": "textures/entity/mocap/custom/custom_8"
+        "skin_23": "textures/entity/mocap/custom/custom_8",
+        "cape_1": "textures/entity/mocap/capes/cape_1",
+        "cape_2": "textures/entity/mocap/capes/cape_2",
+        "cape_3": "textures/entity/mocap/capes/cape_3",
+        "cape_4": "textures/entity/mocap/capes/cape_4",
+        "cape_5": "textures/entity/mocap/capes/cape_5",
+        "cape_6": "textures/entity/mocap/capes/cape_6",
+        "cape_7": "textures/entity/mocap/capes/cape_7",
+        "cape_8": "textures/entity/mocap/capes/cape_8",
+        "cape_9": "textures/entity/mocap/capes/cape_9",
+        "cape_10": "textures/entity/mocap/capes/cape_10",
+        "cape_11": "textures/entity/mocap/capes/cape_11",
+        "cape_12": "textures/entity/mocap/capes/cape_12",
+        "cape_13": "textures/entity/mocap/capes/cape_13",
+        "cape_14": "textures/entity/mocap/capes/cape_14",
+        "cape_15": "textures/entity/mocap/capes/cape_15",
+        "cape_16": "textures/entity/mocap/capes/cape_16",
+        "cape_17": "textures/entity/mocap/capes/cape_17",
+        "cape_18": "textures/entity/mocap/capes/cape_18",
+        "cape_19": "textures/entity/mocap/capes/cape_19",
+        "cape_20": "textures/entity/mocap/capes/cape_20",
+        "cape_21": "textures/entity/mocap/capes/cape_21",
+        "cape_22": "textures/entity/mocap/capes/cape_22",
+        "cape_23": "textures/entity/mocap/capes/cape_23",
+        "cape_24": "textures/entity/mocap/capes/custom/custom_cape_1",
+        "cape_25": "textures/entity/mocap/capes/custom/custom_cape_2",
+        "cape_26": "textures/entity/mocap/capes/custom/custom_cape_3",
+        "cape_27": "textures/entity/mocap/capes/custom/custom_cape_4",
+        "cape_28": "textures/entity/mocap/capes/custom/custom_cape_5",
+        "cape_29": "textures/entity/mocap/capes/custom/custom_cape_6",
+        "cape_30": "textures/entity/mocap/capes/custom/custom_cape_7",
+        "cape_31": "textures/entity/mocap/capes/custom/custom_cape_8"
       },
       "geometry": {
         "default": "geometry.humanoid.custom",
+        "mocap_cape": "geometry.mocap.cape",
         "slim": "geometry.humanoid.customSlim"
       },
       "animations": {
@@ -54,6 +87,7 @@
         "sneaking": "animation.mocap.actor.sneaking",
         "swimming": "animation.mocap.actor.swimming",
         "hurt": "animation.mocap.actor.hurt",
+        "cape": "animation.mocap.actor.cape",
         "ctrl_base": "controller.animation.mocap.base",
         "ctrl_torso": "controller.animation.mocap.waist",
         "ctrl_head": "controller.animation.mocap.head",
@@ -108,7 +142,10 @@
         ]
       },
       "render_controllers": [
-        "controller.render.mocap.actor"
+        "controller.render.mocap.actor",
+        {
+          "controller.render.mocap.actor_cape": "query.property('mocap:cape_id') > 0 && query.get_equipped_item_name('chest') != 'elytra'"
+        }
       ],
       "enable_attachables": true
     }

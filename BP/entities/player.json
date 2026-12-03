@@ -20,6 +20,15 @@
           "type": "bool",
           "default": false,
           "client_sync": true
+        },
+        "mocap:cape_id": {
+          "type": "int",
+          "range": [
+            0,
+            31
+          ],
+          "default": 0,
+          "client_sync": true
         }
       }
     },

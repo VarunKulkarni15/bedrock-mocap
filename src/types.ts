@@ -128,6 +128,7 @@ export interface MocapRecording {
   actorName?: string;
   skinId?: number;
   isSlim?: boolean;
+  capeId?: number;
   holdFinalPose?: boolean;
   frames: MocapFrame[];
   blockChanges: BlockChange[];
@@ -148,6 +149,7 @@ export interface MocapTrack {
   actorName: string;
   skinId: number;
   isSlim?: boolean;
+  capeId?: number;
   holdFinalPose?: boolean;
 }
 

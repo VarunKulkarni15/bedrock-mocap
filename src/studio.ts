@@ -71,7 +71,8 @@ export function saveCurrentStudioClone(
   actorName: string,
   skinId: number,
   holdFinalPose: boolean,
-  isSlim = false
+  isSlim = false,
+  capeId = 0
 ): { cloneNumber: number; clipName: string } {
   const rec = stopRecording();
   stopPlayback();
@@ -83,7 +84,7 @@ export function saveCurrentStudioClone(
   if (rec) {
     saveLastRecording(clipName, true);
     draft.tracks.push(
-      makeTrack(clipName, draft.activeDelayTick, { x: 0, y: 0, z: 0 }, cleanName, skinId, holdFinalPose, isSlim)
+      makeTrack(clipName, draft.activeDelayTick, { x: 0, y: 0, z: 0 }, cleanName, skinId, holdFinalPose, isSlim, capeId)
     );
   }
 
@@ -131,7 +132,8 @@ export function updateDraftClone(
   actorName: string,
   skinId: number,
   holdFinalPose: boolean,
-  isSlim?: boolean
+  isSlim?: boolean,
+  capeId?: number
 ): boolean {
   const tr = draft.tracks[index];
   if (!tr) return false;
@@ -139,6 +141,7 @@ export function updateDraftClone(
   tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
   tr.holdFinalPose = holdFinalPose;
   if (isSlim !== undefined) tr.isSlim = isSlim;
+  if (capeId !== undefined) tr.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
   if (draft.tracks.length > 0) {
     playDraftTracks(draft.tracks, ".studio_draft", 0);
   }
@@ -150,7 +153,8 @@ export function updateDraftCloneInPlace(
   actorName: string,
   skinId: number,
   holdFinalPose: boolean,
-  isSlim?: boolean
+  isSlim?: boolean,
+  capeId?: number
 ): boolean {
   const tr = draft.tracks[index];
   if (!tr) return false;
@@ -158,6 +162,7 @@ export function updateDraftCloneInPlace(
   tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
   tr.holdFinalPose = holdFinalPose;
   if (isSlim !== undefined) tr.isSlim = isSlim;
+  if (capeId !== undefined) tr.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
   return true;
 }
 

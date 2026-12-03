@@ -1,0 +1,44 @@
+============================================================
+HOW TO ADD YOUR OWN CUSTOM CAPES (SLOTS 24 - 31)
+Bedrock Motion Capture Studio - Made by NotVictno
+============================================================
+
+BUILT-IN CAPES (SLOTS 1 - 23):
+Slots 1-23 already include official Minecraft capes (Migrator, 15th
+Anniversary, Cherry Blossom, Pan, Founder's, Vanilla, Menace, Home,
+Copper, Purple Heart, Follower's, Mojang Office, MCC 15th Year, Aurora,
+MineCon 2011-2016, Blue Steel Shield HD, and Minecraft Experience HD).
+Slot 0 = No Cape (default).
+
+Capes are PER CLONE — picking a cape for Clone #1 will NOT change
+Clone #2 or any real player!
+
+ADDING CUSTOM CAPES (SLOTS 24 - 31):
+OPTION 1 (EASIEST - WEB STUDIO):
+1. Open the Bedrock Mocap Skin & Cape Studio web page:
+   https://varunkulkarni15.github.io/bedrock-mocap/
+   (or open docs/index.html from the project repo in any browser)
+2. Switch to "Custom Capes (8 Slots)" and drop up to 8 cape PNG files
+   (works with 64x32, 128x64, or 256x128 2:1 Bedrock/Cosmos/Laby capes).
+   - If you also use Actions & Stuff or another player animation pack,
+     drop its .mcpack / .zip on the left so everything stays compatible!
+3. Click "DOWNLOAD .MCPACK", double-click to import into Minecraft, and
+   place it ABOVE "Bedrock Motion Capture [RP]" in Resource Packs.
+4. In-game, hold the Edit Clone item (or Edit Draft/Studio) -> Change Cape
+   -> pick "Custom Cape 1..8"!
+
+OPTION 2 (MANUAL FOLDER REPLACEMENT):
+1. Prepare up to 8 Minecraft Bedrock/Cosmos/Laby cape PNGs (2:1 size like
+   64x32, 128x64, or 256x128).
+2. Name them strictly:
+     custom_cape_1.png -> In-game Cape Card #24 (Custom Cape 1)
+     custom_cape_2.png -> In-game Cape Card #25 (Custom Cape 2)
+     custom_cape_3.png -> In-game Cape Card #26 (Custom Cape 3)
+     custom_cape_4.png -> In-game Cape Card #27 (Custom Cape 4)
+     custom_cape_5.png -> In-game Cape Card #28 (Custom Cape 5)
+     custom_cape_6.png -> In-game Cape Card #29 (Custom Cape 6)
+     custom_cape_7.png -> In-game Cape Card #30 (Custom Cape 7)
+     custom_cape_8.png -> In-game Cape Card #31 (Custom Cape 8)
+3. Replace those files inside this folder:
+     RP/textures/entity/mocap/capes/custom/
+4. Restart Minecraft and pick Custom Cape 1..8 per clone!
