@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bedrock Mocap Skin Studio — Custom Clone Skin Packer</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121826;
+      --surface-2: #182133;
+      --surface-3: #1e2940;
+      --border: #2a3954;
+      --border-hi: #38bdf8;
+      --gold: #facc15;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 36%),
+        radial-gradient(circle at 85% 0%, rgba(250, 204, 21, 0.07), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 2px solid var(--cyan);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: var(--gold);
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #fff;
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .pill.gold { color: var(--gold); border-color: rgba(250, 204, 21, 0.35); }
+    .pill.green { color: var(--green); border-color: rgba(74, 222, 128, 0.35); }
+
+    .guide-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .guide-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+
+    .guide-card h2 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .guide-card p, .guide-card li {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
+    .guide-card ul, .guide-card ol {
+      padding-left: 18px;
+      display: grid;
+      gap: 4px;
+    }
+
+    code {
+      background: #0f172a;
+      border: 1px solid #293548;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.82em;
+      color: var(--cyan);
+    }
+
+    .toolbar {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--cyan);
+      background: rgba(56, 189, 248, 0.06);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .dropzone.dragover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--gold);
+      transform: scale(1.005);
+    }
+
+    .dropzone strong { color: #fff; font-size: 1rem; display: block; margin-bottom: 4px; }
+    .dropzone span { color: var(--muted); font-size: 0.84rem; }
+
+    .pack-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .opt-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="text"] {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      min-width: 230px;
+      outline: none;
+    }
+
+    input[type="text"]:focus { border-color: var(--cyan); }
+
+    label.checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      cursor: pointer;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 7px;
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.08s, border-color 0.15s, background 0.15s;
+    }
+
+    button:hover:not(:disabled) { border-color: var(--cyan); background: var(--surface-3); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border-color: #bae6fd;
+    }
+
+    button.gold-btn {
+      background: linear-gradient(135deg, #ca8a04, #a16207);
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    button.danger { border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+    button.danger:hover:not(:disabled) { border-color: var(--red); background: rgba(248, 113, 113, 0.15); }
+
+    .slots-grid {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .slot-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 11px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s;
+    }
+
+    .slot-card.filled { border-color: rgba(56, 189, 248, 0.55); }
+    .slot-card.slot-zero { border-color: rgba(250, 204, 21, 0.55); }
+
+    .slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .slot-id {
+      font-weight: 900;
+      font-size: 0.92rem;
+      color: var(--gold);
+    }
+
+    .slot-target {
+      font-family: Consolas, monospace;
+      font-size: 0.76rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: var(--cyan);
+    }
+
+    .slot-role {
+      font-size: 0.77rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .preview-box {
+      height: 148px;
+      background:
+        repeating-conic-gradient(#111827 0% 25%, #162033 0% 50%) 50% / 16px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .preview-box canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      height: 128px;
+      width: auto;
+    }
+
+    .empty-hint {
+      text-align: center;
+      padding: 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .meta-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 125px;
+      color: #e2e8f0;
+    }
+
+    .badge-ok { color: var(--green); font-weight: 700; }
+    .badge-warn { color: var(--gold); font-weight: 700; }
+
+    .slot-btns {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 5px;
+    }
+
+    .slot-btns button {
+      padding: 6px 8px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+    }
+
+    .status-bar {
+      margin-top: 16px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand-title">
+        <div class="brand-badge">MC</div>
+        <div>
+          <h1>Bedrock Mocap Skin Studio</h1>
+          <p class="subtitle">Order your Minecraft Bedrock skins into <code>skin_0.png</code> → <code>skin_9.png</code> &amp; export a ready-to-import <code>.mcpack</code> patch</p>
+        </div>
+      </div>
+      <div class="pill-row">
+        <span class="pill gold">Beta v0.9.4</span>
+        <span class="pill">Made by NotVictno</span>
+        <span class="pill green">100% Local Browser Tool</span>
+      </div>
+    </header>
+
+    <section class="guide-grid">
+      <div class="guide-card">
+        <h2>🎭 Why &amp; How Clone Skins Work</h2>
+        <ul>
+          <li>Bedrock Script APIs cannot read Dressing Room skins directly, so Mocap maps <strong>Skin IDs <code>0–9</code></strong> inside <strong>Mannequin Mode</strong> (<code>mocap:actor</code>).</li>
+          <li><strong>Slot <code>0</code> (<code>skin_0.png</code>)</strong> is your default <strong>Clone #1</strong> / custom creator skin.</li>
+          <li><strong>Slot <code>1</code> (<code>skin_1.png</code>)</strong> is the default for <strong>Regular Single Recordings</strong> (Steve if left unchanged).</li>
+          <li><strong>Slots <code>2–9</code></strong> give extra Multi-Clone actors distinct skins!</li>
+        </ul>
+      </div>
+      <div class="guide-card">
+        <h2>📥 How to Apply Your Custom Skins</h2>
+        <ol>
+          <li>Drop your PNG skin files below in the exact order you want them (<code>Slot 0</code> to <code>Slot 9</code>), or reorder anytime with <strong>↑ / ↓</strong>.</li>
+          <li>Click <strong>Download .mcpack Patch</strong> (every file is renamed cleanly to <code>skin_0.png</code>–<code>skin_9.png</code> inside a new Resource Pack).</li>
+          <li>Double-click the downloaded <code>.mcpack</code> file to import into Minecraft Bedrock, then place it <strong>ABOVE</strong> <code>Bedrock Motion Capture [RP]</code> in World Resource Packs!</li>
+          <li>Want <strong>SimulatedPlayer</strong> clones to wear Slot 0 too? Check <em>Override SimulatedPlayer (steve.png)</em> before exporting.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="dropzone" id="dropzone">
+        <strong>📂 Drop Minecraft Skin PNGs Here (or Click to Browse Multiple Files)</strong>
+        <span>Supports 64×64 and 64×32 skin PNGs. Files fill open slots from Slot 0 → Slot 9 in selection order.</span>
+        <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
+      </div>
+
+      <div class="pack-options">
+        <div class="opt-left">
+          <label class="field">
+            Resource Pack Name
+            <input type="text" id="packNameInput" value="Mocap Custom Skins Patch" maxlength="48" />
+          </label>
+          <label class="checkbox" title="Real Player (SimulatedPlayer) always reads textures/entity/steve.png from the top Resource Pack.">
+            <input type="checkbox" id="overrideSteveCheck" />
+            Also override SimulatedPlayer (<code>steve.png</code>) with Slot 0
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="exportMcpackBtn">⬇ Download .mcpack Patch</button>
+          <button class="gold-btn" id="exportPngsBtn">🖼 Download Renamed PNGs</button>
+          <button class="danger" id="clearAllBtn">Clear All</button>
+        </div>
+      </div>
+
+      <div class="status-bar" id="statusBar">
+        <span id="statusText">Ready. Add PNG skins into Slots 0–9 (empty slots leave Bedrock Mocap's built-in preset unchanged).</span>
+        <span id="filledCount">0 / 10 custom slots loaded</span>
+      </div>
+    </section>
+
+    <section class="slots-grid" id="slotsGrid"></section>
+
+    <footer>
+      Bedrock Motion Capture Studio (Beta v0.9.4) • Made by <strong>NotVictno</strong> • Runs locally in your browser — no files are ever uploaded.
+    </footer>
+  </div>
+
+  <input type="file" id="singleInput" accept="image/png,.png" hidden />
+
+  <script>
+    const SLOT_COUNT = 10;
+    const ROLE_LABELS = [
+      "Clone #1 / Studio Default",
+      "Regular Recording Default (Steve)",
+      "Clone Preset #2",
+      "Clone Preset #3",
+      "Clone Preset #4",
+      "Clone Preset #5",
+      "Clone Preset #6",
+      "Clone Preset #7",
+      "Clone Preset #8",
+      "Clone Preset #9"
+    ];
+
+    /** @type {Array<{ name: string, bytes: Uint8Array, width: number, height: number, img: HTMLImageElement } | null>} */
+    const slots = Array(SLOT_COUNT).fill(null);
+    let activePickSlot = 0;
+
+    const slotsGrid = document.getElementById("slotsGrid");
+    const dropzone = document.getElementById("dropzone");
+    const multiInput = document.getElementById("multiInput");
+    const singleInput = document.getElementById("singleInput");
+    const statusText = document.getElementById("statusText");
+    const filledCountEl = document.getElementById("filledCount");
+    const packNameInput = document.getElementById("packNameInput");
+    const overrideSteveCheck = document.getElementById("overrideSteveCheck");
+    const exportMcpackBtn = document.getElementById("exportMcpackBtn");
+    const exportPngsBtn = document.getElementById("exportPngsBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    function setStatus(msg) {
+      statusText.textContent = msg;
+    }
+
+    async function readSkinFile(file) {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      // Verify PNG signature
+      const sig = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+      for (let i = 0; i < sig.length; i++) {
+        if (bytes[i] !== sig[i]) {
+          throw new Error(`'${file.name}' is not a valid PNG file.`);
+        }
+      }
+      const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error(`Could not decode '${file.name}'.`));
+          im.src = url;
+        });
+        return {
+          name: file.name,
+          bytes,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          img
+        };
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function drawSkinPreview(canvas, skin) {
+      const ctx = canvas.getContext("2d");
+      canvas.width = 16;
+      canvas.height = 32;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 16, 32);
+
+      const img = skin.img;
+      const sx = skin.width / 64;
+      const sy = skin.height >= 64 ? skin.height / 64 : skin.height / 32;
+      const isModern = skin.height === skin.width; // 64x64 or 128x128
+
+      // Head (8,8 -> 4,0) + Hat overlay (40,8)
+      ctx.drawImage(img, 8 * sx, 8 * sy, 8 * sx, 8 * sy, 4, 0, 8, 8);
+      ctx.drawImage(img, 40 * sx, 8 * sy, 8 * sx, 8 * sy, 4, 0, 8, 8);
+
+      // Torso (20,20 -> 4,8)
+      ctx.drawImage(img, 20 * sx, 20 * sy, 8 * sx, 12 * sy, 4, 8, 8, 12);
+      if (isModern) {
+        ctx.drawImage(img, 20 * sx, 36 * sy, 8 * sx, 12 * sy, 4, 8, 8, 12);
+      }
+
+      // Right arm (44,20 -> 0,8)
+      ctx.drawImage(img, 44 * sx, 20 * sy, 4 * sx, 12 * sy, 0, 8, 4, 12);
+      if (isModern) {
+        ctx.drawImage(img, 44 * sx, 36 * sy, 4 * sx, 12 * sy, 0, 8, 4, 12);
+        // Left arm (36,52 -> 12,8)
+        ctx.drawImage(img, 36 * sx, 52 * sy, 4 * sx, 12 * sy, 12, 8, 4, 12);
+        ctx.drawImage(img, 52 * sx, 52 * sy, 4 * sx, 12 * sy, 12, 8, 4, 12);
+      } else {
+        ctx.drawImage(img, 44 * sx, 20 * sy, 4 * sx, 12 * sy, 12, 8, 4, 12);
+      }
+
+      // Right leg (4,20 -> 4,20)
+      ctx.drawImage(img, 4 * sx, 20 * sy, 4 * sx, 12 * sy, 4, 20, 4, 12);
+      if (isModern) {
+        ctx.drawImage(img, 4 * sx, 36 * sy, 4 * sx, 12 * sy, 4, 20, 4, 12);
+        // Left leg (20,52 -> 8,20)
+        ctx.drawImage(img, 20 * sx, 52 * sy, 4 * sx, 12 * sy, 8, 20, 4, 12);
+        ctx.drawImage(img, 4 * sx, 52 * sy, 4 * sx, 12 * sy, 8, 20, 4, 12);
+      } else {
+        ctx.drawImage(img, 4 * sx, 20 * sy, 4 * sx, 12 * sy, 8, 20, 4, 12);
+      }
+    }
+
+    function renderSlots() {
+      slotsGrid.innerHTML = "";
+      let loaded = 0;
+
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        const skin = slots[i];
+        if (skin) loaded++;
+
+        const card = document.createElement("div");
+        card.className = `slot-card${i === 0 ? " slot-zero" : ""}${skin ? " filled" : ""}`;
+
+        const head = document.createElement("div");
+        head.className = "slot-head";
+        head.innerHTML = `<span class="slot-id">Skin ID ${i}</span><span class="slot-target">skin_${i}.png</span>`;
+        card.appendChild(head);
+
+        const role = document.createElement("div");
+        role.className = "slot-role";
+        role.textContent = ROLE_LABELS[i];
+        card.appendChild(role);
+
+        const preview = document.createElement("div");
+        preview.className = "preview-box";
+        preview.title = "Click to choose PNG for Skin ID " + i;
+        preview.onclick = () => {
+          activePickSlot = i;
+          singleInput.value = "";
+          singleInput.click();
+        };
+
+        if (skin) {
+          const canvas = document.createElement("canvas");
+          drawSkinPreview(canvas, skin);
+          preview.appendChild(canvas);
+        } else {
+          const hint = document.createElement("div");
+          hint.className = "empty-hint";
+          hint.innerHTML = "Empty Slot<br/>Click to load PNG";
+          preview.appendChild(hint);
+        }
+        card.appendChild(preview);
+
+        const meta = document.createElement("div");
+        meta.className = "meta-row";
+        if (skin) {
+          const validSize = (skin.width === 64 && (skin.height === 64 || skin.height === 32)) ||
+                            (skin.width === 128 && skin.height === 128);
+          meta.innerHTML = `<span class="meta-name" title="${skin.name}">${skin.name}</span>
+            <span class="${validSize ? "badge-ok" : "badge-warn"}">${skin.width}×${skin.height}</span>`;
+        } else {
+          meta.innerHTML = `<span>Uses pack default</span><span>—</span>`;
+        }
+        card.appendChild(meta);
+
+        const btns = document.createElement("div");
+        btns.className = "slot-btns";
+
+        const pickBtn = document.createElement("button");
+        pickBtn.textContent = skin ? "Replace" : "Upload";
+        pickBtn.onclick = () => {
+          activePickSlot = i;
+          singleInput.value = "";
+          singleInput.click();
+        };
+
+        const upBtn = document.createElement("button");
+        upBtn.textContent = "↑";
+        upBtn.title = "Move up (earlier Skin ID)";
+        upBtn.disabled = i === 0 || (!skin && !slots[i - 1]);
+        upBtn.onclick = () => {
+          [slots[i - 1], slots[i]] = [slots[i], slots[i - 1]];
+          renderSlots();
+          setStatus(`Swapped Skin ID ${i} ↔ Skin ID ${i - 1} and renamed outputs.`);
+        };
+
+        const downBtn = document.createElement("button");
+        downBtn.textContent = "↓";
+        downBtn.title = "Move down (later Skin ID)";
+        downBtn.disabled = i === SLOT_COUNT - 1 || (!skin && !slots[i + 1]);
+        downBtn.onclick = () => {
+          [slots[i + 1], slots[i]] = [slots[i], slots[i + 1]];
+          renderSlots();
+          setStatus(`Swapped Skin ID ${i} ↔ Skin ID ${i + 1} and renamed outputs.`);
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "danger";
+        delBtn.textContent = "×";
+        delBtn.title = "Clear slot";
+        delBtn.disabled = !skin;
+        delBtn.onclick = () => {
+          slots[i] = null;
+          renderSlots();
+          setStatus(`Cleared Skin ID ${i}.`);
+        };
+
+        btns.append(pickBtn, upBtn, downBtn, delBtn);
+        card.appendChild(btns);
+        slotsGrid.appendChild(card);
+      }
+
+      filledCountEl.textContent = `${loaded} / 10 custom slots loaded`;
+      exportMcpackBtn.disabled = loaded === 0;
+      exportPngsBtn.disabled = loaded === 0;
+    }
+
+    async function handleFilesInOrder(fileList, startSlot = null) {
+      const files = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".png") || f.type === "image/png");
+      if (files.length === 0) {
+        setStatus("No PNG files found in selection.");
+        return;
+      }
+
+      let target = startSlot !== null ? startSlot : 0;
+      let assigned = 0;
+
+      for (const file of files) {
+        if (startSlot === null) {
+          while (target < SLOT_COUNT && slots[target] !== null) target++;
+        }
+        if (target >= SLOT_COUNT) break;
+
+        try {
+          slots[target] = await readSkinFile(file);
+          assigned++;
+          target++;
+        } catch (err) {
+          setStatus(err.message);
+        }
+      }
+
+      renderSlots();
+      setStatus(`Loaded ${assigned} skin PNG(s) and assigned sequential names (skin_0.png .. skin_9.png).`);
+    }
+
+    dropzone.addEventListener("click", () => {
+      multiInput.value = "";
+      multiInput.click();
+    });
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFilesInOrder(e.dataTransfer.files);
+    });
+
+    multiInput.addEventListener("change", (e) => {
+      handleFilesInOrder(e.target.files);
+    });
+
+    singleInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        slots[activePickSlot] = await readSkinFile(file);
+        renderSlots();
+        setStatus(`Assigned '${file.name}' → skin_${activePickSlot}.png (Skin ID ${activePickSlot}).`);
+      } catch (err) {
+        setStatus(err.message);
+      }
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      slots.fill(null);
+      renderSlots();
+      setStatus("Cleared all skin slots.");
+    });
+
+    // ---- Zero-dependency CRC32 + Uncompressed STORED ZIP Builder for .mcpack ----
+    const crcTable = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function makeZip(entries) {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      const central = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.path);
+        const data = entry.bytes;
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8
+        lv.setUint16(8, 0, true); // STORED
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x5421, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+
+        chunks.push(local, data);
+
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x5421, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+        central.push(ch);
+
+        offset += local.length + data.length;
+      }
+
+      const centralSize = central.reduce((s, c) => s + c.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...chunks, ...central, eocd], { type: "application/octet-stream" });
+    }
+
+    function uuidv4() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
+    }
+
+    async function buildPackIconBytes() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0b0e14";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, 236, 236);
+
+      const firstSkin = slots.find(Boolean);
+      if (firstSkin) {
+        ctx.imageSmoothingEnabled = false;
+        const sx = firstSkin.width / 64;
+        const sy = firstSkin.height >= 64 ? firstSkin.height / 64 : firstSkin.height / 32;
+        ctx.drawImage(firstSkin.img, 8 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 40, 160, 160);
+        ctx.drawImage(firstSkin.img, 40 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 40, 160, 160);
+      } else {
+        ctx.fillStyle = "#facc15";
+        ctx.font = "bold 46px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("MOCAP", 128, 138);
+      }
+      ctx.fillStyle = "#facc15";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("MOCAP SKINS", 128, 232);
+
+      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
+    function triggerDownload(blob, filename) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 250);
+    }
+
+    exportMcpackBtn.addEventListener("click", async () => {
+      const packName = packNameInput.value.trim() || "Mocap Custom Skins Patch";
+      const entries = [];
+      const enc = new TextEncoder();
+
+      const manifest = {
+        format_version: 2,
+        header: {
+          name: packName,
+          description: "Custom Clone Skins (skin_0 - skin_9) for Bedrock Motion Capture. Place ABOVE Bedrock Mocap [RP]. Made by NotVictno.",
+          uuid: uuidv4(),
+          version: [1, 0, 0],
+          min_engine_version: [1, 21, 50]
+        },
+        modules: [
+          {
+            type: "resources",
+            uuid: uuidv4(),
+            version: [1, 0, 0]
+          }
+        ]
+      };
+
+      entries.push({ path: "manifest.json", bytes: enc.encode(JSON.stringify(manifest, null, 2)) });
+      entries.push({ path: "pack_icon.png", bytes: await buildPackIconBytes() });
+
+      let count = 0;
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        if (!slots[i]) continue;
+        entries.push({ path: `textures/entity/mocap/skin_${i}.png`, bytes: slots[i].bytes });
+        count++;
+      }
+
+      if (overrideSteveCheck.checked && slots[0]) {
+        entries.push({ path: "textures/entity/steve.png", bytes: slots[0].bytes });
+      }
+
+      const zipBlob = makeZip(entries);
+      const safeName = packName.replace(/[^a-z0-9_-]+/gi, "_");
+      triggerDownload(zipBlob, `${safeName}.mcpack`);
+      setStatus(`Exported ${safeName}.mcpack with ${count} custom clone skin(s)! Import it and place ABOVE Bedrock Mocap [RP].`);
+    });
+
+    exportPngsBtn.addEventListener("click", () => {
+      let delay = 0;
+      let count = 0;
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        const s = slots[i];
+        if (!s) continue;
+        count++;
+        setTimeout(() => {
+          triggerDownload(new Blob([s.bytes], { type: "image/png" }), `skin_${i}.png`);
+        }, delay);
+        delay += 180;
+      }
+      setStatus(`Downloading ${count} renamed file(s) (skin_0.png .. skin_9.png).`);
+    });
+
+    renderSlots();
+  </script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.mocap.base": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "animations": ["move_arms", "move_legs", "holding", "idle_breath"]
+        }
+      }
+    },
+    "controller.animation.mocap.waist": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "animations": ["torso"]
+        }
+      }
+    },
+    "controller.animation.mocap.head": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "animations": ["head"]
+        }
+      }
+    },
+    "controller.animation.mocap.action": {
+      "initial_state": "none",
+      "states": {
+        "none": {
+          "animations": [
+            {"attack_rotations": "variable.attack_time > 0.0"}
+          ],
+          "blend_transition": 0.1,
+          "transitions": [
+            {"eating": "query.property('mocap:action_state') == 1"},
+            {"aiming": "query.property('mocap:action_state') == 2"},
+            {"blocking_off": "query.property('mocap:action_state') == 3"},
+            {"blocking_main": "query.property('mocap:action_state') == 4"},
+            {"fishing": "query.property('mocap:action_state') == 5"}
+          ]
+        },
+        "eating": {
+          "animations": [
+            "arms_eat",
+            {"attack_rotations": "variable.attack_time > 0.0"}
+          ],
+          "blend_transition": 0.1,
+          "transitions": [
+            {"none": "query.property('mocap:action_state') == 0"},
+            {"aiming": "query.property('mocap:action_state') == 2"},
+            {"blocking_off": "query.property('mocap:action_state') == 3"},
+            {"blocking_main": "query.property('mocap:action_state') == 4"},
+            {"fishing": "query.property('mocap:action_state') == 5"}
+          ]
+        },
+        "aiming": {
+          "animations": ["arms_aim"],
+          "blend_transition": 0.1,
+          "transitions": [
+            {"none": "query.property('mocap:action_state') == 0"},
+            {"eating": "query.property('mocap:action_state') == 1"},
+            {"blocking_off": "query.property('mocap:action_state') == 3"},
+            {"blocking_main": "query.property('mocap:action_state') == 4"},
+            {"fishing": "query.property('mocap:action_state') == 5"}
+          ]
+        },
+        "blocking_off": {
+          "animations": [
+            "shield_block_off",
+            {"attack_rotations": "variable.attack_time > 0.0"}
+          ],
+          "blend_transition": 0.1,
+          "transitions": [
+            {"none": "query.property('mocap:action_state') == 0"},
+            {"eating": "query.property('mocap:action_state') == 1"},
+            {"aiming": "query.property('mocap:action_state') == 2"},
+            {"blocking_main": "query.property('mocap:action_state') == 4"},
+            {"fishing": "query.property('mocap:action_state') == 5"}
+          ]
+        },
+        "blocking_main": {
+          "animations": ["shield_block_main"],
+          "blend_transition": 0.1,
+          "transitions": [
+            {"none": "query.property('mocap:action_state') == 0"},
+            {"eating": "query.property('mocap:action_state') == 1"},
+            {"aiming": "query.property('mocap:action_state') == 2"},
+            {"blocking_off": "query.property('mocap:action_state') == 3"},
+            {"fishing": "query.property('mocap:action_state') == 5"}
+          ]
+        },
+        "fishing": {
+          "animations": [
+            "fishing_rod",
+            {"attack_rotations": "variable.attack_time > 0.0"}
+          ],
+          "blend_transition": 0.1,
+          "transitions": [
+            {"none": "query.property('mocap:action_state') == 0"},
+            {"eating": "query.property('mocap:action_state') == 1"},
+            {"aiming": "query.property('mocap:action_state') == 2"},
+            {"blocking_off": "query.property('mocap:action_state') == 3"},
+            {"blocking_main": "query.property('mocap:action_state') == 4"}
+          ]
+        }
+      }
+    },
+    "controller.animation.mocap.posture": {
+      "initial_state": "standing",
+      "states": {
+        "standing": {
+          "animations": [
+            {"hurt": "query.property('mocap:is_hurt')"}
+          ],
+          "blend_transition": 0.12,
+          "transitions": [
+            {"sneaking": "query.property('mocap:is_sneaking')"},
+            {"swimming": "query.property('mocap:is_swimming')"}
+          ]
+        },
+        "sneaking": {
+          "animations": [
+            "sneaking",
+            {"hurt": "query.property('mocap:is_hurt')"}
+          ],
+          "blend_transition": 0.12,
+          "transitions": [
+            {"swimming": "query.property('mocap:is_swimming')"},
+            {"standing": "!query.property('mocap:is_sneaking')"}
+          ]
+        },
+        "swimming": {
+          "animations": ["swimming", "swimming_legs"],
+          "blend_transition": 0.12,
+          "transitions": [
+            {"standing": "!query.property('mocap:is_swimming')"}
+          ]
+        }
+      }
+    }
+  }
+}

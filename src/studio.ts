@@ -1,0 +1,176 @@
+import { Player } from "@minecraft/server";
+import type { MocapTrack } from "./types.js";
+import { saveLastRecording, startRecording, stopRecording } from "./recorder.js";
+import { playDraftTracks, stopPlayback } from "./player.js";
+import { makeTrack } from "./scenes.js";
+import { deleteRecording, saveScene } from "./storage.js";
+
+export interface StudioDraft {
+  active: boolean;
+  draftId: string;
+  tracks: MocapTrack[];
+  recordingClone: boolean;
+  activeDelayTick: number;
+}
+
+const draft: StudioDraft = {
+  active: false,
+  draftId: "",
+  tracks: [],
+  recordingClone: false,
+  activeDelayTick: 0
+};
+
+export function getStudioDraft(): StudioDraft {
+  return {
+    active: draft.active,
+    draftId: draft.draftId,
+    tracks: [...draft.tracks],
+    recordingClone: draft.recordingClone,
+    activeDelayTick: draft.activeDelayTick
+  };
+}
+
+export function startSingleTakeRecording(player: Player): boolean {
+  draft.recordingClone = false;
+  return startRecording(player);
+}
+
+export function startFreshStudioClone1(player: Player): string | undefined {
+  stopPlayback();
+  draft.active = true;
+  draft.draftId = `s${Date.now() % 100000}`;
+  draft.tracks = [];
+  draft.activeDelayTick = 0;
+  draft.recordingClone = true;
+  if (!startRecording(player)) {
+    draft.active = false;
+    draft.recordingClone = false;
+    return undefined;
+  }
+  return draft.draftId;
+}
+
+export function startNextStudioClone(player: Player, delayTick = 0): { ok: boolean; cloneNumber: number } {
+  if (!draft.active) return { ok: false, cloneNumber: 0 };
+  const tick = Math.max(0, Math.floor(delayTick));
+  draft.activeDelayTick = tick;
+  draft.recordingClone = true;
+
+  if (draft.tracks.length > 0) {
+    playDraftTracks(draft.tracks, ".studio_draft");
+  }
+  if (!startRecording(player)) {
+    draft.recordingClone = false;
+    return { ok: false, cloneNumber: draft.tracks.length + 1 };
+  }
+  return { ok: true, cloneNumber: draft.tracks.length + 1 };
+}
+
+export function saveCurrentStudioClone(
+  actorName: string,
+  skinId: number,
+  holdFinalPose: boolean
+): { cloneNumber: number; clipName: string } {
+  const rec = stopRecording();
+  stopPlayback();
+
+  const cloneNumber = draft.tracks.length + 1;
+  const clipName = `__st_${draft.draftId}_c${cloneNumber}`;
+  const cleanName = actorName.trim() || `Clone ${cloneNumber}`;
+
+  if (rec) {
+    saveLastRecording(clipName, true);
+    draft.tracks.push(
+      makeTrack(clipName, draft.activeDelayTick, { x: 0, y: 0, z: 0 }, cleanName, skinId, holdFinalPose)
+    );
+  }
+
+  draft.recordingClone = false;
+  draft.activeDelayTick = 0;
+
+  // Keep saved clones visible in-world paused so user sees exact staging
+  if (draft.tracks.length > 0) {
+    const previewTick = holdFinalPose ? 999999 : 0;
+    playDraftTracks(draft.tracks, ".studio_draft", previewTick);
+  }
+
+  return { cloneNumber, clipName };
+}
+
+export function finalizeStudioDraft(studioName: string): { name: string; count: number } {
+  stopPlayback();
+  const cleanName = studioName.trim() || `studio_${Date.now() % 10000}`;
+  const tracks = draft.tracks.map((t) => ({ ...t }));
+  saveScene({ name: cleanName, tracks });
+
+  draft.active = false;
+  draft.draftId = "";
+  draft.tracks = [];
+  draft.recordingClone = false;
+  draft.activeDelayTick = 0;
+
+  return { name: cleanName, count: tracks.length };
+}
+
+export function removeDraftClone(index: number): boolean {
+  if (index < 0 || index >= draft.tracks.length) return false;
+  const removed = draft.tracks.splice(index, 1)[0];
+  if (removed) deleteRecording(removed.recordingName);
+  if (draft.tracks.length > 0) {
+    playDraftTracks(draft.tracks, ".studio_draft", 0);
+  } else {
+    stopPlayback();
+  }
+  return true;
+}
+
+export function updateDraftClone(
+  index: number,
+  actorName: string,
+  skinId: number,
+  holdFinalPose: boolean
+): boolean {
+  const tr = draft.tracks[index];
+  if (!tr) return false;
+  tr.actorName = actorName.trim() || tr.actorName;
+  tr.skinId = Math.max(0, Math.min(9, Math.floor(skinId)));
+  tr.holdFinalPose = holdFinalPose;
+  if (draft.tracks.length > 0) {
+    playDraftTracks(draft.tracks, ".studio_draft", 0);
+  }
+  return true;
+}
+
+export function updateDraftCloneInPlace(
+  index: number,
+  actorName: string,
+  skinId: number,
+  holdFinalPose: boolean
+): boolean {
+  const tr = draft.tracks[index];
+  if (!tr) return false;
+  tr.actorName = actorName.trim() || tr.actorName;
+  tr.skinId = Math.max(0, Math.min(9, Math.floor(skinId)));
+  tr.holdFinalPose = holdFinalPose;
+  return true;
+}
+
+export function discardStudioDraft(): void {
+  stopPlayback();
+  for (const t of draft.tracks) {
+    deleteRecording(t.recordingName);
+  }
+  draft.active = false;
+  draft.draftId = "";
+  draft.tracks = [];
+  draft.recordingClone = false;
+  draft.activeDelayTick = 0;
+}
+
+export function stopSoloTake(): number {
+  const rec = stopRecording();
+  stopPlayback();
+  draft.recordingClone = false;
+  return rec?.frames.length ?? 0;
+}

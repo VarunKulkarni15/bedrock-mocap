@@ -1,0 +1,95 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.mocap.actor.head": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "variable.smooth_pitch",
+            "variable.smooth_yaw_off",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.torso": {
+      "loop": true,
+      "bones": {
+        "waist": {
+          "position": [
+            0.0,
+            "-0.8 * variable.smooth_land",
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            "math.clamp(variable.smooth_yaw_delta * -0.25, -12.0, 12.0)",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.idle_breath": {
+      "loop": true,
+      "bones": {
+        "leftArm": {
+          "rotation": [
+            0.0,
+            0.0,
+            "-((math.cos(variable.smooth_idle * 5.16) * 2.865) + 2.865)"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            0.0,
+            0.0,
+            "(math.cos(variable.smooth_idle * 5.16) * 2.865) + 2.865"
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.arms_eat": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-68.0 + math.sin(variable.smooth_idle * 72.0) * 10.0",
+            -28.0,
+            12.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.arms_aim": {
+      "loop": true,
+      "bones": {
+        "leftArm": {
+          "rotation": [
+            "-90.0 + variable.smooth_pitch - (query.property('mocap:is_sneaking') ? 15.0 : 0.0)",
+            "27.5 + variable.smooth_yaw_off",
+            0.0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-90.0 + variable.smooth_pitch - (query.property('mocap:is_sneaking') ? 15.0 : 0.0)",
+            "-5.0 + variable.smooth_yaw_off",
+            0.0
+          ]
+        },
+        "rightItem": {
+          "rotation": [0.0, -10.0, 0.0]
+        }
+      }
+    },
+    "animation.mocap.actor.hurt": {
+      "loop": true,
+      "bones": {
+        "body": {
+          "rotation": [-8.0, 0.0, 6.0]
+        }
+      }
+    }
+  }
+}

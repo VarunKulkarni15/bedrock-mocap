@@ -1,0 +1,19 @@
+{
+  "format_version": "1.21.50",
+  "minecraft:item": {
+    "description": {
+      "identifier": "mocap:playback_tool",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": false,
+      "minecraft:icon": "mocap_playback_tool",
+      "minecraft:display_name": {
+        "value": "Mocap Play / Freeze Pause"
+      }
+    }
+  }
+}

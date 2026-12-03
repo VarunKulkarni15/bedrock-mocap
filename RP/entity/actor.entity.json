@@ -1,0 +1,101 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "mocap:actor",
+      "materials": {
+        "default": "entity_alphatest",
+        "armor": "armor",
+        "armor_enchanted": "armor_enchanted"
+      },
+      "textures": {
+        "skin_0": "textures/entity/mocap/skin_0",
+        "skin_1": "textures/entity/mocap/skin_1",
+        "skin_2": "textures/entity/mocap/skin_2",
+        "skin_3": "textures/entity/mocap/skin_3",
+        "skin_4": "textures/entity/mocap/skin_4",
+        "skin_5": "textures/entity/mocap/skin_5",
+        "skin_6": "textures/entity/mocap/skin_6",
+        "skin_7": "textures/entity/mocap/skin_7",
+        "skin_8": "textures/entity/mocap/skin_8",
+        "skin_9": "textures/entity/mocap/skin_9"
+      },
+      "geometry": {
+        "default": "geometry.humanoid.custom"
+      },
+      "animations": {
+        "head": "animation.mocap.actor.head",
+        "torso": "animation.mocap.actor.torso",
+        "idle_breath": "animation.mocap.actor.idle_breath",
+        "move_arms": "animation.player.move.arms",
+        "move_legs": "animation.player.move.legs",
+        "holding": "animation.player.holding",
+        "attack_rotations": "animation.player.attack.rotations",
+        "arms_eat": "animation.mocap.actor.arms_eat",
+        "arms_aim": "animation.mocap.actor.arms_aim",
+        "shield_block_off": "animation.player.shield_block_off_hand",
+        "shield_block_main": "animation.player.shield_block_main_hand",
+        "fishing_rod": "animation.humanoid.fishing_rod",
+        "sneaking": "animation.player.sneaking",
+        "swimming": "animation.player.swim",
+        "swimming_legs": "animation.player.swim.legs",
+        "hurt": "animation.mocap.actor.hurt",
+        "ctrl_base": "controller.animation.mocap.base",
+        "ctrl_torso": "controller.animation.mocap.waist",
+        "ctrl_head": "controller.animation.mocap.head",
+        "ctrl_action": "controller.animation.mocap.action",
+        "ctrl_posture": "controller.animation.mocap.posture"
+      },
+      "scripts": {
+        "scale": "0.9375",
+        "initialize": [
+          "variable.is_first_person = 0.0;",
+          "variable.helmet_layer_visible = 1.0;",
+          "variable.chest_layer_visible = 1.0;",
+          "variable.leg_layer_visible = 1.0;",
+          "variable.boot_layer_visible = 1.0;",
+          "variable.gliding_speed_value = 1.0;",
+          "variable.tcos0 = 0.0;",
+          "variable.attack_time = 0.0;",
+          "variable.attack_body_rot_y = 0.0;",
+          "variable.item_use_normalized = 0.0;",
+          "variable.smooth_pitch = 0.0;",
+          "variable.smooth_yaw_off = 0.0;",
+          "variable.smooth_limb_swing = 0.0;",
+          "variable.smooth_limb_amt = 0.0;",
+          "variable.smooth_swing = 0.0;",
+          "variable.smooth_idle = 0.0;",
+          "variable.smooth_yaw_delta = 0.0;",
+          "variable.smooth_land = 0.0;"
+        ],
+        "pre_animation": [
+          "variable.dt = math.min(0.25, query.delta_time);",
+          "variable.alpha = query.property('mocap:is_paused') ? 1.0 : math.min(1.0, variable.dt * 26.0);",
+          "variable.head_alpha = query.property('mocap:is_paused') ? 1.0 : math.min(1.0, variable.dt * 42.0);",
+          "variable.smooth_pitch = variable.smooth_pitch + (query.property('mocap:head_pitch') - variable.smooth_pitch) * variable.head_alpha;",
+          "variable.smooth_yaw_off = variable.smooth_yaw_off + (query.property('mocap:head_yaw_offset') - variable.smooth_yaw_off) * variable.head_alpha;",
+          "variable.smooth_limb_amt = variable.smooth_limb_amt + (query.property('mocap:limb_amount') - variable.smooth_limb_amt) * variable.alpha;",
+          "variable.smooth_limb_swing = (query.property('mocap:is_paused') || math.abs(query.property('mocap:limb_swing') - variable.smooth_limb_swing) > 1.5) ? query.property('mocap:limb_swing') : (variable.smooth_limb_swing + (query.property('mocap:limb_swing') - variable.smooth_limb_swing) * variable.alpha);",
+          "variable.smooth_swing = (query.property('mocap:is_paused') || query.property('mocap:swing_progress') < variable.smooth_swing) ? query.property('mocap:swing_progress') : (variable.smooth_swing + (query.property('mocap:swing_progress') - variable.smooth_swing) * math.min(1.0, variable.dt * 30.0));",
+          "variable.smooth_idle = query.property('mocap:is_paused') ? query.property('mocap:idle_tick') : (variable.smooth_idle + variable.dt * 20.0);",
+          "variable.smooth_yaw_delta = variable.smooth_yaw_delta + (query.property('mocap:yaw_delta') - variable.smooth_yaw_delta) * variable.alpha;",
+          "variable.smooth_land = variable.smooth_land + (query.property('mocap:land_impact') - variable.smooth_land) * math.min(1.0, variable.dt * 28.0);",
+          "variable.attack_time = variable.smooth_swing;",
+          "variable.tcos0 = (math.cos(variable.smooth_limb_swing * 38.17) * (variable.smooth_limb_amt * 0.72)) * 57.3;",
+          "variable.attack_body_rot_y = math.sin(360.0 * math.sqrt(variable.attack_time)) * 5.0;"
+        ],
+        "animate": [
+          "ctrl_base",
+          "ctrl_torso",
+          "ctrl_head",
+          "ctrl_action",
+          "ctrl_posture"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.mocap.actor"
+      ],
+      "enable_attachables": true
+    }
+  }
+}

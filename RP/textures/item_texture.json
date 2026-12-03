@@ -1,0 +1,21 @@
+{
+  "resource_pack_name": "Bedrock Motion Capture",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "mocap_director_remote": {
+      "textures": "textures/items/director_remote"
+    },
+    "mocap_record_tool": {
+      "textures": "textures/items/record_tool"
+    },
+    "mocap_playback_tool": {
+      "textures": "textures/items/playback_tool"
+    },
+    "mocap_clone_tool": {
+      "textures": "textures/items/clone_tool"
+    },
+    "mocap_edit_tool": {
+      "textures": "textures/items/edit_tool"
+    }
+  }
+}

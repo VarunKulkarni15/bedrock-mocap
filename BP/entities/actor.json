@@ -1,0 +1,149 @@
+{
+  "format_version": "1.21.50",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "mocap:actor",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false,
+      "properties": {
+        "mocap:limb_swing": {
+          "type": "float",
+          "range": [0.0, 100000.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:limb_amount": {
+          "type": "float",
+          "range": [0.0, 1.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:swing_progress": {
+          "type": "float",
+          "range": [0.0, 1.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:idle_tick": {
+          "type": "float",
+          "range": [0.0, 1000000.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:head_pitch": {
+          "type": "float",
+          "range": [-90.0, 90.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:head_yaw_offset": {
+          "type": "float",
+          "range": [-60.0, 60.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:is_sneaking": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "mocap:is_sprinting": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "mocap:yaw_delta": {
+          "type": "float",
+          "range": [-45.0, 45.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:strafe": {
+          "type": "float",
+          "range": [-1.0, 1.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:land_impact": {
+          "type": "float",
+          "range": [0.0, 1.0],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "mocap:is_swimming": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "mocap:action_state": {
+          "type": "int",
+          "range": [0, 5],
+          "default": 0,
+          "client_sync": true
+        },
+        "mocap:is_hurt": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "mocap:is_paused": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "mocap:skin_id": {
+          "type": "int",
+          "range": [0, 9],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": ["mocap_actor", "inanimate"]
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.8
+      },
+      "minecraft:physics": {
+        "has_collision": false,
+        "has_gravity": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1.0
+      },
+      "minecraft:health": {
+        "value": 9999,
+        "max": 9999
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "override",
+            "deals_damage": true
+          },
+          {
+            "cause": "all",
+            "deals_damage": false
+          }
+        ]
+      },
+      "minecraft:tick_world": {
+        "radius": 2,
+        "never_despawn": true
+      },
+      "minecraft:equip_item": {},
+      "minecraft:nameable": {
+        "always_show": true,
+        "allow_name_tag_renaming": true
+      }
+    }
+  }
+}
