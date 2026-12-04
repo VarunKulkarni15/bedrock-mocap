@@ -34,6 +34,7 @@ import {
   makeTrack
 } from "./scenes.js";
 import { deleteRecording, listRecordings } from "./storage.js";
+import { toggleDirectorHide } from "./worldSelector.js";
 
 function ok(message: string): CustomCommandResult {
   return { status: CustomCommandStatus.Success, message };
@@ -59,6 +60,7 @@ function giveMocapKit(p: Player): void {
   container.setItem(2, new ItemStack("mocap:director_remote", 1));
   container.setItem(3, new ItemStack("mocap:playback_tool", 1));
   container.setItem(4, new ItemStack("mocap:edit_tool", 1));
+  container.setItem(5, new ItemStack("mocap:world_selector", 1));
   p.sendMessage(
     "§e[Mocap Note] Put §bBedrock Mocap [RP]§e ABOVE other packs for all 24 SimulatedPlayer skins. Using Actions & Stuff? Merge its .mcpack in §bdocs/index.html§e to keep BOTH animations + custom skins!"
   );
@@ -67,6 +69,20 @@ function giveMocapKit(p: Player): void {
 export function registerCommands(): void {
   system.beforeEvents.startup.subscribe((ev) => {
     const reg = ev.customCommandRegistry;
+
+    reg.registerCommand(
+      {
+        name: "mocap:hide",
+        description: "Toggle Director Hide (invisibility + hide hotbar tools)",
+        permissionLevel: CommandPermissionLevel.GameDirectors
+      },
+      (origin) => {
+        const p = actorPlayer(origin);
+        if (!p) return fail("Player required.");
+        const hidden = toggleDirectorHide(p);
+        return ok(hidden ? "Director Hide ON." : "Director Hide OFF.");
+      }
+    );
 
     reg.registerCommand(
       {
@@ -211,8 +227,7 @@ export function registerCommands(): void {
           { name: "yOffset", type: CustomCommandParamType.Float },
           { name: "zOffset", type: CustomCommandParamType.Float },
           { name: "actorName", type: CustomCommandParamType.String },
-          { name: "skinId", type: CustomCommandParamType.Integer },
-          { name: "capeId", type: CustomCommandParamType.Integer }
+          { name: "skinId", type: CustomCommandParamType.Integer }
         ]
       },
       (
@@ -224,8 +239,7 @@ export function registerCommands(): void {
         yOff = 0,
         zOff = 0,
         actorName = "",
-        skinId = 0,
-        capeId = 0
+        skinId = 0
       ) => {
         const scene = addTrackToScene(
           sceneName,
@@ -237,7 +251,7 @@ export function registerCommands(): void {
             skinId,
             false,
             false,
-            capeId
+            0
           )
         );
         return ok(`Added '${recName}' to '.${scene.name}' (${scene.tracks.length} tracks).`);
@@ -312,6 +326,8 @@ export function registerCommands(): void {
     } else if (cmd === "scene_info" && parts[0] && srcPlayer) {
       const sc = loadScene(parts[0]);
       srcPlayer.sendMessage(sc ? JSON.stringify(sc) : "Scene not found.");
+    } else if (cmd === "hide" && srcPlayer) {
+      toggleDirectorHide(srcPlayer);
     }
   });
 }

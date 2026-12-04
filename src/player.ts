@@ -73,6 +73,7 @@ interface ActiveTrack {
   smoothPitch?: number;
   smoothYaw?: number;
   lastSwingPlayTick: number;
+  wasMoving?: boolean;
 }
 
 interface PlaybackState {
@@ -109,7 +110,12 @@ const NON_LIVING_MOB_TYPES = new Set([
 export type PlaybackMode = "simulated" | "mannequin";
 
 let playback: PlaybackState | undefined;
-let playbackMode: PlaybackMode = "simulated";
+// Default to Mannequin so clones, single takes AND static NPCs all show their
+// chosen custom skins (0-23) + capes (1-31). "Real Player" (SimulatedPlayer) mode
+// is still available via the Director toggle, but it can't show custom skins unless
+// the fragile player.entity.json override is present (which conflicts with native
+// F5 animations on 1.26.65 - see HANDOFF.md section 5).
+let playbackMode: PlaybackMode = "mannequin";
 let warnedBetaFallback = false;
 let playerHooksInitialized = false;
 
@@ -563,13 +569,127 @@ function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension)
   }
 }
 
+/**
+ * Smooth, velocity-matching steering for a SimulatedPlayer clone.
+ *
+ * Instead of shoving the clone with per-tick position error impulses (which fight the
+ * engine's own walk physics and cause the "rubber-band / low-ping" jitter), we converge
+ * the clone's *velocity* onto the recorded trajectory:
+ *   - Grounded  -> native `move()` paced to the recorded speed (engine handles friction).
+ *   - Airborne  -> keep the recorded ballistic arc so parkour gaps are cleared, not snapped.
+ *   - Swimming  -> steer toward the recorded line with gentle buoyancy.
+ *   - Flying    -> match recorded 3D velocity directly.
+ * `active.wasMoving` gives stop/start hysteresis so the clone never micro-stutters.
+ */
+function steerSimulatedPlayer(
+  sim: SimulatedPlayer,
+  active: ActiveTrack,
+  worldPos: Vec3,
+  steerPos: Vec3,
+  recordedVel: Vec3 | undefined,
+  frame: MocapFrame
+): void {
+  const cur = sim.location;
+  const inWater = Boolean(frame.flags.isSwimming) || sim.isInWater;
+
+  // Recorded per-tick velocity (blocks/tick). Script-API velocity is also blocks/tick,
+  // so we can converge onto the recorded motion directly rather than guessing gains.
+  const rvx = recordedVel ? recordedVel.x : 0;
+  const rvy = recordedVel ? recordedVel.y : 0;
+  const rvz = recordedVel ? recordedVel.z : 0;
+  const rHoriz = Math.hypot(rvx, rvz);
+
+  const stepX = steerPos.x - cur.x;
+  const stepZ = steerPos.z - cur.z;
+  const stepHoriz = Math.hypot(stepX, stepZ);
+  const errX = worldPos.x - cur.x;
+  const errY = worldPos.y - cur.y;
+  const errZ = worldPos.z - cur.z;
+  const horizErr = Math.hypot(errX, errZ);
+  const curVel = sim.getVelocity();
+
+  // Creative flight: match full 3D recorded velocity.
+  if (frame.flags.isFlying) {
+    sim.fly();
+    sim.applyImpulse({
+      x: (rvx - curVel.x) * 0.55,
+      y: (rvy - curVel.y) * 0.55,
+      z: (rvz - curVel.z) * 0.55
+    });
+    active.wasMoving = rHoriz > 0.02;
+    return;
+  }
+  sim.stopFlying();
+
+  // Swimming: walk toward the recorded line; buoyancy only nudges the vertical error.
+  if (inWater) {
+    if (rHoriz > 0.02 && stepHoriz > 0.015) {
+      sim.move(stepX / stepHoriz, stepZ / stepHoriz, frame.flags.isSwimming ? 1.0 : 0.8);
+    }
+    sim.applyImpulse({
+      x: (rvx - curVel.x) * 0.4 + errX * 0.05,
+      y: (errY > 0.1 ? 0.02 : errY < -0.1 ? -0.02 : 0) - curVel.y * 0.3,
+      z: (rvz - curVel.z) * 0.4 + errZ * 0.05
+    });
+    active.wasMoving = rHoriz > 0.02;
+    return;
+  }
+
+  // Airborne: preserve the recorded ballistic arc (parkour) by converging horizontal
+  // velocity onto the recording; leave gravity alone unless we drift far off the height.
+  if (!sim.isOnGround) {
+    const vyCorr = Math.abs(errY) > 0.3 ? (rvy - curVel.y) * 0.35 : 0;
+    sim.applyImpulse({
+      x: (rvx - curVel.x) * 0.5,
+      y: vyCorr,
+      z: (rvz - curVel.z) * 0.5
+    });
+    active.wasMoving = rHoriz > 0.02;
+    return;
+  }
+
+  // Grounded.
+  const moving = rHoriz > 0.025 || horizErr > 0.25;
+  if (moving) {
+    // Jump only when the recording genuinely rises ahead (stairs / ledges / jumps).
+    if (rvy > 0.11 && rHoriz > 0.02) sim.jump();
+    if (stepHoriz > 0.02) {
+      // Sprint/sneak scalars are applied by the engine internally, so pass full input for them.
+      let pace = 1.0;
+      if (!frame.flags.isSprinting && !frame.flags.isSneaking) {
+        pace = Math.max(0.45, Math.min(1.0, rHoriz / 0.22));
+      }
+      sim.move(stepX / stepHoriz, stepZ / stepHoriz, pace);
+    }
+    // Light horizontal correction only when we have slipped off the recorded line.
+    if (horizErr > 0.5) {
+      sim.applyImpulse({
+        x: (rvx - curVel.x) * 0.2 + errX * 0.1,
+        y: 0,
+        z: (rvz - curVel.z) * 0.2 + errZ * 0.1
+      });
+    }
+    active.wasMoving = true;
+  } else {
+    // Issue stopMoving only once so we never stop/start across adjacent ticks.
+    if (active.wasMoving) {
+      sim.stopMoving();
+      active.wasMoving = false;
+    }
+    if (horizErr > 0.5) {
+      sim.applyImpulse({ x: errX * 0.15 - curVel.x * 0.3, y: 0, z: errZ * 0.15 - curVel.z * 0.3 });
+    }
+  }
+}
+
 function applyActorFrame(
   active: ActiveTrack,
   frame: MocapFrame,
   dim: Dimension,
   paused: boolean,
   forceSnap = false,
-  steerPos?: Vec3
+  steerPos?: Vec3,
+  recordedVel?: Vec3
 ): void {
   const off = active.track.offset;
   const worldPos: Vec3 = {
@@ -622,7 +742,7 @@ function applyActorFrame(
     const lookPt = lookTargetFromRot(sim.location, targetRot, frame.flags.isSneaking);
     const inWater = Boolean(frame.flags.isSwimming) || sim.isInWater;
 
-    if (paused || forceSnap || !active.firstApplied || dist > 2.2) {
+    if (paused || forceSnap || !active.firstApplied || dist > 6.0) {
       try {
         if (paused && !frame.flags.isFlying && !sim.isOnGround && !inWater) sim.fly();
         else if (!paused && !frame.flags.isFlying) sim.stopFlying();
@@ -637,82 +757,13 @@ function applyActorFrame(
       active.firstApplied = true;
     } else {
       try {
-        if (frame.flags.isFlying) sim.fly();
-        else sim.stopFlying();
-
-        if (!frame.flags.isFlying && !inWater && sim.isOnGround && dy > 0.14) {
-          sim.jump();
-        }
-
-        const errX = worldPos.x - cur.x;
-        const errY = worldPos.y - cur.y;
-        const errZ = worldPos.z - cur.z;
-        const horizErr = Math.hypot(errX, errZ);
-        const stepX = targetVelPos.x - cur.x;
-        const stepZ = targetVelPos.z - cur.z;
-        const stepHoriz = Math.hypot(stepX, stepZ);
-        const isMovingHoriz = frame.limbSwingAmount > 0.04 || horizErr > 0.12;
-
-        if (!frame.flags.isFlying && !inWater) {
-          if (isMovingHoriz && stepHoriz > 0.015) {
-            const moveSpeed = frame.flags.isSprinting
-              ? 1.0
-              : frame.flags.isSneaking
-                ? 0.5
-                : Math.min(1.0, Math.max(0.45, frame.limbSwingAmount));
-            sim.move(stepX / stepHoriz, stepZ / stepHoriz, moveSpeed);
-            if (horizErr > 0.35) {
-              const curVel = sim.getVelocity();
-              sim.applyImpulse({
-                x: (errX * 0.45 - curVel.x) * 0.5,
-                y: 0,
-                z: (errZ * 0.45 - curVel.z) * 0.5
-              });
-            }
-          } else {
-            sim.stopMoving();
-            if (horizErr > 0.15) {
-              const curVel = sim.getVelocity();
-              sim.applyImpulse({
-                x: errX * 0.4 - curVel.x * 0.5,
-                y: 0,
-                z: errZ * 0.4 - curVel.z * 0.5
-              });
-            }
-          }
-        } else if (inWater && !frame.flags.isFlying) {
-          if (isMovingHoriz && stepHoriz > 0.015) {
-            sim.move(stepX / stepHoriz, stepZ / stepHoriz, frame.flags.isSwimming ? 1.0 : 0.75);
-          } else {
-            sim.stopMoving();
-          }
-          const curVel = sim.getVelocity();
-          const wantVy = Math.abs(errY) > 0.08 ? Math.max(-0.26, Math.min(0.28, errY * 0.42)) : 0;
-          if (horizErr > 0.25 || Math.abs(errY) > 0.08) {
-            sim.applyImpulse({
-              x: (errX * 0.45 - curVel.x) * 0.45,
-              y: wantVy - curVel.y * 0.35,
-              z: (errZ * 0.45 - curVel.z) * 0.45
-            });
-          }
-        } else {
-          sim.stopMoving();
-          const curVel = sim.getVelocity();
-          const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
-          const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
-          const wantVy = (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65;
-          sim.applyImpulse({
-            x: (leadVx - curVel.x) * 0.7,
-            y: wantVy - curVel.y,
-            z: (leadVz - curVel.z) * 0.7
-          });
-        }
+        steerSimulatedPlayer(sim, active, worldPos, targetVelPos, recordedVel, frame);
       } catch {
         sim.teleport(worldPos, { rotation: rot });
       }
 
       try {
-        sim.lookAtLocation(lookPt, LookDuration.Instant);
+        sim.setRotation(targetRot);
       } catch {
         // Ignore look error
       }
@@ -1360,7 +1411,8 @@ function startEngine(label: string, dimensionId: string, activeTracks: ActiveTra
     if (!playback || playback.paused) return;
     const dim = world.getDimension(playback.dimensionId);
 
-    for (const tr of playback.tracks) {
+    for (let ti = 0; ti < playback.tracks.length; ti++) {
+      const tr = playback.tracks[ti];
       const localTick = playback.cursor - tr.track.startDelayTicks;
       if (localTick < 0) continue;
 
@@ -1375,9 +1427,22 @@ function startEngine(label: string, dimensionId: string, activeTracks: ActiveTra
         continue;
       }
 
+      const framesLen = tr.recording.frames.length;
       const frame = sampleFrame(tr.recording.frames, localTick);
-      const nextFrame = sampleFrame(tr.recording.frames, localTick + Math.max(3, playback.speed * 4));
-      applyActorFrame(tr, frame, dim, false, false, nextFrame.pos);
+      // Predictive steering: sample a stable point a few ticks ahead so the heading never
+      // wobbles tick-to-tick, and derive the recorded per-tick velocity from it so the
+      // controller can pace the clone to the exact recorded speed.
+      const wantAhead = Math.max(4, Math.min(10, Math.round(6 * playback.speed)));
+      const ahead = Math.max(1, Math.min(wantAhead, framesLen - 1 - Math.floor(localTick)));
+      const steerFrame = sampleFrame(tr.recording.frames, localTick + ahead);
+      const recordedVel: Vec3 = {
+        x: (steerFrame.pos.x - frame.pos.x) / ahead,
+        y: (steerFrame.pos.y - frame.pos.y) / ahead,
+        z: (steerFrame.pos.z - frame.pos.z) / ahead
+      };
+      // Only sync nearby world mobs from the first active track to avoid N-clone duplication/lag
+      const frameForApply = ti === 0 ? frame : { ...frame, mobs: undefined };
+      applyActorFrame(tr, frameForApply, dim, false, false, steerFrame.pos, recordedVel);
       applyBlockAndMobEventsUpTo(tr, localTick, dim);
     }
 

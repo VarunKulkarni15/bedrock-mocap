@@ -16,6 +16,9 @@
     },
     "mocap_edit_tool": {
       "textures": "textures/items/edit_tool"
+    },
+    "mocap_world_selector": {
+      "textures": "textures/items/world_selector"
     }
   }
 }

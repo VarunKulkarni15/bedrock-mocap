@@ -5,16 +5,27 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && node scripts/build.mjs",
+    "check:server": "tsc -p tsconfig.server.json",
+    "scan": "tsx tools/world-scanner.ts",
+    "start": "tsx proxy/router.ts",
     "deploy": "npm run build && node scripts/deploy.mjs",
     "package": "npm run build && node scripts/package-release.mjs"
   },
   "dependencies": {
     "@minecraft/server": "^2.1.0",
     "@minecraft/server-gametest": "1.0.0-beta.1.26.65-stable",
-    "@minecraft/server-ui": "^2.0.0"
+    "@minecraft/server-ui": "^2.0.0",
+    "adm-zip": "^0.6.1",
+    "bedrock-protocol": "^3.61.0",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
   },
   "devDependencies": {
+    "@types/adm-zip": "^0.5.8",
+    "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
     "esbuild": "^0.25.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.8.2"
   }
 }

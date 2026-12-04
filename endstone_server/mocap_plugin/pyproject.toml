@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "endstone-mocap"
+version = "0.1.0"
+description = "Auto-OP, Multi-World Switcher, and Packet Studio plugin for Bedrock Mocap on Endstone"
+requires-python = ">=3.10"
+
+[project.entry-points."endstone"]
+mocap = "mocap_endstone:MocapEndstonePlugin"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,5 +1,5 @@
 // src/main.ts
-import { system as system4, world as world4 } from "@minecraft/server";
+import { system as system4, world as world5 } from "@minecraft/server";
 
 // src/recorder.ts
 import {
@@ -1001,7 +1001,7 @@ var NON_LIVING_MOB_TYPES = /* @__PURE__ */ new Set([
   "minecraft:tnt_minecart"
 ]);
 var playback;
-var playbackMode = "simulated";
+var playbackMode = "mannequin";
 var warnedBetaFallback = false;
 var playerHooksInitialized = false;
 function ensurePlayerPlaybackHooks() {
@@ -1424,7 +1424,83 @@ function spawnActorForTrack(active2, worldPos, dim) {
     return false;
   }
 }
-function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPos) {
+function steerSimulatedPlayer(sim, active2, worldPos, steerPos, recordedVel, frame) {
+  const cur = sim.location;
+  const inWater = Boolean(frame.flags.isSwimming) || sim.isInWater;
+  const rvx = recordedVel ? recordedVel.x : 0;
+  const rvy = recordedVel ? recordedVel.y : 0;
+  const rvz = recordedVel ? recordedVel.z : 0;
+  const rHoriz = Math.hypot(rvx, rvz);
+  const stepX = steerPos.x - cur.x;
+  const stepZ = steerPos.z - cur.z;
+  const stepHoriz = Math.hypot(stepX, stepZ);
+  const errX = worldPos.x - cur.x;
+  const errY = worldPos.y - cur.y;
+  const errZ = worldPos.z - cur.z;
+  const horizErr = Math.hypot(errX, errZ);
+  const curVel = sim.getVelocity();
+  if (frame.flags.isFlying) {
+    sim.fly();
+    sim.applyImpulse({
+      x: (rvx - curVel.x) * 0.55,
+      y: (rvy - curVel.y) * 0.55,
+      z: (rvz - curVel.z) * 0.55
+    });
+    active2.wasMoving = rHoriz > 0.02;
+    return;
+  }
+  sim.stopFlying();
+  if (inWater) {
+    if (rHoriz > 0.02 && stepHoriz > 0.015) {
+      sim.move(stepX / stepHoriz, stepZ / stepHoriz, frame.flags.isSwimming ? 1 : 0.8);
+    }
+    sim.applyImpulse({
+      x: (rvx - curVel.x) * 0.4 + errX * 0.05,
+      y: (errY > 0.1 ? 0.02 : errY < -0.1 ? -0.02 : 0) - curVel.y * 0.3,
+      z: (rvz - curVel.z) * 0.4 + errZ * 0.05
+    });
+    active2.wasMoving = rHoriz > 0.02;
+    return;
+  }
+  if (!sim.isOnGround) {
+    const vyCorr = Math.abs(errY) > 0.3 ? (rvy - curVel.y) * 0.35 : 0;
+    sim.applyImpulse({
+      x: (rvx - curVel.x) * 0.5,
+      y: vyCorr,
+      z: (rvz - curVel.z) * 0.5
+    });
+    active2.wasMoving = rHoriz > 0.02;
+    return;
+  }
+  const moving = rHoriz > 0.025 || horizErr > 0.25;
+  if (moving) {
+    if (rvy > 0.11 && rHoriz > 0.02) sim.jump();
+    if (stepHoriz > 0.02) {
+      let pace = 1;
+      if (!frame.flags.isSprinting && !frame.flags.isSneaking) {
+        pace = Math.max(0.45, Math.min(1, rHoriz / 0.22));
+      }
+      sim.move(stepX / stepHoriz, stepZ / stepHoriz, pace);
+    }
+    if (horizErr > 0.5) {
+      sim.applyImpulse({
+        x: (rvx - curVel.x) * 0.2 + errX * 0.1,
+        y: 0,
+        z: (rvz - curVel.z) * 0.2 + errZ * 0.1
+      });
+    }
+    active2.wasMoving = true;
+  } else {
+    if (active2.wasMoving) {
+      sim.stopMoving();
+      active2.wasMoving = false;
+    }
+    if (horizErr > 0.5) {
+      sim.applyImpulse({ x: errX * 0.15 - curVel.x * 0.3, y: 0, z: errZ * 0.15 - curVel.z * 0.3 });
+    }
+  }
+}
+function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPos, recordedVel) {
   const off = active2.track.offset;
   const worldPos = {
     x: frame.pos.x + off.x,
@@ -1467,7 +1543,7 @@ function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPo
     }
     const lookPt = lookTargetFromRot(sim.location, targetRot, frame.flags.isSneaking);
     const inWater = Boolean(frame.flags.isSwimming) || sim.isInWater;
-    if (paused || forceSnap || !active2.firstApplied || dist > 2.2) {
+    if (paused || forceSnap || !active2.firstApplied || dist > 6) {
       try {
         if (paused && !frame.flags.isFlying && !sim.isOnGround && !inWater) sim.fly();
         else if (!paused && !frame.flags.isFlying) sim.stopFlying();
@@ -1484,74 +1560,12 @@ function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPo
       active2.firstApplied = true;
     } else {
       try {
-        if (frame.flags.isFlying) sim.fly();
-        else sim.stopFlying();
-        if (!frame.flags.isFlying && !inWater && sim.isOnGround && dy > 0.14) {
-          sim.jump();
-        }
-        const errX = worldPos.x - cur.x;
-        const errY = worldPos.y - cur.y;
-        const errZ = worldPos.z - cur.z;
-        const horizErr = Math.hypot(errX, errZ);
-        const stepX = targetVelPos.x - cur.x;
-        const stepZ = targetVelPos.z - cur.z;
-        const stepHoriz = Math.hypot(stepX, stepZ);
-        const isMovingHoriz = frame.limbSwingAmount > 0.04 || horizErr > 0.12;
-        if (!frame.flags.isFlying && !inWater) {
-          if (isMovingHoriz && stepHoriz > 0.015) {
-            const moveSpeed = frame.flags.isSprinting ? 1 : frame.flags.isSneaking ? 0.5 : Math.min(1, Math.max(0.45, frame.limbSwingAmount));
-            sim.move(stepX / stepHoriz, stepZ / stepHoriz, moveSpeed);
-            if (horizErr > 0.35) {
-              const curVel = sim.getVelocity();
-              sim.applyImpulse({
-                x: (errX * 0.45 - curVel.x) * 0.5,
-                y: 0,
-                z: (errZ * 0.45 - curVel.z) * 0.5
-              });
-            }
-          } else {
-            sim.stopMoving();
-            if (horizErr > 0.15) {
-              const curVel = sim.getVelocity();
-              sim.applyImpulse({
-                x: errX * 0.4 - curVel.x * 0.5,
-                y: 0,
-                z: errZ * 0.4 - curVel.z * 0.5
-              });
-            }
-          }
-        } else if (inWater && !frame.flags.isFlying) {
-          if (isMovingHoriz && stepHoriz > 0.015) {
-            sim.move(stepX / stepHoriz, stepZ / stepHoriz, frame.flags.isSwimming ? 1 : 0.75);
-          } else {
-            sim.stopMoving();
-          }
-          const curVel = sim.getVelocity();
-          const wantVy = Math.abs(errY) > 0.08 ? Math.max(-0.26, Math.min(0.28, errY * 0.42)) : 0;
-          if (horizErr > 0.25 || Math.abs(errY) > 0.08) {
-            sim.applyImpulse({
-              x: (errX * 0.45 - curVel.x) * 0.45,
-              y: wantVy - curVel.y * 0.35,
-              z: (errZ * 0.45 - curVel.z) * 0.45
-            });
-          }
-        } else {
-          sim.stopMoving();
-          const curVel = sim.getVelocity();
-          const leadVx = (targetVelPos.x - worldPos.x) * 0.25 + errX * 0.65;
-          const leadVz = (targetVelPos.z - worldPos.z) * 0.25 + errZ * 0.65;
-          const wantVy = (targetVelPos.y - worldPos.y) * 0.25 + errY * 0.65;
-          sim.applyImpulse({
-            x: (leadVx - curVel.x) * 0.7,
-            y: wantVy - curVel.y,
-            z: (leadVz - curVel.z) * 0.7
-          });
-        }
+        steerSimulatedPlayer(sim, active2, worldPos, targetVelPos, recordedVel, frame);
       } catch {
         sim.teleport(worldPos, { rotation: rot });
       }
       try {
-        sim.lookAtLocation(lookPt, LookDuration.Instant);
+        sim.setRotation(targetRot);
       } catch {
       }
       if (frame.swingProgress > 0.01 && Math.floor(frame.idleTick ?? 0) >= 0) {
@@ -2168,7 +2182,8 @@ function startEngine(label, dimensionId, activeTracks) {
   state.runId = system2.runInterval(() => {
     if (!playback || playback.paused) return;
     const dim = world3.getDimension(playback.dimensionId);
-    for (const tr of playback.tracks) {
+    for (let ti = 0; ti < playback.tracks.length; ti++) {
+      const tr = playback.tracks[ti];
       const localTick = playback.cursor - tr.track.startDelayTicks;
       if (localTick < 0) continue;
       if (localTick >= tr.recording.frames.length) {
@@ -2181,9 +2196,18 @@ function startEngine(label, dimensionId, activeTracks) {
         }
         continue;
       }
+      const framesLen = tr.recording.frames.length;
       const frame = sampleFrame(tr.recording.frames, localTick);
-      const nextFrame = sampleFrame(tr.recording.frames, localTick + Math.max(3, playback.speed * 4));
-      applyActorFrame(tr, frame, dim, false, false, nextFrame.pos);
+      const wantAhead = Math.max(4, Math.min(10, Math.round(6 * playback.speed)));
+      const ahead = Math.max(1, Math.min(wantAhead, framesLen - 1 - Math.floor(localTick)));
+      const steerFrame = sampleFrame(tr.recording.frames, localTick + ahead);
+      const recordedVel = {
+        x: (steerFrame.pos.x - frame.pos.x) / ahead,
+        y: (steerFrame.pos.y - frame.pos.y) / ahead,
+        z: (steerFrame.pos.z - frame.pos.z) / ahead
+      };
+      const frameForApply = ti === 0 ? frame : { ...frame, mobs: void 0 };
+      applyActorFrame(tr, frameForApply, dim, false, false, steerFrame.pos, recordedVel);
       applyBlockAndMobEventsUpTo(tr, localTick, dim);
     }
     playback.cursor += playback.speed;
@@ -2584,8 +2608,8 @@ import {
   CommandPermissionLevel,
   CustomCommandParamType,
   CustomCommandStatus,
-  EntityComponentTypes as EntityComponentTypes3,
-  ItemStack as ItemStack3,
+  EntityComponentTypes as EntityComponentTypes4,
+  ItemStack as ItemStack4,
   system as system3
 } from "@minecraft/server";
 
@@ -2623,6 +2647,383 @@ function makeTrack(recordingName, startDelayTicks = 0, offset = { x: 0, y: 0, z:
   };
 }
 
+// src/worldSelector.ts
+import {
+  EntityComponentTypes as EntityComponentTypes3,
+  ItemStack as ItemStack3,
+  world as world4
+} from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
+
+// src/generated_worlds.ts
+var GENERATED_WORLDS = [
+  {
+    "index": 0,
+    "id": "z5JxEe4Ncvk",
+    "name": "Fisherman",
+    "iconPath": "textures/ui/worlds/z5JxEe4Ncvk",
+    "port": 19133
+  },
+  {
+    "index": 1,
+    "id": "MmnS6Dpkll8",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/MmnS6Dpkll8",
+    "port": 19134
+  },
+  {
+    "index": 2,
+    "id": "5XfmhoyywUI",
+    "name": "map 6",
+    "iconPath": "textures/ui/worlds/5XfmhoyywUI",
+    "port": 19135
+  },
+  {
+    "index": 3,
+    "id": "73MSyTAREEo",
+    "name": "My World (3)",
+    "iconPath": "textures/ui/worlds/73MSyTAREEo",
+    "port": 19136
+  },
+  {
+    "index": 4,
+    "id": "5MctEuikldk",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/5MctEuikldk",
+    "port": 19137
+  },
+  {
+    "index": 5,
+    "id": "q6D78-sYIdg",
+    "name": "Old Japanese Town in the Cherry Biome",
+    "iconPath": "textures/ui/worlds/q6D78-sYIdg",
+    "port": 19138
+  },
+  {
+    "index": 6,
+    "id": "CH_9L3C53Mw",
+    "name": "ideal world (1)",
+    "iconPath": "textures/ui/worlds/CH_9L3C53Mw",
+    "port": 19139
+  },
+  {
+    "index": 7,
+    "id": "z8BamYi_JL8",
+    "name": "world-5",
+    "iconPath": "textures/ui/worlds/z8BamYi_JL8",
+    "port": 19140
+  },
+  {
+    "index": 8,
+    "id": "72XJmz5RCl4",
+    "name": "Hive Games",
+    "iconPath": "textures/ui/worlds/72XJmz5RCl4",
+    "port": 19141
+  },
+  {
+    "index": 9,
+    "id": "XPgLz9qlN0I",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/XPgLz9qlN0I",
+    "port": 19142
+  },
+  {
+    "index": 10,
+    "id": "yX64mEpS2kE",
+    "name": "ctf lobby (imported)",
+    "iconPath": "textures/ui/worlds/yX64mEpS2kE",
+    "port": 19143
+  },
+  {
+    "index": 11,
+    "id": "oPX1_MJhJmk",
+    "name": "world-8 (imported)",
+    "iconPath": "textures/ui/worlds/oPX1_MJhJmk",
+    "port": 19144
+  },
+  {
+    "index": 12,
+    "id": "AaQeAcf9Exc",
+    "name": "mapctff",
+    "iconPath": "textures/ui/worlds/AaQeAcf9Exc",
+    "port": 19145
+  },
+  {
+    "index": 13,
+    "id": "BJTrxXznGyU",
+    "name": "world-6",
+    "iconPath": "textures/ui/worlds/BJTrxXznGyU",
+    "port": 19146
+  },
+  {
+    "index": 14,
+    "id": "eQmn6AmvB30",
+    "name": "world-4",
+    "iconPath": "textures/ui/worlds/eQmn6AmvB30",
+    "port": 19147
+  },
+  {
+    "index": 15,
+    "id": "Le3sKrSS8Ns",
+    "name": "world-1",
+    "iconPath": "textures/ui/worlds/Le3sKrSS8Ns",
+    "port": 19148
+  },
+  {
+    "index": 16,
+    "id": "KwuyqhD1Zss",
+    "name": "fh2",
+    "iconPath": "textures/ui/worlds/KwuyqhD1Zss",
+    "port": 19149
+  },
+  {
+    "index": 17,
+    "id": "kZ1XvQI_lY0",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/kZ1XvQI_lY0",
+    "port": 19150
+  },
+  {
+    "index": 18,
+    "id": "n6U5wNAPomc",
+    "name": "ideal world",
+    "iconPath": "textures/ui/worlds/n6U5wNAPomc",
+    "port": 19151
+  },
+  {
+    "index": 19,
+    "id": "AVqwZaKcHpc",
+    "name": "My World (2)",
+    "iconPath": "textures/ui/worlds/AVqwZaKcHpc",
+    "port": 19152
+  },
+  {
+    "index": 20,
+    "id": "welMuQGPizo",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/welMuQGPizo",
+    "port": 19153
+  },
+  {
+    "index": 21,
+    "id": "FjX8iRggEyw",
+    "name": "End transformation",
+    "iconPath": "textures/ui/worlds/FjX8iRggEyw",
+    "port": 19154
+  },
+  {
+    "index": 22,
+    "id": "Agk20sGR6bs",
+    "name": "\xA7l\xA7aJapanese \xA7cVillage",
+    "iconPath": "textures/ui/worlds/Agk20sGR6bs",
+    "port": 19155
+  },
+  {
+    "index": 23,
+    "id": "CXu7Sm1sO_Q",
+    "name": "Medieval Town",
+    "iconPath": "textures/ui/worlds/CXu7Sm1sO_Q",
+    "port": 19156
+  },
+  {
+    "index": 24,
+    "id": "49oLAd_gflo",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/49oLAd_gflo",
+    "port": 19157
+  },
+  {
+    "index": 25,
+    "id": "09StBfNq6ZA",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/09StBfNq6ZA",
+    "port": 19158
+  },
+  {
+    "index": 26,
+    "id": "hJ0E-lRizOk",
+    "name": "Old Japanese Town in the Cherry Biome",
+    "iconPath": "textures/ui/worlds/hJ0E-lRizOk",
+    "port": 19159
+  },
+  {
+    "index": 27,
+    "id": "9IIXCvOuO1w",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/9IIXCvOuO1w",
+    "port": 19160
+  },
+  {
+    "index": 28,
+    "id": "FKjDW3WLPZo",
+    "name": "Wheatfields",
+    "iconPath": "textures/ui/worlds/FKjDW3WLPZo",
+    "port": 19161
+  },
+  {
+    "index": 29,
+    "id": "4QUzIwUuzSQ",
+    "name": "The Hive - floral",
+    "iconPath": "textures/ui/worlds/4QUzIwUuzSQ",
+    "port": 19162
+  },
+  {
+    "index": 30,
+    "id": "MGqsG97xgmQ",
+    "name": "Hidden Leaf Village",
+    "iconPath": "textures/ui/worlds/MGqsG97xgmQ",
+    "port": 19163
+  },
+  {
+    "index": 31,
+    "id": "fEZJUQn4gRo",
+    "name": "Mundo chinobi 2.0",
+    "iconPath": "textures/ui/worlds/fEZJUQn4gRo",
+    "port": 19164
+  },
+  {
+    "index": 32,
+    "id": "zOh8UI3dF4A",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/zOh8UI3dF4A",
+    "port": 19165
+  },
+  {
+    "index": 33,
+    "id": "wU5LnOdQ5yk",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/wU5LnOdQ5yk",
+    "port": 19166
+  },
+  {
+    "index": 34,
+    "id": "UQB6zL6b758",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/UQB6zL6b758",
+    "port": 19167
+  },
+  {
+    "index": 35,
+    "id": "tp0qlwbdZJs",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/tp0qlwbdZJs",
+    "port": 19168
+  },
+  {
+    "index": 36,
+    "id": "MsySVmrSWiE",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/MsySVmrSWiE",
+    "port": 19169
+  },
+  {
+    "index": 37,
+    "id": "Kg-0pj4Q2jU",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/Kg-0pj4Q2jU",
+    "port": 19170
+  },
+  {
+    "index": 38,
+    "id": "HntYHuK0w0M",
+    "name": "One Block | MCPEML",
+    "iconPath": "textures/ui/worlds/HntYHuK0w0M",
+    "port": 19171
+  },
+  {
+    "index": 39,
+    "id": "AxeYukskbEw",
+    "name": "My World",
+    "iconPath": "textures/ui/worlds/AxeYukskbEw",
+    "port": 19172
+  },
+  {
+    "index": 40,
+    "id": "5xbIDnrOZkc",
+    "name": "My World (1)",
+    "iconPath": "textures/ui/worlds/5xbIDnrOZkc",
+    "port": 19173
+  }
+];
+
+// src/worldSelector.ts
+var PROXY_WORLD_PROP = "mocap:proxy_world_idx";
+var hiddenHotbars = /* @__PURE__ */ new Map();
+var directorHiddenPlayers = /* @__PURE__ */ new Set();
+function isDirectorHidden(player) {
+  return directorHiddenPlayers.has(player.id);
+}
+function toggleDirectorHide(player) {
+  const inv = player.getComponent(EntityComponentTypes3.Inventory);
+  const container = inv?.container;
+  if (!directorHiddenPlayers.has(player.id)) {
+    directorHiddenPlayers.add(player.id);
+    try {
+      player.addEffect("invisibility", 2e7, { amplifier: 1, showParticles: false });
+    } catch {
+    }
+    if (container) {
+      const saved = [];
+      for (let i = 0; i < 9; i++) {
+        const it = container.getItem(i);
+        if (it && it.typeId.startsWith("mocap:")) {
+          saved.push({ slot: i, typeId: it.typeId, amount: it.amount });
+          container.setItem(i, void 0);
+        }
+      }
+      hiddenHotbars.set(player.id, saved);
+    }
+    player.sendMessage("\xA7e[Director] Director Hide ON (invisible + hotbar tools hidden). Run \xA7b/mocap:hide\xA7e to restore!");
+    return true;
+  }
+  directorHiddenPlayers.delete(player.id);
+  try {
+    player.removeEffect("invisibility");
+  } catch {
+  }
+  if (container) {
+    const saved = hiddenHotbars.get(player.id) ?? [];
+    for (const s of saved) {
+      try {
+        container.setItem(s.slot, new ItemStack3(s.typeId, s.amount));
+      } catch {
+      }
+    }
+    hiddenHotbars.delete(player.id);
+  }
+  player.sendMessage("\xA7a[Director] Director Hide OFF (tools & visibility restored).");
+  return false;
+}
+function getActiveProxyWorldIndex() {
+  const v = world4.getDynamicProperty(PROXY_WORLD_PROP);
+  return typeof v === "number" ? v : 0;
+}
+async function openWorldSelectorMenu(player) {
+  if (GENERATED_WORLDS.length === 0) {
+    player.sendMessage("\xA7e[Proxy] No worlds indexed yet. Run \xA7bnpm run scan\xA7e on the host PC first.");
+    return;
+  }
+  const activeIdx = getActiveProxyWorldIndex();
+  const form = new ActionFormData().title("mcp:World Selector (Proxy)").body(`\xA7fSelect any local world to switch via the \xA7b127.0.0.1:19132\xA7f Proxy.
+\xA77Current: \xA7a#${activeIdx} ${GENERATED_WORLDS[activeIdx]?.name ?? "Unknown"}`);
+  for (const w of GENERATED_WORLDS) {
+    const badge = w.index === activeIdx ? "\xA7a[CURRENT]" : Math.abs(w.index - activeIdx) <= 1 ? "\xA7b[READY]" : "\xA77[ON DISK]";
+    form.button(`${badge} \xA7f${w.name}`, w.iconPath);
+  }
+  const res = await form.show(player);
+  if (res.canceled || res.selection === void 0) return;
+  const chosen = GENERATED_WORLDS[res.selection];
+  if (!chosen) return;
+  if (chosen.index === activeIdx) {
+    player.sendMessage("\xA7e[Proxy] You are already in this world!");
+    return;
+  }
+  world4.setDynamicProperty(PROXY_WORLD_PROP, chosen.index);
+  const ipcPayload = `[MOCAP_IPC]:${JSON.stringify({ action: "switch_world", index: chosen.index })}`;
+  player.sendMessage(`\xA7b[Proxy] Switching to '${chosen.name}'...`);
+  player.sendMessage(ipcPayload);
+}
+
 // src/commands.ts
 function ok(message) {
   return { status: CustomCommandStatus.Success, message };
@@ -2635,14 +3036,15 @@ function actorPlayer(origin) {
   return ent && ent.typeId === "minecraft:player" ? ent : void 0;
 }
 function giveMocapKit(p) {
-  const inv = p.getComponent(EntityComponentTypes3.Inventory);
+  const inv = p.getComponent(EntityComponentTypes4.Inventory);
   const container = inv?.container;
   if (!container) return;
-  container.setItem(0, new ItemStack3("mocap:record_tool", 1));
-  container.setItem(1, new ItemStack3("mocap:clone_tool", 1));
-  container.setItem(2, new ItemStack3("mocap:director_remote", 1));
-  container.setItem(3, new ItemStack3("mocap:playback_tool", 1));
-  container.setItem(4, new ItemStack3("mocap:edit_tool", 1));
+  container.setItem(0, new ItemStack4("mocap:record_tool", 1));
+  container.setItem(1, new ItemStack4("mocap:clone_tool", 1));
+  container.setItem(2, new ItemStack4("mocap:director_remote", 1));
+  container.setItem(3, new ItemStack4("mocap:playback_tool", 1));
+  container.setItem(4, new ItemStack4("mocap:edit_tool", 1));
+  container.setItem(5, new ItemStack4("mocap:world_selector", 1));
   p.sendMessage(
     "\xA7e[Mocap Note] Put \xA7bBedrock Mocap [RP]\xA7e ABOVE other packs for all 24 SimulatedPlayer skins. Using Actions & Stuff? Merge its .mcpack in \xA7bdocs/index.html\xA7e to keep BOTH animations + custom skins!"
   );
@@ -2650,6 +3052,19 @@ function giveMocapKit(p) {
 function registerCommands() {
   system3.beforeEvents.startup.subscribe((ev) => {
     const reg = ev.customCommandRegistry;
+    reg.registerCommand(
+      {
+        name: "mocap:hide",
+        description: "Toggle Director Hide (invisibility + hide hotbar tools)",
+        permissionLevel: CommandPermissionLevel.GameDirectors
+      },
+      (origin) => {
+        const p = actorPlayer(origin);
+        if (!p) return fail("Player required.");
+        const hidden = toggleDirectorHide(p);
+        return ok(hidden ? "Director Hide ON." : "Director Hide OFF.");
+      }
+    );
     reg.registerCommand(
       {
         name: "mocap:rec_start",
@@ -2782,11 +3197,10 @@ function registerCommands() {
           { name: "yOffset", type: CustomCommandParamType.Float },
           { name: "zOffset", type: CustomCommandParamType.Float },
           { name: "actorName", type: CustomCommandParamType.String },
-          { name: "skinId", type: CustomCommandParamType.Integer },
-          { name: "capeId", type: CustomCommandParamType.Integer }
+          { name: "skinId", type: CustomCommandParamType.Integer }
         ]
       },
-      (_origin, sceneName, recName, delayTicks = 0, xOff = 0, yOff = 0, zOff = 0, actorName = "", skinId = 0, capeId = 0) => {
+      (_origin, sceneName, recName, delayTicks = 0, xOff = 0, yOff = 0, zOff = 0, actorName = "", skinId = 0) => {
         const scene = addTrackToScene(
           sceneName,
           makeTrack(
@@ -2797,7 +3211,7 @@ function registerCommands() {
             skinId,
             false,
             false,
-            capeId
+            0
           )
         );
         return ok(`Added '${recName}' to '.${scene.name}' (${scene.tracks.length} tracks).`);
@@ -2865,6 +3279,8 @@ function registerCommands() {
     } else if (cmd === "scene_info" && parts[0] && srcPlayer) {
       const sc = loadScene(parts[0]);
       srcPlayer.sendMessage(sc ? JSON.stringify(sc) : "Scene not found.");
+    } else if (cmd === "hide" && srcPlayer) {
+      toggleDirectorHide(srcPlayer);
     }
   });
 }
@@ -3088,8 +3504,8 @@ function stopSoloTake() {
 }
 
 // src/ui.ts
-import { ItemStack as ItemStack4 } from "@minecraft/server";
-import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { ItemStack as ItemStack5 } from "@minecraft/server";
+import { ActionFormData as ActionFormData2, ModalFormData } from "@minecraft/server-ui";
 var SKIN_CATALOG = [
   { id: 0, name: "NotVictno (Default)", tag: "Slim / Your Skin", slim: true },
   { id: 1, name: "IgnacioBlades", tag: "NameMC Wide", slim: false },
@@ -3168,7 +3584,7 @@ function capeCardIcon(id) {
   return `textures/ui/mocap/capes/card_${safe}`;
 }
 async function openCapeCardPicker(player, subtitle, currentCapeId) {
-  const form = new ActionFormData().title("mcp:Pick Cape Card").body(
+  const form = new ActionFormData2().title("mcp:Pick Cape Card").body(
     `\xA7f${subtitle}
 \xA77Only applies to this clone! Slots 24-31 load from \xA7bcustom_cape_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_CAPES.txt\xA77 or our web Skin & Cape Studio).`
   );
@@ -3181,7 +3597,7 @@ async function openCapeCardPicker(player, subtitle, currentCapeId) {
   return CAPE_CATALOG[res.selection]?.id ?? 0;
 }
 async function openSkinCardPicker(player, subtitle, currentSkinId) {
-  const form = new ActionFormData().title("mcp:Pick Skin Card").body(
+  const form = new ActionFormData2().title("mcp:Pick Skin Card").body(
     `\xA7f${subtitle}
 \xA77Slots 16-23 load from \xA7bcustom_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_SKINS.txt\xA77 or our web Skin & Cape Studio).`
   );
@@ -3204,7 +3620,7 @@ async function openDirectorMenu(player) {
     status ? `\xA7b> \xA7f${status.label} \xA77(${status.cursor}/${status.maxEndTick}t, ${status.speed}x${status.paused ? ", \xA7ePAUSED\xA77" : ""})` : "\xA77- \xA7fPlayback Idle",
     `\xA77Default Rig: \xA7e${mode === "simulated" ? "Real Player + Custom Skins" : "Mannequin Only"}`
   ];
-  const form = new ActionFormData().title("mcp:Mocap Director").body(headerLines.join("\n"));
+  const form = new ActionFormData2().title("mcp:Mocap Director").body(headerLines.join("\n"));
   const actions = [];
   if (recActive) {
     if (draft2.recordingClone) {
@@ -3298,6 +3714,15 @@ async function openDirectorMenu(player) {
       `\xA7b[Mocap] Mode set to \xA7e${next === "simulated" ? "Real Player (Auto-Skin for custom skins)" : "Mannequin Only"}\xA7b.`
     );
   });
+  form.button("World Selector (Switch BDS World via Proxy)", "textures/items/world_selector");
+  actions.push(() => openWorldSelectorMenu(player));
+  form.button(
+    isDirectorHidden(player) ? "Director Hide: ON (Show Player & Tools)" : "Director Hide: OFF (Hide for Filming)",
+    "textures/items/director_remote"
+  );
+  actions.push(() => {
+    toggleDirectorHide(player);
+  });
   form.button("Manual Scene Builder", "textures/items/director_remote");
   actions.push(() => openSceneBuilder(player));
   form.button("Subscribe @NotVictno (YouTube QR)", "textures/ui/mocap/yt_pfp");
@@ -3322,7 +3747,7 @@ async function openDraftRecordChoiceMenu(player) {
     await openRecordModeMenu(player);
     return;
   }
-  const form = new ActionFormData().title("mcp:Studio Workspace Open").body(`\xA7d${draft2.tracks.length} clone(s) / NPC(s)\xA7f active in workspace.
+  const form = new ActionFormData2().title("mcp:Studio Workspace Open").body(`\xA7d${draft2.tracks.length} clone(s) / NPC(s)\xA7f active in workspace.
 Pick what you want to do next:`);
   form.button(`Record Next Clone #${draft2.tracks.length + 1} (With Clones)`, "textures/items/record_tool");
   form.button("Summon Another Static NPC (Keep Workspace)", "textures/items/edit_tool");
@@ -3351,7 +3776,7 @@ async function openRecordModeMenu(player) {
   const npcs = getStaticNpcs();
   const npcNote = npcs.length > 0 ? `
 \xA77(${npcs.length} Static NPC(s) will stay on stage while you record.)` : "";
-  const form = new ActionFormData().title("mcp:Start Recording").body(`\xA7fChoose Single Take (one player) or Multi-Clone Studio (Clone #1).${npcNote}`);
+  const form = new ActionFormData2().title("mcp:Start Recording").body(`\xA7fChoose Single Take (one player) or Multi-Clone Studio (Clone #1).${npcNote}`);
   form.button("Single Take (One Player)", "textures/items/record_tool");
   form.button("Multi-Clone Studio (Start Clone #1)", "textures/items/clone_tool");
   const res = await form.show(player);
@@ -3371,7 +3796,7 @@ async function openRecordModeMenu(player) {
 }
 async function openCloneToolMenu(player) {
   const npcs = getStaticNpcs();
-  const form = new ActionFormData().title("mcp:Clones & Static NPCs").body(`\xA7fStart a Multi-Clone Studio recording, or summon & manage unlimited Static NPCs (${npcs.length} active).`);
+  const form = new ActionFormData2().title("mcp:Clones & Static NPCs").body(`\xA7fStart a Multi-Clone Studio recording, or summon & manage unlimited Static NPCs (${npcs.length} active).`);
   form.button("Start Multi-Clone Studio (Record Clone #1)", "textures/items/record_tool");
   form.button("Summon Static NPC (Unlimited Props)", "textures/items/clone_tool");
   form.button(`Edit / Remove Static NPCs (${npcs.length})`, "textures/items/edit_tool");
@@ -3395,7 +3820,7 @@ async function openCloneToolMenu(player) {
 }
 async function openStaticNpcManager(player) {
   const npcs = getStaticNpcs();
-  const form = new ActionFormData().title("mcp:Static NPCs").body(`\xA7f${npcs.length} Static NPC(s) spawned. Edit skin, cape, gear, or remove anytime.`);
+  const form = new ActionFormData2().title("mcp:Static NPCs").body(`\xA7f${npcs.length} Static NPC(s) spawned. Edit skin, cape, gear, or remove anytime.`);
   if (npcs.length > 0) {
     form.button(`Clear All Static NPCs (${npcs.length})`, "textures/ui/mocap/trash");
   }
@@ -3439,7 +3864,7 @@ function normalizeItemSpec(raw) {
     formatted = `minecraft:${formatted}`;
   }
   try {
-    new ItemStack4(formatted, 1);
+    new ItemStack5(formatted, 1);
     return { spec: { typeId: formatted, glint: false } };
   } catch {
     return { invalid: formatted };
@@ -3527,7 +3952,7 @@ async function openStudioDraftMenu(player) {
     player.sendMessage("\xA7e[Studio] No clones recorded in draft yet.");
     return;
   }
-  const form = new ActionFormData().title("mcp:Studio Draft Ready").body(`\xA7d${draft2.tracks.length} clone(s)\xA7f recorded in this Studio.
+  const form = new ActionFormData2().title("mcp:Studio Draft Ready").body(`\xA7d${draft2.tracks.length} clone(s)\xA7f recorded in this Studio.
 Record more with Record Tool, or finish & save the Studio.`);
   form.button(`Finish & Save Whole Studio (${draft2.tracks.length} Clones)`, "textures/items/clone_tool");
   form.button(`Record Clone #${draft2.tracks.length + 1} Now`, "textures/items/record_tool");
@@ -3561,7 +3986,7 @@ async function openFinalizeStudioModal(player) {
 async function openDraftCloneManager(player) {
   const draft2 = getStudioDraft();
   if (draft2.tracks.length === 0) return;
-  const form = new ActionFormData().title("mcp:Edit Draft Clones").body("\xA7fPick a clone in this draft to swap Skin Cards, rename, toggle Stay Forever, or delete.");
+  const form = new ActionFormData2().title("mcp:Edit Draft Clones").body("\xA7fPick a clone in this draft to swap Skin Cards, rename, toggle Stay Forever, or delete.");
   for (let i = 0; i < draft2.tracks.length; i++) {
     const t = draft2.tracks[i];
     form.button(
@@ -3575,7 +4000,7 @@ async function openDraftCloneManager(player) {
   const tr = draft2.tracks[idx];
   if (!tr) return;
   const curCape = tr.capeId ?? 0;
-  const menu = new ActionFormData().title(`mcp:Draft Clone #${idx + 1}`).body(`\xA7fClone: \xA7e${tr.actorName}
+  const menu = new ActionFormData2().title(`mcp:Draft Clone #${idx + 1}`).body(`\xA7fClone: \xA7e${tr.actorName}
 \xA77Skin: \xA7b${skinName(tr.skinId)} \xA77(${tr.isSlim ? "Slim 3px" : "Wide 4px"})
 \xA77Cape: \xA7d${capeName(curCape)}
 \xA77Stay Forever: ${tr.holdFinalPose ? "\xA7aON" : "\xA7cOFF"}`);
@@ -3645,7 +4070,7 @@ async function openStudioPicker(player) {
     player.sendMessage("\xA7e[Studio] No saved Studios yet. Use Record Tool -> Multi-Clone Studio!");
     return;
   }
-  const form = new ActionFormData().title("mcp:Play Multi-Clone Studios").body("\xA7fMulti-Clone Studio scenes saved separately from single takes.");
+  const form = new ActionFormData2().title("mcp:Play Multi-Clone Studios").body("\xA7fMulti-Clone Studio scenes saved separately from single takes.");
   for (const s of scenes) {
     const count = getSceneTrackCount(s);
     form.button(`.${s} (${count} clones)`, "textures/items/clone_tool");
@@ -3661,7 +4086,7 @@ async function openSinglePicker(player) {
     player.sendMessage("\xA7e[Single] No saved Single Takes yet.");
     return;
   }
-  const form = new ActionFormData().title("mcp:Play Single Recordings").body("\xA7fSolo recordings (separate from Multi-Clone Studios).");
+  const form = new ActionFormData2().title("mcp:Play Single Recordings").body("\xA7fSolo recordings (separate from Multi-Clone Studios).");
   for (const r of singles) {
     const meta = getRecordingMeta(r);
     const label = meta && meta.actorName !== r ? `${r} (${meta.actorName})` : r;
@@ -3679,7 +4104,7 @@ async function openPlayPicker(player) {
     player.sendMessage("\xA7e[Mocap] No saved recordings or Studios yet.");
     return;
   }
-  const form = new ActionFormData().title("mcp:Select Playback").body("\xA7fPick a Multi-Clone Studio or a Single Recording.");
+  const form = new ActionFormData2().title("mcp:Select Playback").body("\xA7fPick a Multi-Clone Studio or a Single Recording.");
   const targets = [];
   for (const s of scenes) {
     const count = getSceneTrackCount(s);
@@ -3721,7 +4146,7 @@ async function openSavedStudioManager(player) {
     player.sendMessage("\xA7e[Studio] No saved Studios yet.");
     return;
   }
-  const pick = new ActionFormData().title("mcp:Manage Saved Studios").body("\xA7fPick a Studio to Play, Edit Clones, Rename, Delete, or Clear All.");
+  const pick = new ActionFormData2().title("mcp:Manage Saved Studios").body("\xA7fPick a Studio to Play, Edit Clones, Rename, Delete, or Clear All.");
   pick.button(`Clear All Studios & Cache (${scenes.length})`, "textures/ui/mocap/trash");
   for (const s of scenes) {
     pick.button(`.${s} (${getSceneTrackCount(s)} clones)`, "textures/items/clone_tool");
@@ -3747,7 +4172,7 @@ async function openSavedStudioManager(player) {
     player.sendMessage(`\xA7e[Studio] '.${sceneName}' not found.`);
     return;
   }
-  const menu = new ActionFormData().title(`mcp:Studio .${scene.name}`).body(`\xA7f${scene.tracks.length} clone(s) in '.${scene.name}'. Choose an action or pick a clone below:`);
+  const menu = new ActionFormData2().title(`mcp:Studio .${scene.name}`).body(`\xA7f${scene.tracks.length} clone(s) in '.${scene.name}'. Choose an action or pick a clone below:`);
   menu.button(`Play Studio .${scene.name}`, "textures/items/playback_tool");
   menu.button(`Rename Studio '.${scene.name}'`, "textures/items/edit_tool");
   menu.button(`Delete Whole Studio '.${scene.name}'`, "textures/ui/mocap/trash");
@@ -3788,7 +4213,7 @@ async function openEditSavedCloneAction(player, sceneName, trackIdx) {
   const tr = scene?.tracks[trackIdx];
   if (!scene || !tr) return;
   const curCape = tr.capeId ?? 0;
-  const form = new ActionFormData().title(`mcp:Clone #${trackIdx + 1}`).body(`\xA7fStudio: \xA7b.${scene.name}
+  const form = new ActionFormData2().title(`mcp:Clone #${trackIdx + 1}`).body(`\xA7fStudio: \xA7b.${scene.name}
 \xA7fNameTag: \xA7e${tr.actorName}
 \xA7fSkin: \xA7b${skinName(tr.skinId)}
 \xA7fCape: \xA7d${capeName(curCape)}
@@ -3879,13 +4304,13 @@ async function openSceneBuilder(player) {
   player.sendMessage(`\xA7a[Studio] Added '${actorName}' to '.${updated.name}'.`);
 }
 async function openYouTubeQRModal(player) {
-  const form = new ActionFormData().title("mcp:Subscribe @NotVictno").body(
+  const form = new ActionFormData2().title("mcp:Subscribe @NotVictno").body(
     "\xA7fMinecraft Bedrock prevents in-game popups from opening external browser URLs directly.\n\xA7eScan the QR code below with your phone camera to visit \xA7bhttps://www.youtube.com/@NotVictno\xA7e!"
   ).button("Close", "textures/ui/mocap/yt_pfp");
   await form.show(player);
 }
 async function confirmDeleteModal(player, prompt) {
-  const form = new ActionFormData().title("mcp:Confirm Delete").body(`\xA7c${prompt}
+  const form = new ActionFormData2().title("mcp:Confirm Delete").body(`\xA7c${prompt}
 \xA77This cannot be undone.`);
   form.button("Yes, Delete Permanently", "textures/ui/mocap/trash");
   form.button("Cancel", "textures/items/director_remote");
@@ -3907,7 +4332,7 @@ async function openQuickEditCloneFlow(player, forcedIdx) {
     const sorted = [...active2].sort(
       (a, b) => (a.distanceSq ?? Number.MAX_SAFE_INTEGER) - (b.distanceSq ?? Number.MAX_SAFE_INTEGER)
     );
-    const picker = new ActionFormData().title("mcp:Pick Clone to Edit").body(`\xA7fSelect a clone in \xA7e${status.label}\xA7f to change Skin Card, NameTag, or Stay Forever.`);
+    const picker = new ActionFormData2().title("mcp:Pick Clone to Edit").body(`\xA7fSelect a clone in \xA7e${status.label}\xA7f to change Skin Card, NameTag, or Stay Forever.`);
     for (const c of sorted) {
       picker.button(
         `#${c.index + 1} ${c.actorName} (${skinName(c.skinId)})`,
@@ -3926,7 +4351,7 @@ async function openQuickEditCloneFlow(player, forcedIdx) {
     return;
   }
   const npcs = getStaticNpcs();
-  const form = new ActionFormData().title("mcp:Manage Saved Clips").body("\xA7fNo clones currently playing. Edit Static NPCs, Studios, or Single Takes:");
+  const form = new ActionFormData2().title("mcp:Manage Saved Clips").body("\xA7fNo clones currently playing. Edit Static NPCs, Studios, or Single Takes:");
   form.button(`Static NPCs (${npcs.length} active - Summon / Edit / Clear)`, "textures/items/edit_tool");
   form.button("Manage Studios (Skin / Rename / Clear All)", "textures/items/clone_tool");
   form.button("Manage Single Takes (Skin / Rename / Clear All)", "textures/items/playback_tool");
@@ -3970,7 +4395,7 @@ function persistActiveCloneChange(label, trackIdx, nextName, nextSkin, nextForev
 }
 async function openEditCloneEquipmentMenu(player, statusLabel, trackIdx, actorName) {
   const curEq = getActiveCloneEquipment(trackIdx) ?? {};
-  const menu = new ActionFormData().title(`mcp:Gear - ${actorName}`).body(
+  const menu = new ActionFormData2().title(`mcp:Gear - ${actorName}`).body(
     `\xA7fMainhand: \xA7e${shortItemName(curEq.mainhand)}
 \xA7fOffhand: \xA7e${shortItemName(curEq.offhand)}
 \xA7fArmor: \xA7b${shortItemName(curEq.head)} \xA77/ \xA7b${shortItemName(curEq.chest)} \xA77/ \xA7b${shortItemName(curEq.legs)} \xA77/ \xA7b${shortItemName(curEq.feet)}`
@@ -3999,7 +4424,7 @@ async function openEditCloneEquipmentMenu(player, statusLabel, trackIdx, actorNa
       ["Diamond Pickaxe (Mainhand)", { mainhand: { typeId: "minecraft:diamond_pickaxe", glint: false } }],
       ["Clear Both Hands Only", { mainhand: void 0, offhand: void 0 }]
     ];
-    const pForm = new ActionFormData().title(`mcp:Weapons - ${actorName}`).body("\xA7fPick a preset weapon or prop to equip right onto this clone:");
+    const pForm = new ActionFormData2().title(`mcp:Weapons - ${actorName}`).body("\xA7fPick a preset weapon or prop to equip right onto this clone:");
     for (const [label] of presets) pForm.button(label, "textures/items/edit_tool");
     const pr = await pForm.show(player);
     if (pr.canceled || pr.selection === void 0) return;
@@ -4047,7 +4472,7 @@ async function openEditCloneEquipmentMenu(player, statusLabel, trackIdx, actorNa
         { head: void 0, chest: void 0, legs: void 0, feet: void 0 }
       ]
     ];
-    const aForm = new ActionFormData().title(`mcp:Armor Sets - ${actorName}`).body("\xA7fPick an armor preset for this clone:");
+    const aForm = new ActionFormData2().title(`mcp:Armor Sets - ${actorName}`).body("\xA7fPick an armor preset for this clone:");
     for (const [label] of sets) aForm.button(label, "textures/items/director_remote");
     const ar = await aForm.show(player);
     if (ar.canceled || ar.selection === void 0) return;
@@ -4118,7 +4543,7 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
   const curEq = getActiveCloneEquipment(trackIdx) ?? {};
   const curPose = getActiveClonePoseInfo(trackIdx);
   const rigLabel = clone.isSimulated ? "Real Player (SimulatedPlayer)" : "Custom Skin Rig (mocap:actor)";
-  const menu = new ActionFormData().title(`mcp:Edit ${clone.actorName}`).body(
+  const menu = new ActionFormData2().title(`mcp:Edit ${clone.actorName}`).body(
     `\xA7fTarget: \xA7e${status.label}
 \xA7fRig: \xA7d${rigLabel}
 \xA7fNameTag: \xA7b${clone.actorName}
@@ -4226,7 +4651,7 @@ async function openSavedSingleTakeManager(player) {
     player.sendMessage("\xA7e[Single] No saved Single Takes yet.");
     return;
   }
-  const pick = new ActionFormData().title("mcp:Manage Single Takes").body("\xA7fPick a recording to Play, Change Skin Cards, Toggle Slim, Rename, Delete, or Clear All.");
+  const pick = new ActionFormData2().title("mcp:Manage Single Takes").body("\xA7fPick a recording to Play, Change Skin Cards, Toggle Slim, Rename, Delete, or Clear All.");
   pick.button(`Clear All Single Recordings (${singles.length})`, "textures/ui/mocap/trash");
   for (const r2 of singles) {
     const meta2 = getRecordingMeta(r2);
@@ -4254,7 +4679,7 @@ async function openSavedSingleTakeManager(player) {
   const currentActor = meta?.actorName || recName;
   const currentSlim = Boolean(meta?.isSlim);
   const currentForever = Boolean(meta?.holdFinalPose);
-  const act = new ActionFormData().title(`mcp:Take ${recName}`).body(
+  const act = new ActionFormData2().title(`mcp:Take ${recName}`).body(
     `\xA7fFile: \xA7e${recName}
 \xA7fNameTag: \xA7b${currentActor}
 \xA7fSkin: \xA7a${skinName(currentSkin)} \xA77(${currentSlim ? "Slim 3px" : "Wide 4px"})
@@ -4337,7 +4762,7 @@ async function openSavedSingleTakeManager(player) {
 // src/main.ts
 registerCommands();
 var editDebounce = /* @__PURE__ */ new Map();
-world4.afterEvents.playerInteractWithEntity.subscribe((ev) => {
+world5.afterEvents.playerInteractWithEntity.subscribe((ev) => {
   const player = ev.player;
   if (player.typeId !== "minecraft:player" || player.hasTag("mocap_sim")) return;
   if (ev.itemStack?.typeId !== "mocap:edit_tool") return;
@@ -4345,12 +4770,16 @@ world4.afterEvents.playerInteractWithEntity.subscribe((ev) => {
   const trackIdx = findActiveCloneByEntityId(ev.target.id);
   void openQuickEditCloneFlow(player, trackIdx);
 });
-world4.afterEvents.itemUse.subscribe((ev) => {
+world5.afterEvents.itemUse.subscribe((ev) => {
   const player = ev.source;
   if (player.typeId !== "minecraft:player" || player.hasTag("mocap_sim")) return;
   const typeId = ev.itemStack.typeId;
   if (typeId === "mocap:director_remote") {
     void openDirectorMenu(player);
+    return;
+  }
+  if (typeId === "mocap:world_selector") {
+    void openWorldSelectorMenu(player);
     return;
   }
   if (typeId === "mocap:record_tool") {

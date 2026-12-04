@@ -2,3 +2,17 @@ node_modules/
 release/
 .DS_Store
 Thumbs.db
+
+# Large local runtimes / generated artifacts (do NOT commit)
+bds/
+bds_instances/
+worlds_pool/
+endstone_server/.venv/
+endstone_server/bedrock_server/
+endstone_server/mocap_plugin/build/
+endstone_server/mocap_plugin/dist/
+endstone_server/mocap_replays/
+**/__pycache__/
+*.egg-info/
+recordings/
+

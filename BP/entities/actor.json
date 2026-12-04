@@ -138,11 +138,11 @@
         "triggers": [
           {
             "cause": "override",
-            "deals_damage": true
+            "deals_damage": "yes"
           },
           {
             "cause": "all",
-            "deals_damage": false
+            "deals_damage": "no"
           }
         ]
       },

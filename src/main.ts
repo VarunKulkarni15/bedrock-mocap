@@ -15,6 +15,7 @@ import {
   openStopSingleTakeFlow,
   openStudioDraftMenu
 } from "./ui.js";
+import { openWorldSelectorMenu } from "./worldSelector.js";
 
 registerCommands();
 
@@ -36,6 +37,11 @@ world.afterEvents.itemUse.subscribe((ev) => {
 
   if (typeId === "mocap:director_remote") {
     void openDirectorMenu(player);
+    return;
+  }
+
+  if (typeId === "mocap:world_selector") {
+    void openWorldSelectorMenu(player);
     return;
   }
 

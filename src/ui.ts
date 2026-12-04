@@ -64,6 +64,7 @@ import {
   renameScene,
   saveRecording
 } from "./storage.js";
+import { isDirectorHidden, openWorldSelectorMenu, toggleDirectorHide } from "./worldSelector.js";
 
 export interface SkinEntry {
   id: number;
@@ -337,6 +338,17 @@ export async function openDirectorMenu(player: Player): Promise<void> {
     player.sendMessage(
       `§b[Mocap] Mode set to §e${next === "simulated" ? "Real Player (Auto-Skin for custom skins)" : "Mannequin Only"}§b.`
     );
+  });
+
+  form.button("World Selector (Switch BDS World via Proxy)", "textures/items/world_selector");
+  actions.push(() => openWorldSelectorMenu(player));
+
+  form.button(
+    isDirectorHidden(player) ? "Director Hide: ON (Show Player & Tools)" : "Director Hide: OFF (Hide for Filming)",
+    "textures/items/director_remote"
+  );
+  actions.push(() => {
+    toggleDirectorHide(player);
   });
 
   form.button("Manual Scene Builder", "textures/items/director_remote");
