@@ -15,7 +15,7 @@
 | Build / deploy / package / Endstone sync | WORKING (verified) |
 | Recording + replay of Single Takes & Multi-Clone Studios | WORKING |
 | Native F5 animations (hit/break/place/eat/swim) for player + clones | WORKING (fixed by removing the old `player.entity.json` override) |
-| **Custom skins + capes on clones** | **FIXED via Mannequin default** — clones/takes/NPCs now spawn as `mocap:actor` and show chosen skins (0-23) + capes (1-31). "Real Player" mode (opt-in, native anims) still uses default skins. See Section 5. |
+| **Custom skins + capes on clones** | **Real Player (default now)** = TRUE player model + native animations, but default skins. **Mannequin** (Director toggle) = custom skins/capes but simpler "floaty" anims. To skin Real-Player clones WITHOUT breaking F5: inject `PlayerSkin` packets via Endstone (TODO §5d-alt). See Section 5. |
 | **Playback smoothness ("low-ping" jitter / gap teleport)** | **IMPROVED** with a new velocity-matching controller; real "Hive-quality" smoothness still needs the Endstone native packet path (see Section 4) |
 | Local `bedrock-protocol` proxy / NetherNet world switching | PARKED — blocked by 1.26.65 GDK NetherNet loopback (see Section 3) |
 | Endstone server + `/worlds` switcher + Auto-OP | WORKING |
@@ -166,7 +166,7 @@ def play(self, viewer: Player, frames):
 
 ## 5. Skins & capes on clones — the regression and the fix
 
-> **STATUS: RESOLVED (Mannequin default).** `src/player.ts` now defaults `playbackMode = "mannequin"`, so **clones, single takes, and static NPCs all spawn as `mocap:actor` and render the chosen skins (0-23) + capes (1-31)** through `RP/entity/actor.entity.json` + `RP/render_controllers/actor.render_controllers.json`. This was chosen because restoring the `minecraft:player` override conflicts with native 1.26.65 F5 animations (see 5b/5c). "Real Player" (SimulatedPlayer) mode remains available via the Director toggle for native animations, but shows default skins unless the risky override path (5d) is later re-validated in-game.
+> **STATUS (updated).** Default `playbackMode = "simulated"` again = clones are **TRUE `SimulatedPlayer` with native player animations** (what the user wants) + the smoothness fix below. Custom skins/capes on *mannequin* (`mocap:actor`, via Director toggle) work but look "floaty". **Real-Player clones show default skins** because the `minecraft:player` override conflicts with native F5 animations on 1.26.65. **The correct dual fix = inject `PlayerSkin`/`PlayerList` packets (with `cape_data`) for the clone from the Endstone server** — this gives custom skins AND native animations with no override and no F5 breakage (see 5d-alt).
 
 ### 5a. How the system is supposed to work
 - **Server side** (`BP/entities/player.json`): the `minecraft:player` override declares three **client-synced properties**:

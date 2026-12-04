@@ -110,12 +110,14 @@ const NON_LIVING_MOB_TYPES = new Set([
 export type PlaybackMode = "simulated" | "mannequin";
 
 let playback: PlaybackState | undefined;
-// Default to Mannequin so clones, single takes AND static NPCs all show their
-// chosen custom skins (0-23) + capes (1-31). "Real Player" (SimulatedPlayer) mode
-// is still available via the Director toggle, but it can't show custom skins unless
-// the fragile player.entity.json override is present (which conflicts with native
-// F5 animations on 1.26.65 - see HANDOFF.md section 5).
-let playbackMode: PlaybackMode = "mannequin";
+// Default to Real Player (SimulatedPlayer) so clones get TRUE player models with
+// native animations (hit/break/place/eat/swim + third-party packs) - not the floaty
+// mannequin. Playback smoothness is handled by the velocity-matching controller below.
+// Mannequin remains available via the Director toggle (shows custom skins/capes but
+// uses simpler animations). NOTE: custom skins on Real Player clones need server-side
+// PlayerSkin injection (Endstone) - the old player.entity.json override conflicts with
+// native F5 animations on 1.26.65 (see HANDOFF.md section 5).
+let playbackMode: PlaybackMode = "simulated";
 let warnedBetaFallback = false;
 let playerHooksInitialized = false;
 

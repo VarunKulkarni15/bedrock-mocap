@@ -1001,7 +1001,7 @@ var NON_LIVING_MOB_TYPES = /* @__PURE__ */ new Set([
   "minecraft:tnt_minecart"
 ]);
 var playback;
-var playbackMode = "mannequin";
+var playbackMode = "simulated";
 var warnedBetaFallback = false;
 var playerHooksInitialized = false;
 function ensurePlayerPlaybackHooks() {
