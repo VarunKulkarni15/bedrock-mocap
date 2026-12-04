@@ -22,8 +22,7 @@
       {
         "name": "cape",
         "parent": "body",
-        "pivot": [0.0, 24.0, 3.0],
-        "bind_pose_rotation": [0.0, 180.0, 0.0],
+        "pivot": [0.0, 24.0, 2.0],
         "cubes": [
           {
             "origin": [-5.0, 8.0, 3.0],
