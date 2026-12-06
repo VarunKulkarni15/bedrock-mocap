@@ -8123,7 +8123,7 @@ async function openDirectorMenu(player) {
 
   });
 
-  form.button("Remove All Static NPCs", "textures/items/delete_tool");
+  form.button("Remove All Static NPCs", "textures/ui/mocap/trash");
 
   actions.push(() => {
 
@@ -8149,11 +8149,7 @@ async function openDirectorMenu(player) {
 
   });
 
-  form.button("World Selector (Switch BDS World via Proxy)", "textures/items/world_selector");
-
-  actions.push(() => openWorldSelectorMenu(player));
-
-  form.button(
+form.button(
 
     isDirectorHidden(player) ? "Director Hide: ON (Show Player & Tools)" : "Director Hide: OFF (Hide for Filming)",
 
@@ -8179,7 +8175,7 @@ async function openDirectorMenu(player) {
     allowCloneDrops = !allowCloneDrops;
     player.sendMessage(allowCloneDrops ? "§a[Mocap] Clone item drops: ON." : "§e[Mocap] Clone item drops: OFF.");
   });
-  form.button("Subscribe @NotVictno (YouTube QR)", "textures/ui/mocap/yt_pfp");
+  form.button("Subscribe @NotVictno", "textures/ui/mocap/yt_pfp_hd");
 
   actions.push(() => openYouTubeQRModal(player));
 
@@ -10286,15 +10282,7 @@ world5.afterEvents.itemUse.subscribe((ev) => {
 
   }
 
-  if (typeId === "mocap:world_selector") {
-
-    void openWorldSelectorMenu(player);
-
-    return;
-
-  }
-
-  if (typeId === "mocap:record_tool") {
+if (typeId === "mocap:record_tool") {
 
     const draft2 = getStudioDraft();
 
