@@ -3789,10 +3789,10 @@ function capeCardIcon(id) {
 async function openCapeCardPicker(player, subtitle, currentCapeId) {
   const form = new ActionFormData2().title("mcp:grid:Pick Cape Card").body(
     `\xA7f${subtitle}
-\xA77Only applies to this clone! Slots 24-31 load from \xA7bcustom_cape_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_CAPES.txt\xA77 or our web Skin & Cape Studio).`
+\xA77Only applies to this clone! Slots 24-31 load from \xA7bcustom_cape_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_CAPES.txt\xA77).`
   );
   for (const c of CAPE_CATALOG) {
-    const activeMark = c.id === currentCapeId ? "\n\xA7a[Selected]" : "";
+    const activeMark = c.id === currentCapeId ? " \xA7a[Selected]" : "";
     form.button(`${c.name}${activeMark}`, capeCardIcon(c.id));
   }
   const res = await form.show(player);
@@ -3802,10 +3802,10 @@ async function openCapeCardPicker(player, subtitle, currentCapeId) {
 async function openSkinCardPicker(player, subtitle, currentSkinId) {
   const form = new ActionFormData2().title("mcp:grid:Pick Skin Card").body(
     `\xA7f${subtitle}
-\xA77Slots 16-23 load from \xA7bcustom_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_SKINS.txt\xA77 or our web Skin & Cape Studio).`
+\xA77Slots 16-23 load from \xA7bcustom_1..8.png\xA77 (see \xA7eHOW_TO_CUSTOM_SKINS.txt\xA77).`
   );
   for (const s of SKIN_CATALOG) {
-    const activeMark = s.id === currentSkinId ? "\n\xA7a[Selected]" : "";
+    const activeMark = s.id === currentSkinId ? " \xA7a[Selected]" : "";
     form.button(`${s.name}${activeMark}`, skinCardIcon(s.id));
   }
   const res = await form.show(player);
@@ -3828,61 +3828,56 @@ async function openDirectorMenu(player) {
   if (recActive) {
     if (draft2.recordingClone) {
       form.button(
-        `Save
-Clone #${draft2.tracks.length + 1}`,
+        `Save Clone #${draft2.tracks.length + 1}`,
         "textures/items/clone_tool"
       );
       actions.push(() => openSaveStudioCloneModal(player));
     } else {
-      form.button("Stop\nSingle Take", "textures/items/record_tool");
+      form.button("Stop Single Take", "textures/items/record_tool");
       actions.push(() => openStopSingleTakeFlow(player));
     }
   } else if (draft2.active) {
     form.button(
-      `Record
-Clone #${draft2.tracks.length + 1}`,
+      `Record Clone #${draft2.tracks.length + 1}`,
       "textures/items/record_tool"
     );
     actions.push(() => launchNextStudioClone(player));
-    form.button("Summon\nStatic NPC", "textures/items/clone_tool");
+    form.button("Summon Static NPC", "textures/items/clone_tool");
     actions.push(() => openSummonStaticCloneModal(player));
     if (draft2.tracks.length > 0) {
       form.button(
-        `Save Studio
-(${draft2.tracks.length} Clones)`,
+        `Save Studio (${draft2.tracks.length} Clones)`,
         "textures/items/clone_tool"
       );
       actions.push(() => openFinalizeStudioModal(player));
-      form.button("Edit Draft\nClones", "textures/items/edit_tool");
+      form.button("Edit Draft Clones", "textures/items/edit_tool");
       actions.push(() => openDraftCloneManager(player));
     }
-    form.button("Discard\nDraft", "textures/ui/mocap/trash");
+    form.button("Discard Draft", "textures/ui/mocap/trash");
     actions.push(() => {
       discardStudioDraft();
       player.sendMessage("\xA7e[Studio] Discarded current Studio Draft.");
     });
   } else {
-    form.button("Start\nRecording", "textures/items/record_tool");
+    form.button("Start Recording", "textures/items/record_tool");
     actions.push(() => openRecordModeMenu(player));
-    form.button("Summon\nStatic NPC", "textures/items/clone_tool");
+    form.button("Summon Static NPC", "textures/items/clone_tool");
     actions.push(() => openSummonStaticCloneModal(player));
     const npcs = getStaticNpcs();
     if (npcs.length > 0) {
-      form.button(`Static NPCs
-(${npcs.length})`, "textures/items/edit_tool");
+      form.button(`Static NPCs (${npcs.length})`, "textures/items/edit_tool");
       actions.push(() => openStaticNpcManager(player));
     }
   }
   if (unsaved && !draft2.active && !recActive) {
-    form.button(`Save Take
-(${unsaved.frames.length}t)`, "textures/items/clone_tool");
+    form.button(`Save Take (${unsaved.frames.length}t)`, "textures/items/clone_tool");
     actions.push(() => openSaveRecordingModal(player));
   }
   if (status) {
-    form.button("Quick Edit\nClone", "textures/items/edit_tool");
+    form.button("Quick Edit Clone", "textures/items/edit_tool");
     actions.push(() => openQuickEditCloneFlow(player));
     form.button(
-      status.paused ? "Resume\nPlayback" : "Freeze\nMid-Pose",
+      status.paused ? "Resume Playback" : "Freeze Mid-Pose",
       "textures/items/playback_tool"
     );
     actions.push(() => {
@@ -3894,25 +3889,25 @@ Clone #${draft2.tracks.length + 1}`,
         player.sendMessage("\xA7e[Mocap] Frozen mid-pose.");
       }
     });
-    form.button("Speed &\nTimeline", "textures/items/director_remote");
+    form.button("Speed & Timeline", "textures/items/director_remote");
     actions.push(() => openPlaybackControlsModal(player));
-    form.button("Stop &\nRestore", "textures/items/record_tool");
+    form.button("Stop & Restore", "textures/items/record_tool");
     actions.push(() => {
       stopPlayback();
       player.sendMessage("\xA7c[Mocap] Stopped playback and restored blocks.");
     });
   } else if (!recActive) {
-    form.button("Play\nStudios", "textures/items/clone_tool");
+    form.button("Play Studios", "textures/items/clone_tool");
     actions.push(() => openStudioPicker(player));
-    form.button("Play\nSingles", "textures/items/playback_tool");
+    form.button("Play Singles", "textures/items/playback_tool");
     actions.push(() => openSinglePicker(player));
   }
-  form.button("Manage\nStudios", "textures/items/director_remote");
+  form.button("Manage Studios", "textures/items/director_remote");
   actions.push(() => openSavedStudioManager(player));
-  form.button("Manage\nSingles", "textures/items/edit_tool");
+  form.button("Manage Singles", "textures/items/edit_tool");
   actions.push(() => openSavedSingleTakeManager(player));
   form.button(
-    mode === "simulated" ? "Rig:\nReal Player" : "Rig:\nMannequin",
+    mode === "simulated" ? "Rig: Real Player" : "Rig: Mannequin",
     "textures/items/director_remote"
   );
   actions.push(() => {
@@ -3922,18 +3917,18 @@ Clone #${draft2.tracks.length + 1}`,
       `\xA7b[Mocap] Mode set to \xA7e${next === "simulated" ? "Real Player (Auto-Skin for custom skins)" : "Mannequin Only"}\xA7b.`
     );
   });
-  form.button("World\nSelector", "textures/items/world_selector");
+  form.button("World Selector", "textures/items/world_selector");
   actions.push(() => openWorldSelectorMenu(player));
   form.button(
-    isDirectorHidden(player) ? "Director:\nHIDDEN" : "Director:\nVISIBLE",
+    isDirectorHidden(player) ? "Director: HIDDEN" : "Director: VISIBLE",
     isDirectorHidden(player) ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
   );
   actions.push(() => {
     toggleDirectorHide(player);
   });
-  form.button("Scene\nBuilder", "textures/items/director_remote");
+  form.button("Scene Builder", "textures/items/director_remote");
   actions.push(() => openSceneBuilder(player));
-  form.button("YouTube\n@NotVictno", "textures/ui/mocap/yt_pfp");
+  form.button("YouTube @NotVictno", "textures/ui/mocap/yt_pfp");
   actions.push(() => openYouTubeQRModal(player));
   const res = await form.show(player);
   if (res.canceled || res.selection === void 0) return;
@@ -4617,7 +4612,7 @@ async function openEditCloneEquipmentMenu(player, statusLabel, trackIdx, actorNa
 \xA7fArmor: \xA7b${shortItemName(curEq.head)} \xA77/ \xA7b${shortItemName(curEq.chest)} \xA77/ \xA7b${shortItemName(curEq.legs)} \xA77/ \xA7b${shortItemName(curEq.feet)}`
   );
   menu.button("Copy My Gear", "textures/items/clone_tool");
-  menu.button("Weapons\n& Props", "textures/items/diamond_sword");
+  menu.button("Weapons & Props", "textures/items/diamond_sword");
   menu.button("Armor Sets", "textures/items/diamond_chestplate");
   menu.button("Hand Item IDs", "textures/items/name_tag");
   menu.button("Armor Item IDs", "textures/items/netherite_helmet");
@@ -4771,14 +4766,14 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
   );
   menu.button("Skin Card", skinCardIcon(clone.skinId));
   menu.button("Cape Card", capeCardIcon(clone.capeId));
-  menu.button("Held Gear\n& Armor", "textures/items/diamond_sword");
+  menu.button("Held Gear & Armor", "textures/items/diamond_sword");
   menu.button(
-    clone.isSlim ? "Slim: ON\n(3px Arms)" : "Slim: OFF\n(4px Arms)",
+    clone.isSlim ? "Slim: ON (3px Arms)" : "Slim: OFF (4px Arms)",
     "textures/items/director_remote"
   );
-  menu.button("TP Here\n& Face Me", "textures/items/clone_tool");
+  menu.button("TP Here & Face Me", "textures/items/clone_tool");
   menu.button(curPose?.sneaking ? "Sneak: ON" : "Sneak: OFF", "textures/items/record_tool");
-  menu.button("Rename\nNameTag", "textures/items/name_tag");
+  menu.button("Rename NameTag", "textures/items/name_tag");
   menu.button(
     clone.holdFinalPose ? "Forever: ON" : "Forever: OFF",
     "textures/items/playback_tool"
@@ -4787,14 +4782,10 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
     clone.hidden ? "Eye: HIDDEN" : "Eye: VISIBLE",
     clone.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
   );
-  menu.button(
-    clone.hidden ? "Eye: HIDDEN" : "Eye: VISIBLE",
-    clone.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
-  );
   if (status.label.startsWith(".")) {
-    menu.button("Delete\nClone", "textures/ui/mocap/trash");
+    menu.button("Delete Clone", "textures/ui/mocap/trash");
   } else {
-    menu.button("Delete\nRecording", "textures/ui/mocap/trash");
+    menu.button("Delete Recording", "textures/ui/mocap/trash");
   }
   const pick = await menu.show(player);
   if (pick.canceled || pick.selection === void 0) return;
