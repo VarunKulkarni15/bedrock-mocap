@@ -6753,7 +6753,7 @@ function giveMocapKit(p) {
 
   p.sendMessage(
 
-    "\xA7e[Mocap Note] Put \xA7bBedrock Mocap [RP]\xA7e ABOVE other packs for all 24 SimulatedPlayer skins. Using Actions & Stuff? Merge its .mcpack in \xA7bdocs/index.html\xA7e to keep BOTH animations + custom skins!"
+    "§e[Mocap] Subscribe to §c@NotVictno§e on YouTube!"
 
   );
 
