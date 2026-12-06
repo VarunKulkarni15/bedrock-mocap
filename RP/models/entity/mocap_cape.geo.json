@@ -1,41 +1,79 @@
 {
-  "format_version": "1.8.0",
-  "geometry.mocap.cape": {
-    "texturewidth": 64,
-    "textureheight": 32,
-    "bones": [
-      {
-        "name": "root",
-        "pivot": [0.0, 0.0, 0.0]
-      },
-      {
-        "name": "body_pivot",
-        "parent": "root",
-        "pivot": [0.0, 12.0, 0.0]
-      },
-      {
-        "name": "waist",
-        "parent": "body_pivot",
-        "neverRender": true,
-        "pivot": [0.0, 12.0, 0.0]
-      },
-      {
-        "name": "body",
-        "parent": "waist",
-        "pivot": [0.0, 24.0, 0.0]
-      },
-      {
-        "name": "cape",
-        "parent": "body",
-        "pivot": [0.0, 24.0, 2.0],
-        "cubes": [
-          {
-            "origin": [-5.0, 8.0, 3.0],
-            "size": [10, 16, 1],
-            "uv": [0, 0]
-          }
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.mocap.cape",
+        "texture_width": 64,
+        "texture_height": 32,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 3,
+        "visible_bounds_offset": [
+          0,
+          1.5,
+          0
         ]
-      }
-    ]
-  }
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0.0,
+            12.0,
+            0.0
+          ]
+        },
+        {
+          "name": "waist",
+          "parent": "root",
+          "pivot": [
+            0.0,
+            12.0,
+            0.0
+          ]
+        },
+        {
+          "name": "body",
+          "parent": "waist",
+          "pivot": [
+            0.0,
+            24.0,
+            0.0
+          ]
+        },
+        {
+          "name": "cape",
+          "parent": "body",
+          "pivot": [
+            0.0,
+            23.5,
+            2.05
+          ],
+          "rotation": [
+            0.0,
+            180.0,
+            0.0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5.0,
+                7.5,
+                1.05
+              ],
+              "size": [
+                10,
+                16,
+                1
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

@@ -88,8 +88,6 @@
         "sneaking": "animation.mocap.actor.sneaking",
         "swimming": "animation.mocap.actor.swimming",
         "tread_water": "animation.mocap.actor.tread_water",
-        "riding": "animation.mocap.actor.riding",
-        "gliding": "animation.mocap.actor.gliding",
         "hurt": "animation.mocap.actor.hurt",
         "cape": "animation.mocap.actor.cape",
         "ctrl_base": "controller.animation.mocap.base",
@@ -142,27 +140,27 @@
           "variable.swim_amount = variable.swim_amount + (variable.swim_target - variable.swim_amount) * math.min(1.0, variable.dt * 10.0);",
           "variable.smooth_pitch = variable.smooth_pitch + (query.property('mocap:head_pitch') - variable.smooth_pitch) * variable.head_alpha;",
           "variable.smooth_yaw_off = variable.smooth_yaw_off + (query.property('mocap:head_yaw_offset') - variable.smooth_yaw_off) * variable.head_alpha;",
-          "variable.raw_amt = (query.property('mocap:is_flying') || query.property('mocap:is_riding') || query.property('mocap:is_gliding')) ? 0.0 : query.property('mocap:limb_amount');",
+          "variable.raw_amt = query.property('mocap:is_flying') ? 0.0 : query.property('mocap:limb_amount');",
           "variable.smooth_limb_amt = variable.smooth_limb_amt + (variable.raw_amt - variable.smooth_limb_amt) * variable.alpha;",
           "variable.smooth_limb_amt = (variable.raw_amt < 0.01 && variable.smooth_limb_amt < 0.02) ? 0.0 : variable.smooth_limb_amt;",
           "variable.smooth_limb_swing = (variable.freeze_pose || math.abs(query.property('mocap:limb_swing') - variable.smooth_limb_swing) > 6.0) ? query.property('mocap:limb_swing') : (variable.smooth_limb_swing + (query.property('mocap:limb_swing') - variable.smooth_limb_swing) * variable.alpha);",
-          "variable.smooth_swing = (variable.freeze_pose || query.property('mocap:swing_progress') <= 0.001 || query.property('mocap:swing_progress') < variable.smooth_swing) ? query.property('mocap:swing_progress') : (variable.smooth_swing + (query.property('mocap:swing_progress') - variable.smooth_swing) * math.min(1.0, variable.dt * 48.0));",
+          "variable.smooth_swing = (variable.freeze_pose || query.property('mocap:swing_progress') < variable.smooth_swing) ? query.property('mocap:swing_progress') : (variable.smooth_swing + (query.property('mocap:swing_progress') - variable.smooth_swing) * math.min(1.0, variable.dt * 32.0));",
           "variable.smooth_idle = variable.freeze_pose ? query.property('mocap:idle_tick') : (query.life_time * 20.0);",
           "variable.smooth_yaw_delta = variable.smooth_yaw_delta + (query.property('mocap:yaw_delta') - variable.smooth_yaw_delta) * variable.alpha;",
           "variable.smooth_land = variable.smooth_land + (query.property('mocap:land_impact') - variable.smooth_land) * math.min(1.0, variable.dt * 28.0);",
-          "variable.cape_target = query.property('mocap:is_gliding') ? 0.95 : (query.property('mocap:is_riding') ? 0.15 : (query.property('mocap:is_flying') ? 0.45 : (query.property('mocap:is_sprinting') ? 0.85 : (variable.smooth_limb_amt * 0.55))));",
+          "variable.cape_target = query.property('mocap:is_flying') ? 0.45 : (query.property('mocap:is_sprinting') ? 0.85 : (variable.smooth_limb_amt * 0.55));",
           "variable.cape_flap = variable.cape_flap + (variable.cape_target - variable.cape_flap) * math.min(1.0, variable.dt * 8.0);",
           "variable.attack_time = variable.smooth_swing;",
-          "variable.tcos0 = (query.property('mocap:is_swimming') || query.property('mocap:is_flying') || query.property('mocap:is_riding') || query.property('mocap:is_gliding')) ? 0.0 : (math.sin(variable.smooth_limb_swing * 38.17) * math.min(1.0, variable.smooth_limb_amt)) * 57.3;",
+          "variable.tcos0 = (query.property('mocap:is_swimming') || query.property('mocap:is_flying')) ? 0.0 : (math.sin(variable.smooth_limb_swing * 38.17) * math.min(1.0, variable.smooth_limb_amt)) * 57.3;",
           "variable.attack_body_rot_y = math.sin(360.0 * math.sqrt(variable.attack_time)) * 5.0;",
           "variable.smooth_use = variable.smooth_use + (query.property('mocap:use_progress') - variable.smooth_use) * math.min(1.0, variable.dt * 30.0);"
         ],
         "animate": [
           "ctrl_base",
           "ctrl_torso",
+          "ctrl_action",
           "ctrl_posture",
-          "ctrl_head",
-          "ctrl_action"
+          "ctrl_head"
         ]
       },
       "render_controllers": [
