@@ -387,7 +387,7 @@ function classifyUseAction(stack) {
   if (!stack) return 1;
   const id = stack.typeId.toLowerCase();
   if (id.includes("shield")) return 3;
-  if (id.includes("bow") || id.includes("trident") || id.includes("spyglass") || id.includes("goat_horn")) {
+  if (id.includes("bow") || id.includes("trident") || id.includes("spear") || id.includes("spyglass") || id.includes("goat_horn")) {
     return 2;
   }
   return 1;
