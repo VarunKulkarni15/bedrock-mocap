@@ -7134,6 +7134,38 @@ function registerCommands() {
       }
 
     );
+  init.customCommandRegistry.registerCommand(
+    {
+      name: "mocap:show",
+      description: "Unhide Director Mode and restore your mocap tools.",
+      permissionLevel: CommandPermissionLevel.Any
+    },
+    (origin) => {
+      const p2 = origin.sourceEntity;
+      if (!p2 || p2.typeId !== "minecraft:player") return { status: CustomCommandStatus.Failure, message: "Player only." };
+      system2.run(() => {
+        if (directorHiddenPlayers.has(p2.id)) toggleDirectorHide(p2);
+        else giveMocapKit(p2);
+      });
+      return { status: CustomCommandStatus.Success, message: "Director visible & tools restored." };
+    }
+  );
+  init.customCommandRegistry.registerCommand(
+    {
+      name: "mocap:unhide",
+      description: "Unhide Director Mode and restore your mocap tools.",
+      permissionLevel: CommandPermissionLevel.Any
+    },
+    (origin) => {
+      const p2 = origin.sourceEntity;
+      if (!p2 || p2.typeId !== "minecraft:player") return { status: CustomCommandStatus.Failure, message: "Player only." };
+      system2.run(() => {
+        if (directorHiddenPlayers.has(p2.id)) toggleDirectorHide(p2);
+        else giveMocapKit(p2);
+      });
+      return { status: CustomCommandStatus.Success, message: "Director visible & tools restored." };
+    }
+  );
 
     reg.registerCommand(
 
