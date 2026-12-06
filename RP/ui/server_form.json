@@ -314,71 +314,38 @@
                 "controls": [
                   {
                     "default": {
-                      "type": "panel",
+                      "type": "image",
+                      "texture": "textures/ui/mocap/btn_default",
                       "size": ["100%", "100%"],
-                      "controls": [
-                        {
-                          "bg": {
-                            "type": "image",
-                            "texture": "textures/ui/mocap/btn_default",
-                            "size": ["100%", "100%"],
-                            "layer": 1
-                          }
-                        },
-                        {
-                          "body@server_form.mocap_button_content": {
-                            "$btn_text_color": [0.92, 0.94, 0.98],
-                            "$arrow_alpha": 0.5
-                          }
-                        }
-                      ]
+                      "layer": 1
                     }
                   },
                   {
                     "hover": {
-                      "type": "panel",
+                      "type": "image",
+                      "texture": "textures/ui/mocap/btn_hover",
                       "size": ["100%", "100%"],
-                      "controls": [
-                        {
-                          "bg": {
-                            "type": "image",
-                            "texture": "textures/ui/mocap/btn_hover",
-                            "size": ["100%", "100%"],
-                            "layer": 1
-                          }
-                        },
-                        {
-                          "body@server_form.mocap_button_content": {
-                            "$btn_text_color": [1.0, 0.72, 0.75],
-                            "$arrow_alpha": 1.0
-                          }
-                        }
-                      ]
+                      "layer": 1
                     }
                   },
                   {
                     "pressed": {
-                      "type": "panel",
+                      "type": "image",
+                      "texture": "textures/ui/mocap/btn_pressed",
                       "size": ["100%", "100%"],
-                      "controls": [
-                        {
-                          "bg": {
-                            "type": "image",
-                            "texture": "textures/ui/mocap/btn_pressed",
-                            "size": ["100%", "100%"],
-                            "layer": 1
-                          }
-                        },
-                        {
-                          "body@server_form.mocap_button_content": {
-                            "$btn_text_color": [1.0, 1.0, 1.0],
-                            "$arrow_alpha": 1.0
-                          }
-                        }
-                      ]
+                      "layer": 1
                     }
                   }
                 ]
+              }
+            },
+            {
+              "body@server_form.mocap_button_content": {
+                "size": ["100%", 30],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "$btn_text_color": [0.96, 0.94, 0.94],
+                "$arrow_alpha": 0.75
               }
             }
           ]
