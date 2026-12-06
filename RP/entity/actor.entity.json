@@ -130,6 +130,9 @@
         ],
         "pre_animation": [
           "variable.helmet_layer_visible = !query.has_head_gear;",
+          "variable.chest_layer_visible = !query.is_item_equipped('chest');",
+          "variable.leg_layer_visible = !query.is_item_equipped('legs');",
+          "variable.boot_layer_visible = !query.is_item_equipped('feet');",
           "variable.is_holding_right = query.is_item_equipped('main_hand');",
           "variable.is_holding_left = query.is_item_equipped('off_hand');",
           "variable.dt = math.min(0.25, query.delta_time);",
