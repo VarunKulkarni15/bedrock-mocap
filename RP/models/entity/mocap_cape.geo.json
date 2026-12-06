@@ -9,8 +9,13 @@
         "pivot": [0.0, 0.0, 0.0]
       },
       {
-        "name": "waist",
+        "name": "body_pivot",
         "parent": "root",
+        "pivot": [0.0, 12.0, 0.0]
+      },
+      {
+        "name": "waist",
+        "parent": "body_pivot",
         "neverRender": true,
         "pivot": [0.0, 12.0, 0.0]
       },

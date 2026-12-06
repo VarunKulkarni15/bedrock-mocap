@@ -98,6 +98,8 @@ export interface PlayerFlags {
   isSprinting: boolean;
   isSwimming: boolean;
   isFlying?: boolean;
+  isRiding?: boolean;
+  isGliding?: boolean;
   isOnGround?: boolean;
   isOnFire: boolean;
   actionState?: number;

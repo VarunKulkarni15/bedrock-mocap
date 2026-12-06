@@ -819,6 +819,8 @@ export function startRecording(player: Player): boolean {
         isSprinting: p.isSprinting,
         isSwimming: p.isSwimming,
         isFlying: p.isFlying,
+        isRiding: Boolean(p.getComponent(EntityComponentTypes.Riding)),
+        isGliding: Boolean(p.isGliding),
         isOnGround: p.isOnGround,
         isOnFire: Boolean(onFireComp),
         actionState: effectiveAction,

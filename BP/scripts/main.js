@@ -924,6 +924,8 @@ function startRecording(player) {
         isSprinting: p.isSprinting,
         isSwimming: p.isSwimming,
         isFlying: p.isFlying,
+        isRiding: Boolean(p.getComponent(EntityComponentTypes.Riding)),
+        isGliding: Boolean(p.isGliding),
         isOnGround: p.isOnGround,
         isOnFire: Boolean(onFireComp),
         actionState: effectiveAction,
@@ -1020,7 +1022,7 @@ var NON_LIVING_MOB_TYPES = /* @__PURE__ */ new Set([
   "minecraft:tnt_minecart"
 ]);
 var playback;
-var playbackMode = "simulated";
+var playbackMode = "mannequin";
 var warnedBetaFallback = false;
 var playerHooksInitialized = false;
 function ensurePlayerPlaybackHooks() {
@@ -1731,11 +1733,13 @@ function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPo
   ent.setProperty("mocap:is_paused", paused);
   ent.setProperty("mocap:limb_swing", frame.limbSwing);
   ent.setProperty("mocap:limb_amount", frame.limbSwingAmount);
-  ent.setProperty("mocap:swing_progress", frame.swingProgress);
+  ent.setProperty("mocap:swing_progress", Math.max(0, Math.min(1, frame.swingProgress ?? 0)));
   ent.setProperty("mocap:action_state", Math.max(0, Math.min(5, actionState)));
   ent.setProperty("mocap:is_sneaking", frame.flags.isSneaking);
   ent.setProperty("mocap:is_sprinting", frame.flags.isSprinting);
   ent.setProperty("mocap:is_swimming", frame.flags.isSwimming);
+  ent.setProperty("mocap:is_riding", Boolean(frame.flags.isRiding));
+  ent.setProperty("mocap:is_gliding", Boolean(frame.flags.isGliding));
   ent.setProperty("mocap:is_hurt", isHurt);
   if (isHurt && !active2.wasHurt) {
     try {

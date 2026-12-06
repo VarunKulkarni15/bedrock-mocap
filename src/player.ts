@@ -117,7 +117,7 @@ let playback: PlaybackState | undefined;
 // uses simpler animations). NOTE: custom skins on Real Player clones need server-side
 // PlayerSkin injection (Endstone) - the old player.entity.json override conflicts with
 // native F5 animations on 1.26.65 (see HANDOFF.md section 5).
-let playbackMode: PlaybackMode = "simulated";
+let playbackMode: PlaybackMode = "mannequin";
 let warnedBetaFallback = false;
 let playerHooksInitialized = false;
 
@@ -921,11 +921,13 @@ function applyActorFrame(
   ent.setProperty("mocap:is_paused", paused);
   ent.setProperty("mocap:limb_swing", frame.limbSwing);
   ent.setProperty("mocap:limb_amount", frame.limbSwingAmount);
-  ent.setProperty("mocap:swing_progress", frame.swingProgress);
+  ent.setProperty("mocap:swing_progress", Math.max(0, Math.min(1, frame.swingProgress ?? 0)));
   ent.setProperty("mocap:action_state", Math.max(0, Math.min(5, actionState)));
   ent.setProperty("mocap:is_sneaking", frame.flags.isSneaking);
   ent.setProperty("mocap:is_sprinting", frame.flags.isSprinting);
   ent.setProperty("mocap:is_swimming", frame.flags.isSwimming);
+  ent.setProperty("mocap:is_riding", Boolean(frame.flags.isRiding));
+  ent.setProperty("mocap:is_gliding", Boolean(frame.flags.isGliding));
   ent.setProperty("mocap:is_hurt", isHurt);
 
   if (isHurt && !active.wasHurt) {

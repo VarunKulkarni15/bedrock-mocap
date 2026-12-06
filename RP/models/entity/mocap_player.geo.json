@@ -19,13 +19,22 @@
           "name": "root",
           "pivot": [
             0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "body_pivot",
+          "parent": "root",
+          "pivot": [
+            0.0,
             12.0,
             0.0
           ]
         },
         {
           "name": "waist",
-          "parent": "root",
+          "parent": "body_pivot",
           "pivot": [
             0.0,
             12.0,
@@ -228,7 +237,7 @@
         },
         {
           "name": "rightLeg",
-          "parent": "root",
+          "parent": "body_pivot",
           "pivot": [
             -1.9,
             12.0,
@@ -272,7 +281,7 @@
         },
         {
           "name": "leftLeg",
-          "parent": "root",
+          "parent": "body_pivot",
           "pivot": [
             1.9,
             12.0,
@@ -334,13 +343,22 @@
           "name": "root",
           "pivot": [
             0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "body_pivot",
+          "parent": "root",
+          "pivot": [
+            0.0,
             12.0,
             0.0
           ]
         },
         {
           "name": "waist",
-          "parent": "root",
+          "parent": "body_pivot",
           "pivot": [
             0.0,
             12.0,
@@ -543,7 +561,7 @@
         },
         {
           "name": "rightLeg",
-          "parent": "root",
+          "parent": "body_pivot",
           "pivot": [
             -1.9,
             12.0,
@@ -587,7 +605,7 @@
         },
         {
           "name": "leftLeg",
-          "parent": "root",
+          "parent": "body_pivot",
           "pivot": [
             1.9,
             12.0,
