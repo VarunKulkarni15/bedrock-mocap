@@ -1558,7 +1558,9 @@ function startEngine(label: string, dimensionId: string, activeTracks: ActiveTra
 
     playback.cursor += playback.speed;
     if (playback.cursor >= playback.maxEndTick) {
-      const anyHoldForever = playback.tracks.some((t) => Boolean(t.track.holdFinalPose));
+      const anyHoldForever = playback.tracks.some(
+        (t) => !t.track.recordingName.startsWith("__static_") && Boolean(t.track.holdFinalPose)
+      );
       if (anyHoldForever) {
         playback.cursor = playback.maxEndTick;
         playback.paused = true;
