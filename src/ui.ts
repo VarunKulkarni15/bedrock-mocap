@@ -172,14 +172,14 @@ export async function openCapeCardPicker(
   currentCapeId: number
 ): Promise<number | undefined> {
   const form = new ActionFormData()
-    .title("mcp:Pick Cape Card")
+    .title("mcp:grid:Pick Cape Card")
     .body(
       `§f${subtitle}\n§7Only applies to this clone! Slots 24-31 load from §bcustom_cape_1..8.png§7 (see §eHOW_TO_CUSTOM_CAPES.txt§7 or our web Skin & Cape Studio).`
     );
 
   for (const c of CAPE_CATALOG) {
-    const activeMark = c.id === currentCapeId ? " §a[Selected]" : "";
-    form.button(`${c.name} §7[${c.tag}]${activeMark}`, capeCardIcon(c.id));
+    const activeMark = c.id === currentCapeId ? "\n§a[Selected]" : "";
+    form.button(`${c.name}${activeMark}`, capeCardIcon(c.id));
   }
 
   const res = await form.show(player);
@@ -193,14 +193,14 @@ export async function openSkinCardPicker(
   currentSkinId: number
 ): Promise<number | undefined> {
   const form = new ActionFormData()
-    .title("mcp:Pick Skin Card")
+    .title("mcp:grid:Pick Skin Card")
     .body(
       `§f${subtitle}\n§7Slots 16-23 load from §bcustom_1..8.png§7 (see §eHOW_TO_CUSTOM_SKINS.txt§7 or our web Skin & Cape Studio).`
     );
 
   for (const s of SKIN_CATALOG) {
-    const activeMark = s.id === currentSkinId ? " §a[Selected]" : "";
-    form.button(`${s.name} §7[${s.tag}]${activeMark}`, skinCardIcon(s.id));
+    const activeMark = s.id === currentSkinId ? "\n§a[Selected]" : "";
+    form.button(`${s.name}${activeMark}`, skinCardIcon(s.id));
   }
 
   const res = await form.show(player);
@@ -230,7 +230,7 @@ export async function openDirectorMenu(player: Player): Promise<void> {
   ];
 
   const form = new ActionFormData()
-    .title("mcp:Mocap Director")
+    .title("mcp:grid:Mocap Director")
     .body(headerLines.join("\n"));
 
   const actions: Array<() => Promise<void> | void> = [];
@@ -238,65 +238,65 @@ export async function openDirectorMenu(player: Player): Promise<void> {
   if (recActive) {
     if (draft.recordingClone) {
       form.button(
-        `Stop & Save Clone #${draft.tracks.length + 1}`,
+        `Save\nClone #${draft.tracks.length + 1}`,
         "textures/items/clone_tool"
       );
       actions.push(() => openSaveStudioCloneModal(player));
     } else {
-      form.button("Stop Single Take", "textures/items/record_tool");
+      form.button("Stop\nSingle Take", "textures/items/record_tool");
       actions.push(() => openStopSingleTakeFlow(player));
     }
   } else if (draft.active) {
     form.button(
-      `Record Next Clone #${draft.tracks.length + 1} (Play Clones Live)`,
+      `Record\nClone #${draft.tracks.length + 1}`,
       "textures/items/record_tool"
     );
     actions.push(() => launchNextStudioClone(player));
 
-    form.button("Summon Static Player (NPC Prop)", "textures/items/clone_tool");
+    form.button("Summon\nStatic NPC", "textures/items/clone_tool");
     actions.push(() => openSummonStaticCloneModal(player));
 
     if (draft.tracks.length > 0) {
       form.button(
-        `Finish & Save Studio (${draft.tracks.length} Clones)`,
+        `Save Studio\n(${draft.tracks.length} Clones)`,
         "textures/items/clone_tool"
       );
       actions.push(() => openFinalizeStudioModal(player));
 
-      form.button("Edit / Delete Draft Clones", "textures/items/edit_tool");
+      form.button("Edit Draft\nClones", "textures/items/edit_tool");
       actions.push(() => openDraftCloneManager(player));
     }
 
-    form.button("Discard Studio Draft", "textures/ui/mocap/trash");
+    form.button("Discard\nDraft", "textures/ui/mocap/trash");
     actions.push(() => {
       discardStudioDraft();
       player.sendMessage("§e[Studio] Discarded current Studio Draft.");
     });
   } else {
-    form.button("Start Recording (Single or Studio)", "textures/items/record_tool");
+    form.button("Start\nRecording", "textures/items/record_tool");
     actions.push(() => openRecordModeMenu(player));
 
-    form.button("Summon Static Player (NPC Prop)", "textures/items/clone_tool");
+    form.button("Summon\nStatic NPC", "textures/items/clone_tool");
     actions.push(() => openSummonStaticCloneModal(player));
 
     const npcs = getStaticNpcs();
     if (npcs.length > 0) {
-      form.button(`Edit / Remove Static NPCs (${npcs.length})`, "textures/items/edit_tool");
+      form.button(`Static NPCs\n(${npcs.length})`, "textures/items/edit_tool");
       actions.push(() => openStaticNpcManager(player));
     }
   }
 
   if (unsaved && !draft.active && !recActive) {
-    form.button(`Save Last Single Take (${unsaved.frames.length}t)`, "textures/items/clone_tool");
+    form.button(`Save Take\n(${unsaved.frames.length}t)`, "textures/items/clone_tool");
     actions.push(() => openSaveRecordingModal(player));
   }
 
   if (status) {
-    form.button("Quick-Edit Active Clone (Skin Cards)", "textures/items/edit_tool");
+    form.button("Quick Edit\nClone", "textures/items/edit_tool");
     actions.push(() => openQuickEditCloneFlow(player));
 
     form.button(
-      status.paused ? "Resume Playback" : "Freeze / Pause Mid-Pose",
+      status.paused ? "Resume\nPlayback" : "Freeze\nMid-Pose",
       "textures/items/playback_tool"
     );
     actions.push(() => {
@@ -309,30 +309,30 @@ export async function openDirectorMenu(player: Player): Promise<void> {
       }
     });
 
-    form.button("Speed & Timeline Scrub", "textures/items/director_remote");
+    form.button("Speed &\nTimeline", "textures/items/director_remote");
     actions.push(() => openPlaybackControlsModal(player));
 
-    form.button("Stop & Restore Blocks", "textures/items/record_tool");
+    form.button("Stop &\nRestore", "textures/items/record_tool");
     actions.push(() => {
       stopPlayback();
       player.sendMessage("§c[Mocap] Stopped playback and restored blocks.");
     });
   } else if (!recActive) {
-    form.button("Play Multi-Clone Studios", "textures/items/clone_tool");
+    form.button("Play\nStudios", "textures/items/clone_tool");
     actions.push(() => openStudioPicker(player));
 
-    form.button("Play Single Recordings", "textures/items/playback_tool");
+    form.button("Play\nSingles", "textures/items/playback_tool");
     actions.push(() => openSinglePicker(player));
   }
 
-  form.button("Manage Studios (Edit / Rename / Delete)", "textures/items/director_remote");
+  form.button("Manage\nStudios", "textures/items/director_remote");
   actions.push(() => openSavedStudioManager(player));
 
-  form.button("Manage Single Takes (Skin / Rename / Delete)", "textures/items/edit_tool");
+  form.button("Manage\nSingles", "textures/items/edit_tool");
   actions.push(() => openSavedSingleTakeManager(player));
 
   form.button(
-    mode === "simulated" ? "Force Mannequin Mode (All Clones)" : "Use Real Player Mode (Auto-Skin)",
+    mode === "simulated" ? "Rig:\nReal Player" : "Rig:\nMannequin",
     "textures/items/director_remote"
   );
   actions.push(() => {
@@ -343,21 +343,21 @@ export async function openDirectorMenu(player: Player): Promise<void> {
     );
   });
 
-  form.button("World Selector (Switch BDS World via Proxy)", "textures/items/world_selector");
+  form.button("World\nSelector", "textures/items/world_selector");
   actions.push(() => openWorldSelectorMenu(player));
 
   form.button(
-    isDirectorHidden(player) ? "Director Hide: ON (Show Player & Tools)" : "Director Hide: OFF (Hide for Filming)",
-    "textures/items/director_remote"
+    isDirectorHidden(player) ? "Director:\nHIDDEN" : "Director:\nVISIBLE",
+    isDirectorHidden(player) ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
   );
   actions.push(() => {
     toggleDirectorHide(player);
   });
 
-  form.button("Manual Scene Builder", "textures/items/director_remote");
+  form.button("Scene\nBuilder", "textures/items/director_remote");
   actions.push(() => openSceneBuilder(player));
 
-  form.button("Subscribe @NotVictno (YouTube QR)", "textures/ui/mocap/yt_pfp");
+  form.button("YouTube\n@NotVictno", "textures/ui/mocap/yt_pfp");
   actions.push(() => openYouTubeQRModal(player));
 
   const res = await form.show(player);
@@ -1227,17 +1227,17 @@ async function openEditCloneEquipmentMenu(
 ): Promise<void> {
   const curEq = getActiveCloneEquipment(trackIdx) ?? {};
   const menu = new ActionFormData()
-    .title(`mcp:Gear - ${actorName}`)
+    .title(`mcp:grid:Gear - ${actorName}`)
     .body(
-      `§fMainhand: §e${shortItemName(curEq.mainhand)}\n§fOffhand: §e${shortItemName(curEq.offhand)}\n§fArmor: §b${shortItemName(curEq.head)} §7/ §b${shortItemName(curEq.chest)} §7/ §b${shortItemName(curEq.legs)} §7/ §b${shortItemName(curEq.feet)}`
+      `§fMainhand: §e${shortItemName(curEq.mainhand)} §7| Off: §e${shortItemName(curEq.offhand)}\n§fArmor: §b${shortItemName(curEq.head)} §7/ §b${shortItemName(curEq.chest)} §7/ §b${shortItemName(curEq.legs)} §7/ §b${shortItemName(curEq.feet)}`
     );
 
-  menu.button("Copy My Hand, Offhand & Armor", "textures/items/clone_tool");
-  menu.button("Quick Weapons & Props (Sword / Bow / TNT...)", "textures/items/edit_tool");
-  menu.button("Quick Armor Sets (Diamond / Netherite / Iron)", "textures/items/director_remote");
-  menu.button("Type Item ID for Hand & Offhand", "textures/items/edit_tool");
-  menu.button("Type Armor Item IDs", "textures/items/director_remote");
-  menu.button("Clear All Items & Armor", "textures/ui/mocap/trash");
+  menu.button("Copy My Gear", "textures/items/clone_tool");
+  menu.button("Weapons\n& Props", "textures/items/diamond_sword");
+  menu.button("Armor Sets", "textures/items/diamond_chestplate");
+  menu.button("Hand Item IDs", "textures/items/name_tag");
+  menu.button("Armor Item IDs", "textures/items/netherite_helmet");
+  menu.button("Clear All Gear", "textures/ui/mocap/trash");
 
   const res = await menu.show(player);
   if (res.canceled || res.selection === undefined) return;
@@ -1247,71 +1247,76 @@ async function openEditCloneEquipmentMenu(
     applyLiveCloneEquipment(statusLabel, trackIdx, mine);
     player.sendMessage(`§a[Mocap] Copied your held items & armor onto '${actorName}'!`);
   } else if (res.selection === 1) {
-    const presets: Array<[string, Partial<EquipmentSnapshot>]> = [
-      ["Diamond Sword (Mainhand)", { mainhand: { typeId: "minecraft:diamond_sword", glint: false } }],
-      ["Netherite Sword + Shield", { mainhand: { typeId: "minecraft:netherite_sword", glint: false }, offhand: { typeId: "minecraft:shield", glint: false } }],
-      ["Netherite Axe + Totem", { mainhand: { typeId: "minecraft:netherite_axe", glint: false }, offhand: { typeId: "minecraft:totem_of_undying", glint: false } }],
-      ["Bow (Mainhand)", { mainhand: { typeId: "minecraft:bow", glint: false } }],
-      ["Mace (Mainhand)", { mainhand: { typeId: "minecraft:mace", glint: false } }],
-      ["Trident (Mainhand)", { mainhand: { typeId: "minecraft:trident", glint: false } }],
-      ["TNT + Flint and Steel", { mainhand: { typeId: "minecraft:tnt", glint: false }, offhand: { typeId: "minecraft:flint_and_steel", glint: false } }],
-      ["Diamond Pickaxe (Mainhand)", { mainhand: { typeId: "minecraft:diamond_pickaxe", glint: false } }],
-      ["Clear Both Hands Only", { mainhand: undefined, offhand: undefined }]
+    const presets: Array<[string, Partial<EquipmentSnapshot>, string]> = [
+      ["Diamond Sword", { mainhand: { typeId: "minecraft:diamond_sword", glint: false } }, "textures/items/diamond_sword"],
+      ["Netherite Sword\n+ Shield", { mainhand: { typeId: "minecraft:netherite_sword", glint: false }, offhand: { typeId: "minecraft:shield", glint: false } }, "textures/items/netherite_sword"],
+      ["Netherite Axe\n+ Totem", { mainhand: { typeId: "minecraft:netherite_axe", glint: false }, offhand: { typeId: "minecraft:totem_of_undying", glint: false } }, "textures/items/netherite_axe"],
+      ["Bow", { mainhand: { typeId: "minecraft:bow", glint: false } }, "textures/items/bow_standby"],
+      ["Mace", { mainhand: { typeId: "minecraft:mace", glint: false } }, "textures/items/mace"],
+      ["Trident", { mainhand: { typeId: "minecraft:trident", glint: false } }, "textures/items/trident"],
+      ["TNT + Flint", { mainhand: { typeId: "minecraft:tnt", glint: false }, offhand: { typeId: "minecraft:flint_and_steel", glint: false } }, "textures/blocks/tnt_side"],
+      ["Diamond Pickaxe", { mainhand: { typeId: "minecraft:diamond_pickaxe", glint: false } }, "textures/items/diamond_pickaxe"],
+      ["Clear Hands", { mainhand: undefined, offhand: undefined }, "textures/ui/mocap/trash"]
     ];
     const pForm = new ActionFormData()
-      .title(`mcp:Weapons - ${actorName}`)
+      .title(`mcp:grid:Weapons - ${actorName}`)
       .body("§fPick a preset weapon or prop to equip right onto this clone:");
-    for (const [label] of presets) pForm.button(label, "textures/items/edit_tool");
+    for (const [label, , icon] of presets) pForm.button(label, icon);
     const pr = await pForm.show(player);
     if (pr.canceled || pr.selection === undefined) return;
     const chosen = presets[pr.selection];
     if (!chosen) return;
     applyLiveCloneEquipment(statusLabel, trackIdx, { ...curEq, ...chosen[1] });
-    player.sendMessage(`§a[Mocap] Equipped '${chosen[0]}' on '${actorName}'!`);
+    player.sendMessage(`§a[Mocap] Equipped '${chosen[0].replace("\n", " ")}' on '${actorName}'!`);
   } else if (res.selection === 2) {
-    const sets: Array<[string, Partial<EquipmentSnapshot>]> = [
+    const sets: Array<[string, Partial<EquipmentSnapshot>, string]> = [
       [
-        "Full Diamond Armor",
+        "Diamond Armor",
         {
           head: { typeId: "minecraft:diamond_helmet", glint: false },
           chest: { typeId: "minecraft:diamond_chestplate", glint: false },
           legs: { typeId: "minecraft:diamond_leggings", glint: false },
           feet: { typeId: "minecraft:diamond_boots", glint: false }
-        }
+        },
+        "textures/items/diamond_chestplate"
       ],
       [
-        "Full Netherite Armor",
+        "Netherite Armor",
         {
           head: { typeId: "minecraft:netherite_helmet", glint: false },
           chest: { typeId: "minecraft:netherite_chestplate", glint: false },
           legs: { typeId: "minecraft:netherite_leggings", glint: false },
           feet: { typeId: "minecraft:netherite_boots", glint: false }
-        }
+        },
+        "textures/items/netherite_chestplate"
       ],
       [
-        "Full Iron Armor",
+        "Iron Armor",
         {
           head: { typeId: "minecraft:iron_helmet", glint: false },
           chest: { typeId: "minecraft:iron_chestplate", glint: false },
           legs: { typeId: "minecraft:iron_leggings", glint: false },
           feet: { typeId: "minecraft:iron_boots", glint: false }
-        }
+        },
+        "textures/items/iron_chestplate"
       ],
       [
-        "Elytra Only (Chestplate Slot)",
+        "Elytra Only",
         {
           chest: { typeId: "minecraft:elytra", glint: false }
-        }
+        },
+        "textures/items/elytra"
       ],
       [
-        "Remove All Armor Only",
-        { head: undefined, chest: undefined, legs: undefined, feet: undefined }
+        "Remove Armor",
+        { head: undefined, chest: undefined, legs: undefined, feet: undefined },
+        "textures/ui/mocap/trash"
       ]
     ];
     const aForm = new ActionFormData()
-      .title(`mcp:Armor Sets - ${actorName}`)
+      .title(`mcp:grid:Armor Sets - ${actorName}`)
       .body("§fPick an armor preset for this clone:");
-    for (const [label] of sets) aForm.button(label, "textures/items/director_remote");
+    for (const [label, , icon] of sets) aForm.button(label, icon);
     const ar = await aForm.show(player);
     if (ar.canceled || ar.selection === undefined) return;
     const chosen = sets[ar.selection];
@@ -1392,33 +1397,37 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
   const curPose = getActiveClonePoseInfo(trackIdx);
   const rigLabel = clone.isSimulated ? "Real Player (SimulatedPlayer)" : "Custom Skin Rig (mocap:actor)";
   const menu = new ActionFormData()
-    .title(`mcp:Edit ${clone.actorName}`)
+    .title(`mcp:grid:Edit ${clone.actorName}`)
     .body(
-      `§fTarget: §e${status.label}\n§fRig: §d${rigLabel}\n§fNameTag: §b${clone.actorName}\n§fSkin: §a${skinName(clone.skinId)} §7(${clone.isSlim ? "Slim 3px" : "Wide 4px"})\n§fCape: §d${capeName(clone.capeId)}\n§fHand: §e${shortItemName(curEq.mainhand)} §7| Off: §e${shortItemName(curEq.offhand)}\n§fSneak: ${curPose?.sneaking ? "§aON" : "§cOFF"} §7| Forever: ${clone.holdFinalPose ? "§aON" : "§cOFF"}`
+      `§fTarget: §e${status.label} §7| §d${rigLabel}\n§fSkin: §a${skinName(clone.skinId)} §7(${clone.isSlim ? "Slim" : "Wide"}) §7| §fCape: §d${capeName(clone.capeId)}\n§fHand: §e${shortItemName(curEq.mainhand)} §7| Off: §e${shortItemName(curEq.offhand)}`
     );
 
-  menu.button("Change Skin (24 Front-View Cards)", skinCardIcon(clone.skinId));
-  menu.button("Change Cape (32 Cards)", capeCardIcon(clone.capeId));
-  menu.button("Edit Held Item & Armor", "textures/items/edit_tool");
+  menu.button("Skin Card", skinCardIcon(clone.skinId));
+  menu.button("Cape Card", capeCardIcon(clone.capeId));
+  menu.button("Held Gear\n& Armor", "textures/items/diamond_sword");
   menu.button(
-    `Toggle Slim Skin (${clone.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`,
+    clone.isSlim ? "Slim: ON\n(3px Arms)" : "Slim: OFF\n(4px Arms)",
     "textures/items/director_remote"
   );
-  menu.button("Move Clone Here & Face Me", "textures/items/clone_tool");
-  menu.button(`Toggle Sneak Pose (${curPose?.sneaking ? "ON -> Stand" : "OFF -> Sneak"})`, "textures/items/record_tool");
-  menu.button("Rename Clone NameTag", "textures/items/edit_tool");
+  menu.button("TP Here\n& Face Me", "textures/items/clone_tool");
+  menu.button(curPose?.sneaking ? "Sneak: ON" : "Sneak: OFF", "textures/items/record_tool");
+  menu.button("Rename\nNameTag", "textures/items/name_tag");
   menu.button(
-    `Toggle Stay Forever (${clone.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`,
+    clone.holdFinalPose ? "Forever: ON" : "Forever: OFF",
     "textures/items/playback_tool"
   );
   menu.button(
-    clone.hidden ? "Eye: HIDDEN (Click to Show)" : "Eye: VISIBLE (Click to Hide)",
+    clone.hidden ? "Eye: HIDDEN" : "Eye: VISIBLE",
+    clone.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
+  );
+  menu.button(
+    clone.hidden ? "Eye: HIDDEN" : "Eye: VISIBLE",
     clone.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
   );
   if (status.label.startsWith(".")) {
-    menu.button("Delete This Clone From Scene", "textures/ui/mocap/trash");
+    menu.button("Delete\nClone", "textures/ui/mocap/trash");
   } else {
-    menu.button(`Delete Recording '${status.label}'`, "textures/ui/mocap/trash");
+    menu.button("Delete\nRecording", "textures/ui/mocap/trash");
   }
 
   const pick = await menu.show(player);

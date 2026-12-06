@@ -306,7 +306,19 @@ function applyEquipmentToEntity(entity: Entity, eqSnap: EquipmentSnapshot): void
           sim.setItem(mhStack, 0, true);
         } catch { }
       }
-      sim.selectedSlotIndex = 0;
+      if (eq) {
+        try {
+          eq.setEquipment(EquipmentSlot.Mainhand, mhStack);
+        } catch { }
+      }
+      // Toggle selectedSlotIndex 1 -> 0 so Bedrock server emits a fresh MobEquipmentPacket to Flarial Replay
+      sim.selectedSlotIndex = 1;
+      system.run(() => {
+        if (!entity.isValid) return;
+        try {
+          (entity as unknown as SimulatedPlayer).selectedSlotIndex = 0;
+        } catch { }
+      });
     } catch {
       // Ignore hotbar slot set error
     }
@@ -330,6 +342,20 @@ function applyEquipmentToEntity(entity: Entity, eqSnap: EquipmentSnapshot): void
       } catch {
         // Ignore slot error
       }
+    }
+    // Re-send offhand packet 1 tick later so Flarial Replay catches offhand MobEquipmentPacket after spawn
+    if (key === "offhand" && spec) {
+      system.run(() => {
+        if (!entity.isValid) return;
+        try {
+          const e2 = entity.getComponent(EntityComponentTypes.Equippable) as
+            | EntityEquippableComponent
+            | undefined;
+          if (!e2?.setEquipment(EquipmentSlot.Offhand, buildItemStack(spec))) {
+            entity.runCommand(`replaceitem entity @s slot.weapon.offhand 0 ${spec.typeId} 1`);
+          }
+        } catch { }
+      });
     }
   }
 }
@@ -928,7 +954,39 @@ function applyActorFrame(
   }
 }
 
+function skipHiddenEventsUpTo(active: ActiveTrack, localTick: number): void {
+  const intTick = Math.floor(localTick);
+  const blocks = active.recording.blockChanges ?? [];
+  while (active.lastAppliedBlockIdx + 1 < blocks.length && blocks[active.lastAppliedBlockIdx + 1].tick <= intTick) {
+    active.lastAppliedBlockIdx++;
+  }
+  const uses = active.recording.itemUseEvents ?? [];
+  while (active.lastAppliedUseIdx + 1 < uses.length && uses[active.lastAppliedUseIdx + 1].tick <= intTick) {
+    active.lastAppliedUseIdx++;
+  }
+  const attacks = active.recording.attackTicks ?? [];
+  while (active.lastAppliedAttackIdx + 1 < attacks.length && attacks[active.lastAppliedAttackIdx + 1] <= intTick) {
+    active.lastAppliedAttackIdx++;
+  }
+  const hits = active.recording.blockHits ?? [];
+  while (active.lastAppliedHitIdx + 1 < hits.length && hits[active.lastAppliedHitIdx + 1].tick <= intTick) {
+    active.lastAppliedHitIdx++;
+  }
+  const projs = active.recording.projectiles ?? [];
+  while (active.lastAppliedProjIdx + 1 < projs.length && projs[active.lastAppliedProjIdx + 1].tick <= intTick) {
+    active.lastAppliedProjIdx++;
+  }
+  const drops = active.recording.itemDrops ?? [];
+  while (active.lastAppliedDropIdx + 1 < drops.length && drops[active.lastAppliedDropIdx + 1].tick <= intTick) {
+    active.lastAppliedDropIdx++;
+  }
+}
+
 function applyBlockAndMobEventsUpTo(active: ActiveTrack, localTick: number, dim: Dimension): void {
+  if (active.track.hidden) {
+    skipHiddenEventsUpTo(active, localTick);
+    return;
+  }
   const off = active.track.offset;
   const intTick = Math.floor(localTick);
   const sim = active.isSimulated && active.simPlayer?.isValid ? active.simPlayer : undefined;
@@ -1450,11 +1508,13 @@ function startEngine(label: string, dimensionId: string, activeTracks: ActiveTra
     for (let ti = 0; ti < playback.tracks.length; ti++) {
       const tr = playback.tracks[ti];
       if (tr.track.hidden) {
-      removeTrackActor(tr);
-      cleanupTrackMobs(tr, dim);
-      continue;
-    }
-    const localTick = playback.cursor - tr.track.startDelayTicks;
+        removeTrackActor(tr);
+        cleanupTrackMobs(tr, dim);
+        const hTick = playback.cursor - tr.track.startDelayTicks;
+        if (hTick >= 0) skipHiddenEventsUpTo(tr, hTick);
+        continue;
+      }
+      const localTick = playback.cursor - tr.track.startDelayTicks;
       if (localTick < 0) continue;
 
       if (tr.track.hidden) {
@@ -1663,6 +1723,8 @@ export function scrubToTick(tick: number): boolean {
     if (tr.track.hidden) {
       removeTrackActor(tr);
       cleanupTrackMobs(tr, dim);
+      const hTick = playback.cursor - tr.track.startDelayTicks;
+      if (hTick >= 0) skipHiddenEventsUpTo(tr, hTick);
       continue;
     }
     const localTick = playback.cursor - tr.track.startDelayTicks;
@@ -1884,6 +1946,9 @@ export function applyLiveCloneEquipment(
       system.runTimeout(() => {
         if (target.isValid) applyEquipmentToEntity(target, cloned);
       }, 1);
+      system.runTimeout(() => {
+        if (target.isValid) applyEquipmentToEntity(target, cloned);
+      }, 3);
     }
   }
 

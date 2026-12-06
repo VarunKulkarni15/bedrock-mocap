@@ -165,9 +165,9 @@
             {
               "brand_b": {
                 "type": "label",
-                "text": "BETA v0.9.4  |  NOTVICTNO",
+                "text": "PRO v1.0.7  |  NOTVICTNO",
                 "shadow": false,
-                "color": [0.96, 0.77, 0.26],
+                "color": [1.0, 0.85, 0.87],
                 "font_type": "MinecraftTen",
                 "font_scale_factor": 0.88
               }
@@ -203,7 +203,7 @@
             { "binding_name": "#title_text" },
             {
               "binding_type": "view",
-              "source_property_name": "(#title_text - 'mcp:')",
+              "source_property_name": "((#title_text - 'mcp:grid:') - 'mcp:')",
               "target_property_name": "#text"
             }
           ]
@@ -349,7 +349,7 @@
                         },
                         {
                           "body@server_form.mocap_button_content": {
-                            "$btn_text_color": [0.22, 0.78, 0.98],
+                            "$btn_text_color": [1.0, 0.72, 0.75],
                             "$arrow_alpha": 1.0
                           }
                         }
@@ -371,7 +371,7 @@
                         },
                         {
                           "body@server_form.mocap_button_content": {
-                            "$btn_text_color": [0.96, 0.77, 0.26],
+                            "$btn_text_color": [1.0, 1.0, 1.0],
                             "$arrow_alpha": 1.0
                           }
                         }
@@ -383,6 +383,173 @@
             }
           ]
         }
+      }
+    ]
+  },
+  "mocap_module_content": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "controls": [
+      {
+        "well": {
+          "type": "image",
+          "texture": "textures/ui/mocap/slot",
+          "size": [32, 32],
+          "offset": [0, 6],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "layer": 4,
+          "controls": [
+            {
+              "icon": {
+                "type": "image",
+                "size": [22, 22],
+                "layer": 6,
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_texture",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons",
+                    "binding_name_override": "#texture"
+                  },
+                  {
+                    "binding_name": "#form_button_texture_file_system",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons",
+                    "binding_name_override": "#texture_file_system"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "label": {
+          "type": "label",
+          "text": "#form_button_text",
+          "shadow": false,
+          "layer": 8,
+          "color": "$btn_text_color",
+          "text_alignment": "center",
+          "font_scale_factor": 0.78,
+          "size": ["100% - 8px", 26],
+          "offset": [0, -4],
+          "anchor_from": "bottom_middle",
+          "anchor_to": "bottom_middle",
+          "bindings": [
+            {
+              "binding_name": "#form_button_text",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mocap_module_tile": {
+    "type": "panel",
+    "size": [82, 76],
+    "controls": [
+      {
+        "button@common.button": {
+          "size": [76, 70],
+          "$pressed_button_name": "button.form_button_click",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "bindings": [
+            {
+              "binding_type": "collection_details",
+              "binding_collection_name": "form_buttons"
+            }
+          ],
+          "controls": [
+            {
+              "default": {
+                "type": "panel",
+                "size": ["100%", "100%"],
+                "controls": [
+                  {
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/mocap/btn_default",
+                      "size": ["100%", "100%"],
+                      "layer": 1
+                    }
+                  },
+                  {
+                    "body@server_form.mocap_module_content": {
+                      "$btn_text_color": [0.96, 0.94, 0.94]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "hover": {
+                "type": "panel",
+                "size": ["100%", "100%"],
+                "controls": [
+                  {
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/mocap/btn_hover",
+                      "size": ["100%", "100%"],
+                      "layer": 1
+                    }
+                  },
+                  {
+                    "body@server_form.mocap_module_content": {
+                      "$btn_text_color": [1.0, 0.72, 0.75]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "pressed": {
+                "type": "panel",
+                "size": ["100%", "100%"],
+                "controls": [
+                  {
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/mocap/btn_pressed",
+                      "size": ["100%", "100%"],
+                      "layer": 1
+                    }
+                  },
+                  {
+                    "body@server_form.mocap_module_content": {
+                      "$btn_text_color": [1.0, 1.0, 1.0]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mocap_module_grid": {
+    "type": "grid",
+    "size": ["100%", "default"],
+    "grid_rescaling_type": "horizontal",
+    "fill_direction": "horizontal",
+    "collection_name": "form_buttons",
+    "grid_item_template": "server_form.mocap_module_tile",
+    "bindings": [
+      { "binding_name": "#title_text" },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#title_text - 'mcp:grid:') = #title_text))",
+        "target_property_name": "#visible"
+      },
+      {
+        "binding_name": "#form_button_contents",
+        "binding_name_override": "#maximum_grid_items"
       }
     ]
   },
@@ -407,6 +574,12 @@
     },
     "collection_name": "form_buttons",
     "bindings": [
+      { "binding_name": "#title_text" },
+      {
+        "binding_type": "view",
+        "source_property_name": "((#title_text - 'mcp:grid:') = #title_text)",
+        "target_property_name": "#visible"
+      },
       {
         "binding_name": "#form_button_contents",
         "binding_name_override": "#collection_length"
@@ -527,6 +700,7 @@
       { "pad_mid": { "type": "panel", "size": ["100%", 6] } },
       { "qr_card@server_form.mocap_yt_qr_card": {} },
       { "rows@server_form.mocap_rows": {} },
+      { "module_grid@server_form.mocap_module_grid": {} },
       { "pad_bot": { "type": "panel", "size": ["100%", 4] } }
     ]
   },
