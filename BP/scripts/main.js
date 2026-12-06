@@ -5536,6 +5536,13 @@ function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSli
 
       tr.simPlayer.setProperty("mocap:is_slim", Boolean(tr.track.isSlim));
 
+    tr.lastEquipHash = "";
+    system2.run(() => {
+      if (tr.entity?.isValid) {
+        const curF = tr.recording.frames[Math.max(0, Math.min(tr.recording.frames.length - 1, Math.floor(playback?.cursor ?? 0)))];
+        if (curF) applyEquipmentToEntity(tr.entity, curF.equipment);
+      }
+    });
       tr.simPlayer.setProperty("mocap:cape_id", cleanCape);
 
     } catch {
