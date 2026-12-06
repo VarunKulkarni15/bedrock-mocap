@@ -1422,16 +1422,13 @@ function ensureHooks() {
   });
 
   try {
-    world2.beforeEvents.itemUseOn.subscribe((ev) => {
+    world2.afterEvents.itemUseOn.subscribe((ev) => {
       const pl = ev.source;
       if (!active || !pl || pl.id !== active.playerId) return;
       const itemId = ev.itemStack?.typeId ?? "";
-      if (
-        itemId !== "minecraft:water_bucket" &&
-        itemId !== "minecraft:lava_bucket" &&
-        itemId !== "minecraft:powder_snow_bucket" &&
-        itemId !== "minecraft:bucket"
-      ) return;
+      const isPlace = itemId === "minecraft:water_bucket" || itemId === "minecraft:lava_bucket" || itemId === "minecraft:powder_snow_bucket";
+      const isPickup = itemId === "minecraft:bucket";
+      if (!isPlace && !isPickup) return;
       const bLoc = { x: ev.block.location.x, y: ev.block.location.y, z: ev.block.location.z };
       const face = String(ev.blockFace);
       const off =
@@ -1443,33 +1440,26 @@ function ensureHooks() {
         face === "East" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 0 };
       const aLoc = { x: bLoc.x + off.x, y: bLoc.y + off.y, z: bLoc.z + off.z };
       const dim = ev.block.dimension;
-      const bBefore = snapPerm(ev.block.permutation);
-      let aBefore = { blockId: "minecraft:air", states: {} };
+      const afterId =
+        itemId === "minecraft:water_bucket" ? "minecraft:water" :
+        itemId === "minecraft:lava_bucket" ? "minecraft:lava" :
+        itemId === "minecraft:powder_snow_bucket" ? "minecraft:powder_snow" : "minecraft:air";
+      const beforeId = isPickup ? "minecraft:water" : "minecraft:air";
+      let targetLoc = aLoc;
       try {
-        const ab = dim.getBlock(aLoc);
-        if (ab) aBefore = snapPerm(ab.permutation);
-      } catch {}
-      const capTick = active.tick;
-      system2.run(() => {
-        if (!active) return;
-        for (const [loc, before] of [[bLoc, bBefore], [aLoc, aBefore]]) {
-          try {
-            const blk = dim.getBlock(loc);
-            if (!blk) continue;
-            const after = snapPerm(blk.permutation);
-            if (after.blockId !== before.blockId) {
-              triggerSwing(pl.id);
-              active.blockChanges.push({
-                tick: capTick,
-                pos: loc,
-                beforeBlockId: before.blockId,
-                beforeStates: before.states,
-                afterBlockId: after.blockId,
-                afterStates: after.states
-              });
-            }
-          } catch {}
+        const blk = dim.getBlock(aLoc);
+        if (blk && isPlace && !blk.typeId.includes(afterId.replace("minecraft:", ""))) {
+          targetLoc = bLoc;
         }
+      } catch {}
+      triggerSwing(pl.id);
+      active.blockChanges.push({
+        tick: active.tick,
+        pos: targetLoc,
+        beforeBlockId: beforeId,
+        beforeStates: {},
+        afterBlockId: afterId,
+        afterStates: {}
       });
     });
   } catch {}
