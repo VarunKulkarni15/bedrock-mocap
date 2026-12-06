@@ -4137,6 +4137,16 @@ function applyBlockAndMobEventsUpTo(active2, localTick, dim) {
     const targetMob = active2.mobEntities.get(mh.mobId);
 
     if (targetMob && targetMob.isValid) {
+      try {
+        const cf = sampleFrame(active2.recording.frames, localTick);
+        if (cf?.equipment?.mainhand?.typeId === "minecraft:mace" && (!(cf.flags?.isOnGround ?? true) || (cf.velocity?.y ?? 0) < -0.15)) {
+          const mp = targetMob.location;
+          try { dim.spawnParticle("minecraft:smash_ground_particle", { x: mp.x, y: mp.y + 0.1, z: mp.z }); } catch {}
+          try { dim.spawnParticle("minecraft:crit_emitter", { x: mp.x, y: mp.y + 1.0, z: mp.z }); } catch {}
+          const heavy = (cf.velocity?.y ?? 0) < -0.45;
+          try { dim.playSound(heavy ? "mace.heavy_smash_ground" : "mace.smash_ground", mp, { volume: 1.0 }); } catch {}
+        }
+      } catch {}
 
       if (targetMob.typeId === "minecraft:armor_stand") {
 
