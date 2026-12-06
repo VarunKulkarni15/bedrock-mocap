@@ -2721,7 +2721,8 @@ function syncEquipment(entity, track, eqSnap, dim, pos) {
 
 function spawnAccurateMob(dim, m, pos) {
 
-  let mobEnt = dim.spawnEntity(m.typeId, pos);
+  const spawnType = (m.typeId === "minecraft:villager" || m.typeId === "minecraft:villager_v2") ? "mocap:villager_actor" : m.typeId;
+  let mobEnt = dim.spawnEntity(spawnType, pos);
 
   if (m.variant !== void 0 || m.markVariant !== void 0) {
 
