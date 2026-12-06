@@ -165,7 +165,7 @@
             {
               "brand_b": {
                 "type": "label",
-                "text": "PRO v1.0.7  |  NOTVICTNO",
+                "text": "v1.0.0  |  NOTVICTNO",
                 "shadow": false,
                 "color": [1.0, 0.85, 0.87],
                 "font_type": "MinecraftTen",

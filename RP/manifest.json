@@ -1,10 +1,10 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Bedrock Motion Capture [RP] (Beta)",
+    "name": "Bedrock Motion Capture [RP] (v1)",
     "description": "Resource pack for Bedrock Motion Capture tools, Bedrockmetica UI dialogs, and custom skins.",
     "uuid": "8a4d03c2-5b9f-4d23-8f61-223344556601",
-    "version": [0, 9, 4],
+    "version": [1, 0, 0],
     "min_engine_version": [1, 21, 120]
   },
   "capabilities": [
@@ -15,13 +15,13 @@
       "description": "Resource Pack Assets",
       "type": "resources",
       "uuid": "8a4d03c2-5b9f-4d23-8f61-223344556602",
-      "version": [0, 9, 4]
+      "version": [1, 0, 0]
     }
   ],
   "dependencies": [
     {
       "uuid": "7f3c92b1-4a8e-4c12-9e50-112233445501",
-      "version": [0, 9, 4]
+      "version": [1, 0, 0]
     }
   ]
 }

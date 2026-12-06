@@ -1,10 +1,10 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Bedrock Motion Capture [BP] (Beta)",
+    "name": "Bedrock Motion Capture [BP] (v1)",
     "description": "Multi-clone motion capture studio, SimulatedPlayer playback, world restore, and timeline scrub.",
     "uuid": "7f3c92b1-4a8e-4c12-9e50-112233445501",
-    "version": [0, 9, 4],
+    "version": [1, 0, 0],
     "min_engine_version": [1, 21, 50]
   },
   "modules": [
@@ -12,21 +12,21 @@
       "description": "Behavior Pack Data",
       "type": "data",
       "uuid": "7f3c92b1-4a8e-4c12-9e50-112233445502",
-      "version": [0, 9, 4]
+      "version": [1, 0, 0]
     },
     {
       "description": "Bedrock Mocap Script Engine",
       "type": "script",
       "language": "javascript",
       "uuid": "7f3c92b1-4a8e-4c12-9e50-112233445503",
-      "version": [0, 9, 4],
+      "version": [1, 0, 0],
       "entry": "scripts/main.js"
     }
   ],
   "dependencies": [
     {
       "uuid": "8a4d03c2-5b9f-4d23-8f61-223344556601",
-      "version": [0, 9, 4]
+      "version": [1, 0, 0]
     },
     {
       "module_name": "@minecraft/server",

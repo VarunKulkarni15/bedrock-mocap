@@ -14,8 +14,8 @@ fs.mkdirSync(path.join(stageDir, "BedrockMocap_RP"), { recursive: true });
 fs.cpSync(path.join(root, "BP"), path.join(stageDir, "BedrockMocap_BP"), { recursive: true });
 fs.cpSync(path.join(root, "RP"), path.join(stageDir, "BedrockMocap_RP"), { recursive: true });
 
-const outFile = path.join(outDir, "BedrockMocap_Beta_v0.9.4.mcaddon");
-const tmpZip = path.join(outDir, "BedrockMocap_Beta_v0.9.4.zip");
+const outFile = path.join(outDir, "BedrockMocap_v1.0.0.mcaddon");
+const tmpZip = path.join(outDir, "BedrockMocap_v1.0.0.zip");
 if (fs.existsSync(outFile)) fs.unlinkSync(outFile);
 if (fs.existsSync(tmpZip)) fs.unlinkSync(tmpZip);
 
