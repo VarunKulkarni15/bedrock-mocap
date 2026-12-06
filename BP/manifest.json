@@ -1,7 +1,7 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Bedrock Motion Capture [BP] (v1)",
+    "name": "Bedrock Motion Capture [BP] (Beta)",
     "description": "Multi-clone motion capture studio, SimulatedPlayer playback, world restore, and timeline scrub.",
     "uuid": "7f3c92b1-4a8e-4c12-9e50-112233445501",
     "version": [1, 0, 0],

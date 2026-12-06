@@ -2300,6 +2300,16 @@ var NON_LIVING_MOB_TYPES = /* @__PURE__ */ new Set([
 var playback;
 
 var playbackMode = "mannequin";
+var allowCloneDrops = true;
+function maybeShowFirstTimeSubscribe(player) {
+  try {
+    if (player.getDynamicProperty("mocap:seen_sub")) return;
+    player.setDynamicProperty("mocap:seen_sub", true);
+    system2.runTimeout(() => {
+      if (player.isValid) void openYouTubeQRModal(player);
+    }, 6);
+  } catch {}
+}
 
 var customKeybindProfile = true;
 
@@ -4392,7 +4402,7 @@ function applyBlockAndMobEventsUpTo(active2, localTick, dim) {
 
   }
 
-    const drops = active2.recording.itemDrops ?? [];
+    const drops = allowCloneDrops ? (active2.recording.itemDrops ?? []) : [];
 
   while (active2.lastAppliedDropIdx + 1 < drops.length && drops[active2.lastAppliedDropIdx + 1].tick <= intTick) {
 
@@ -8161,6 +8171,14 @@ async function openDirectorMenu(player) {
 
   actions.push(() => openSceneBuilder(player));
 
+  form.button(
+    allowCloneDrops ? "Clone Item Drops: ON" : "Clone Item Drops: OFF",
+    "textures/items/edit_tool"
+  );
+  actions.push(() => {
+    allowCloneDrops = !allowCloneDrops;
+    player.sendMessage(allowCloneDrops ? "§a[Mocap] Clone item drops: ON." : "§e[Mocap] Clone item drops: OFF.");
+  });
   form.button("Subscribe @NotVictno (YouTube QR)", "textures/ui/mocap/yt_pfp");
 
   actions.push(() => openYouTubeQRModal(player));
@@ -10258,6 +10276,7 @@ world5.afterEvents.itemUse.subscribe((ev) => {
   if (player.typeId !== "minecraft:player" || player.hasTag("mocap_sim")) return;
 
   const typeId = ev.itemStack.typeId;
+  if (typeId.startsWith("mocap:")) maybeShowFirstTimeSubscribe(player);
 
   if (typeId === "mocap:director_remote") {
 
