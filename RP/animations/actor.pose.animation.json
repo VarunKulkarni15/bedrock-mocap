@@ -6,7 +6,7 @@
       "bones": {
         "head": {
           "rotation": [
-            "variable.smooth_pitch",
+            "math.lerp(variable.smooth_pitch, -45.0, variable.swim_amount)",
             "variable.smooth_yaw_off",
             0.0
           ]
@@ -24,83 +24,7 @@
           ],
           "rotation": [
             0.0,
-            "math.clamp(variable.smooth_yaw_delta * -0.2, -10.0, 10.0)",
-            0.0
-          ]
-        }
-      }
-    },
-    "animation.mocap.actor.move_arms": {
-      "loop": true,
-      "bones": {
-        "leftArm": {
-          "rotation": [
-            "-variable.tcos0",
-            0.0,
-            0.0
-          ]
-        },
-        "rightArm": {
-          "rotation": [
-            "variable.tcos0",
-            0.0,
-            0.0
-          ]
-        }
-      }
-    },
-    "animation.mocap.actor.move_legs": {
-      "loop": true,
-      "bones": {
-        "leftLeg": {
-          "rotation": [
-            "variable.tcos0 * 1.4",
-            0.0,
-            0.0
-          ]
-        },
-        "rightLeg": {
-          "rotation": [
-            "-variable.tcos0 * 1.4",
-            0.0,
-            0.0
-          ]
-        }
-      }
-    },
-    "animation.mocap.actor.holding": {
-      "loop": true,
-      "bones": {
-        "leftArm": {
-          "rotation": [
-            "query.is_item_equipped('off_hand') ? -15.0 : 0.0",
-            0.0,
-            0.0
-          ]
-        },
-        "rightArm": {
-          "rotation": [
-            "query.is_item_equipped('main_hand') ? -18.0 : 0.0",
-            0.0,
-            0.0
-          ]
-        }
-      }
-    },
-    "animation.mocap.actor.attack_rotations": {
-      "loop": true,
-      "bones": {
-        "body": {
-          "rotation": [
-            0.0,
-            "variable.attack_body_rot_y",
-            0.0
-          ]
-        },
-        "rightArm": {
-          "rotation": [
-            "-(math.sin((1.0 - math.pow(1.0 - variable.attack_time, 4.0)) * 180.0) * 65.0 + math.sin(variable.attack_time * 180.0) * 20.0)",
-            "-variable.attack_body_rot_y * 2.0",
+            "math.clamp(variable.smooth_yaw_delta * -0.18, -8.0, 8.0)",
             0.0
           ]
         }
@@ -111,14 +35,14 @@
       "bones": {
         "leftArm": {
           "rotation": [
-            0.0,
+            "-(math.sin(variable.smooth_idle * 3.84) * 2.865)",
             0.0,
             "-((math.cos(variable.smooth_idle * 5.16) * 2.865) + 2.865)"
           ]
         },
         "rightArm": {
           "rotation": [
-            0.0,
+            "math.sin(variable.smooth_idle * 3.84) * 2.865",
             0.0,
             "(math.cos(variable.smooth_idle * 5.16) * 2.865) + 2.865"
           ]
@@ -128,50 +52,175 @@
     "animation.mocap.actor.sneaking": {
       "loop": true,
       "bones": {
-        "root": {
-          "position": [0.0, -2.0, 0.0]
-        },
         "body": {
-          "rotation": [28.0, 0.0, 0.0]
+          "position": [
+            0.0,
+            -2.0,
+            0.0
+          ],
+          "rotation": [
+            28.65,
+            0.0,
+            0.0
+          ]
         },
         "head": {
-          "position": [0.0, -1.0, 0.0]
+          "position": [
+            0.0,
+            -2.0,
+            0.0
+          ]
         },
         "leftArm": {
-          "rotation": [12.0, 0.0, 0.0]
+          "position": [
+            0.0,
+            -2.0,
+            0.0
+          ],
+          "rotation": [
+            -5.7,
+            0.0,
+            0.0
+          ]
         },
         "rightArm": {
-          "rotation": [12.0, 0.0, 0.0]
+          "position": [
+            0.0,
+            -2.0,
+            0.0
+          ],
+          "rotation": [
+            -5.7,
+            0.0,
+            0.0
+          ]
         },
         "leftLeg": {
-          "position": [0.0, 0.0, 3.8]
+          "position": [
+            0.0,
+            0.0,
+            4.0
+          ]
         },
         "rightLeg": {
-          "position": [0.0, 0.0, 3.8]
+          "position": [
+            0.0,
+            0.0,
+            4.0
+          ]
         }
       }
     },
     "animation.mocap.actor.swimming": {
+      "animation_length": 1.3,
       "loop": true,
       "bones": {
         "root": {
-          "position": [0.0, -10.0, 0.0],
-          "rotation": ["82.0 + variable.smooth_pitch * 0.5", 0.0, 0.0]
-        },
-        "head": {
-          "rotation": ["-65.0", "variable.smooth_yaw_off", 0.0]
+          "position": [
+            0.0,
+            "math.lerp(0.0, -5.0, variable.swim_amount)",
+            0.0
+          ],
+          "rotation": [
+            "math.lerp(0.0, 90.0 + math.clamp(variable.smooth_pitch, -75.0, 75.0), variable.swim_amount)",
+            0.0,
+            0.0
+          ]
         },
         "leftArm": {
-          "rotation": ["-135.0 + math.sin(variable.smooth_idle * 28.0) * 35.0", 0.0, -16.0]
+          "rotation": {
+            "0.0": [
+              0.0,
+              180.0,
+              180.0
+            ],
+            "0.7": [
+              -90.0,
+              180.0,
+              180.0
+            ],
+            "1.1": [
+              0.0,
+              180.0,
+              90.0
+            ],
+            "1.3": [
+              0.0,
+              180.0,
+              180.0
+            ]
+          }
         },
         "rightArm": {
-          "rotation": ["-135.0 - math.sin(variable.smooth_idle * 28.0) * 35.0", 0.0, 16.0]
+          "rotation": {
+            "0.0": [
+              0.0,
+              180.0,
+              -180.0
+            ],
+            "0.7": [
+              -90.0,
+              180.0,
+              -180.0
+            ],
+            "1.1": [
+              0.0,
+              180.0,
+              -90.0
+            ],
+            "1.3": [
+              0.0,
+              180.0,
+              -180.0
+            ]
+          }
         },
         "leftLeg": {
-          "rotation": ["math.sin(variable.smooth_idle * 34.0) * 32.0", 0.0, 0.0]
+          "rotation": [
+            "math.sin(variable.smooth_idle * 28.0) * 20.0",
+            0.0,
+            0.0
+          ]
         },
         "rightLeg": {
-          "rotation": ["-math.sin(variable.smooth_idle * 34.0) * 32.0", 0.0, 0.0]
+          "rotation": [
+            "-math.sin(variable.smooth_idle * 28.0) * 20.0",
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.tread_water": {
+      "loop": true,
+      "bones": {
+        "leftArm": {
+          "rotation": [
+            "math.sin(variable.smooth_idle * 12.0) * 14.0",
+            0.0,
+            "-14.0 - math.cos(variable.smooth_idle * 12.0) * 8.0"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-math.sin(variable.smooth_idle * 12.0) * 14.0",
+            0.0,
+            "14.0 + math.cos(variable.smooth_idle * 12.0) * 8.0"
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.sin(variable.smooth_idle * 18.0) * 16.0",
+            0.0,
+            0.0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "-math.sin(variable.smooth_idle * 18.0) * 16.0",
+            0.0,
+            0.0
+          ]
         }
       }
     },
@@ -187,49 +236,15 @@
         }
       }
     },
-    "animation.mocap.actor.arms_aim": {
-      "loop": true,
-      "bones": {
-        "leftArm": {
-          "rotation": [
-            "-90.0 + variable.smooth_pitch - (query.property('mocap:is_sneaking') ? 15.0 : 0.0)",
-            "27.5 + variable.smooth_yaw_off",
-            0.0
-          ]
-        },
-        "rightArm": {
-          "rotation": [
-            "-90.0 + variable.smooth_pitch - (query.property('mocap:is_sneaking') ? 15.0 : 0.0)",
-            "-5.0 + variable.smooth_yaw_off",
-            0.0
-          ]
-        },
-        "rightItem": {
-          "rotation": [0.0, -10.0, 0.0]
-        }
-      }
-    },
-    "animation.mocap.actor.shield_block_off": {
-      "loop": true,
-      "bones": {
-        "leftArm": {
-          "rotation": [-55.0, 38.0, 12.0]
-        }
-      }
-    },
-    "animation.mocap.actor.shield_block_main": {
-      "loop": true,
-      "bones": {
-        "rightArm": {
-          "rotation": [-55.0, -38.0, -12.0]
-        }
-      }
-    },
     "animation.mocap.actor.fishing_rod": {
       "loop": true,
       "bones": {
         "rightArm": {
-          "rotation": [-42.0, -8.0, 4.0]
+          "rotation": [
+            -42.0,
+            -8.0,
+            4.0
+          ]
         }
       }
     },
@@ -237,7 +252,11 @@
       "loop": true,
       "bones": {
         "body": {
-          "rotation": [-8.0, 0.0, 6.0]
+          "rotation": [
+            -8.0,
+            0.0,
+            6.0
+          ]
         }
       }
     },
@@ -245,7 +264,99 @@
       "loop": true,
       "bones": {
         "cape": {
-          "rotation": ["-6.0 - math.clamp(variable.smooth_limb_amt, 0.0, 1.0) * 62.0", 0.0, 0.0]
+          "rotation": [
+            "-5.0 - variable.cape_flap * 44.0 - math.sin(variable.smooth_idle * 3.5) * 1.5",
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.bow_draw": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-90.0 + variable.smooth_pitch * 0.92",
+            "-5.7 + variable.smooth_yaw_off",
+            0.0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-90.0 + variable.smooth_pitch * 0.92 + 4.0 * variable.smooth_use",
+            "28.65 + variable.smooth_yaw_off + 12.0 * variable.smooth_use",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.crossbow_charge": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-85.0 + variable.smooth_pitch * 0.9",
+            "-18.0 + variable.smooth_yaw_off",
+            0.0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-80.0 + variable.smooth_pitch * 0.9 + 6.0 * variable.smooth_use",
+            "38.0 + variable.smooth_yaw_off - 10.0 * variable.smooth_use",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.trident_windup": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-100.0 - 55.0 * variable.smooth_use + variable.smooth_pitch * 0.35",
+            "-8.0 + variable.smooth_yaw_off * 0.5",
+            "4.0 * variable.smooth_use"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-25.0 + 10.0 * variable.smooth_use",
+            0.0,
+            -6.0
+          ]
+        },
+        "body": {
+          "rotation": [
+            "-6.0 * variable.smooth_use",
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.spyglass": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-100.0 + variable.smooth_pitch * 0.6",
+            "-30.0 + variable.smooth_yaw_off",
+            0.0
+          ]
+        }
+      }
+    },
+    "animation.mocap.actor.goat_horn": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-128.0 + variable.smooth_pitch * 0.4",
+            "-22.0 + variable.smooth_yaw_off",
+            8.0
+          ]
         }
       }
     }

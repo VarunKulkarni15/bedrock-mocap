@@ -5,7 +5,13 @@
       "initial_state": "default",
       "states": {
         "default": {
-          "animations": ["move_arms", "move_legs", "holding", "idle_breath", "cape"]
+          "animations": [
+            "move_arms",
+            "move_legs",
+            "holding",
+            "idle_breath",
+            "cape"
+          ]
         }
       }
     },
@@ -13,7 +19,9 @@
       "initial_state": "default",
       "states": {
         "default": {
-          "animations": ["torso"]
+          "animations": [
+            "torso"
+          ]
         }
       }
     },
@@ -21,7 +29,9 @@
       "initial_state": "default",
       "states": {
         "default": {
-          "animations": ["head"]
+          "animations": [
+            "head"
+          ]
         }
       }
     },
@@ -30,79 +40,375 @@
       "states": {
         "none": {
           "animations": [
-            {"attack_rotations": "variable.attack_time > 0.0"}
+            {
+              "attack_positions": "variable.attack_time > 0.0"
+            },
+            {
+              "attack_rotations": "variable.attack_time > 0.0"
+            }
           ],
-          "blend_transition": 0.1,
+          "blend_transition": 0.08,
           "transitions": [
-            {"eating": "query.property('mocap:action_state') == 1"},
-            {"aiming": "query.property('mocap:action_state') == 2"},
-            {"blocking_off": "query.property('mocap:action_state') == 3"},
-            {"blocking_main": "query.property('mocap:action_state') == 4"},
-            {"fishing": "query.property('mocap:action_state') == 5"}
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
           ]
         },
         "eating": {
           "animations": [
             "arms_eat",
-            {"attack_rotations": "variable.attack_time > 0.0"}
+            {
+              "attack_positions": "variable.attack_time > 0.0"
+            },
+            {
+              "attack_rotations": "variable.attack_time > 0.0"
+            }
           ],
-          "blend_transition": 0.1,
+          "blend_transition": 0.08,
           "transitions": [
-            {"none": "query.property('mocap:action_state') == 0"},
-            {"aiming": "query.property('mocap:action_state') == 2"},
-            {"blocking_off": "query.property('mocap:action_state') == 3"},
-            {"blocking_main": "query.property('mocap:action_state') == 4"},
-            {"fishing": "query.property('mocap:action_state') == 5"}
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
           ]
         },
         "aiming": {
-          "animations": ["arms_aim"],
-          "blend_transition": 0.1,
+          "animations": [
+            "arms_aim"
+          ],
+          "blend_transition": 0.08,
           "transitions": [
-            {"none": "query.property('mocap:action_state') == 0"},
-            {"eating": "query.property('mocap:action_state') == 1"},
-            {"blocking_off": "query.property('mocap:action_state') == 3"},
-            {"blocking_main": "query.property('mocap:action_state') == 4"},
-            {"fishing": "query.property('mocap:action_state') == 5"}
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
           ]
         },
         "blocking_off": {
           "animations": [
             "shield_block_off",
-            {"attack_rotations": "variable.attack_time > 0.0"}
+            {
+              "attack_positions": "variable.attack_time > 0.0"
+            },
+            {
+              "attack_rotations": "variable.attack_time > 0.0"
+            }
           ],
-          "blend_transition": 0.1,
+          "blend_transition": 0.08,
           "transitions": [
-            {"none": "query.property('mocap:action_state') == 0"},
-            {"eating": "query.property('mocap:action_state') == 1"},
-            {"aiming": "query.property('mocap:action_state') == 2"},
-            {"blocking_main": "query.property('mocap:action_state') == 4"},
-            {"fishing": "query.property('mocap:action_state') == 5"}
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
           ]
         },
         "blocking_main": {
-          "animations": ["shield_block_main"],
-          "blend_transition": 0.1,
+          "animations": [
+            "shield_block_main"
+          ],
+          "blend_transition": 0.08,
           "transitions": [
-            {"none": "query.property('mocap:action_state') == 0"},
-            {"eating": "query.property('mocap:action_state') == 1"},
-            {"aiming": "query.property('mocap:action_state') == 2"},
-            {"blocking_off": "query.property('mocap:action_state') == 3"},
-            {"fishing": "query.property('mocap:action_state') == 5"}
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
           ]
         },
         "fishing": {
           "animations": [
             "fishing_rod",
-            {"attack_rotations": "variable.attack_time > 0.0"}
+            {
+              "attack_positions": "variable.attack_time > 0.0"
+            },
+            {
+              "attack_rotations": "variable.attack_time > 0.0"
+            }
           ],
-          "blend_transition": 0.1,
+          "blend_transition": 0.08,
           "transitions": [
-            {"none": "query.property('mocap:action_state') == 0"},
-            {"eating": "query.property('mocap:action_state') == 1"},
-            {"aiming": "query.property('mocap:action_state') == 2"},
-            {"blocking_off": "query.property('mocap:action_state') == 3"},
-            {"blocking_main": "query.property('mocap:action_state') == 4"}
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
+          ]
+        },
+        "trident": {
+          "animations": [
+            "arms_trident"
+          ],
+          "blend_transition": 0.08,
+          "transitions": [
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
+          ]
+        },
+        "crossbow": {
+          "animations": [
+            "arms_crossbow"
+          ],
+          "blend_transition": 0.08,
+          "transitions": [
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
+          ]
+        },
+        "spyglass": {
+          "animations": [
+            "arms_spyglass"
+          ],
+          "blend_transition": 0.08,
+          "transitions": [
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "horn": "query.property('mocap:action_state') == 9"
+            }
+          ]
+        },
+        "horn": {
+          "animations": [
+            "arms_horn"
+          ],
+          "blend_transition": 0.08,
+          "transitions": [
+            {
+              "none": "query.property('mocap:action_state') == 0"
+            },
+            {
+              "eating": "query.property('mocap:action_state') == 1"
+            },
+            {
+              "aiming": "query.property('mocap:action_state') == 2"
+            },
+            {
+              "blocking_off": "query.property('mocap:action_state') == 3"
+            },
+            {
+              "blocking_main": "query.property('mocap:action_state') == 4"
+            },
+            {
+              "fishing": "query.property('mocap:action_state') == 5"
+            },
+            {
+              "trident": "query.property('mocap:action_state') == 6"
+            },
+            {
+              "crossbow": "query.property('mocap:action_state') == 7"
+            },
+            {
+              "spyglass": "query.property('mocap:action_state') == 8"
+            }
           ]
         }
       }
@@ -112,30 +418,69 @@
       "states": {
         "standing": {
           "animations": [
-            {"hurt": "query.property('mocap:is_hurt')"}
+            {
+              "hurt": "query.property('mocap:is_hurt')"
+            }
           ],
-          "blend_transition": 0.12,
+          "blend_transition": 0.1,
           "transitions": [
-            {"sneaking": "query.property('mocap:is_sneaking')"},
-            {"swimming": "query.property('mocap:is_swimming')"}
+            {
+              "swimming": "query.property('mocap:is_swimming')"
+            },
+            {
+              "treading": "query.property('mocap:is_in_water') && !query.property('mocap:is_swimming')"
+            },
+            {
+              "sneaking": "query.property('mocap:is_sneaking')"
+            }
           ]
         },
         "sneaking": {
           "animations": [
             "sneaking",
-            {"hurt": "query.property('mocap:is_hurt')"}
+            {
+              "hurt": "query.property('mocap:is_hurt')"
+            }
           ],
-          "blend_transition": 0.12,
+          "blend_transition": 0.1,
           "transitions": [
-            {"swimming": "query.property('mocap:is_swimming')"},
-            {"standing": "!query.property('mocap:is_sneaking')"}
+            {
+              "swimming": "query.property('mocap:is_swimming')"
+            },
+            {
+              "standing": "!query.property('mocap:is_sneaking')"
+            }
+          ]
+        },
+        "treading": {
+          "animations": [
+            "tread_water",
+            {
+              "hurt": "query.property('mocap:is_hurt')"
+            }
+          ],
+          "blend_transition": 0.15,
+          "transitions": [
+            {
+              "swimming": "query.property('mocap:is_swimming')"
+            },
+            {
+              "standing": "!query.property('mocap:is_in_water')"
+            }
           ]
         },
         "swimming": {
-          "animations": ["swimming"],
-          "blend_transition": 0.12,
+          "animations": [
+            "swimming"
+          ],
+          "blend_transition": 0.15,
           "transitions": [
-            {"standing": "!query.property('mocap:is_swimming')"}
+            {
+              "treading": "!query.property('mocap:is_swimming') && query.property('mocap:is_in_water')"
+            },
+            {
+              "standing": "!query.property('mocap:is_swimming') && !query.property('mocap:is_in_water')"
+            }
           ]
         }
       }
