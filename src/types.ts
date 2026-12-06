@@ -98,6 +98,7 @@ export interface PlayerFlags {
   isSprinting: boolean;
   isSwimming: boolean;
   isFlying?: boolean;
+  isOnGround?: boolean;
   isOnFire: boolean;
   actionState?: number;
   isHurt?: boolean;
@@ -107,6 +108,7 @@ export interface PlayerFlags {
 export interface MocapFrame {
   pos: Vec3;
   rot: Vec2;
+  velocity?: Vec3;
   bodyYaw?: number;
   headYawOffset?: number;
   yawDelta?: number;
@@ -157,6 +159,7 @@ export interface MocapTrack {
   isSlim?: boolean;
   capeId?: number;
   holdFinalPose?: boolean;
+  hidden?: boolean;
 }
 
 export interface MocapScene {

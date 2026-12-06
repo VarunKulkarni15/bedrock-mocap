@@ -1,9 +1,9 @@
-import { Player } from "@minecraft/server";
+import { Player, world } from "@minecraft/server";
 import type { EquipmentSnapshot, MocapFrame, MocapRecording, MocapTrack } from "./types.js";
 import { captureEquipment, saveLastRecording, startRecording, stopRecording } from "./recorder.js";
 import { playDraftTracks, stopPlayback } from "./player.js";
 import { makeTrack } from "./scenes.js";
-import { deleteRecording, saveRecording, saveScene } from "./storage.js";
+import { deleteRecording, loadRecording, saveRecording, saveScene } from "./storage.js";
 
 export interface StudioDraft {
   active: boolean;
@@ -21,8 +21,39 @@ const draft: StudioDraft = {
   activeDelayTick: 0
 };
 
+const STATIC_NPCS_KEY = "mocap:static_npcs";
 const staticNpcs: MocapTrack[] = [];
+let staticNpcsLoaded = false;
 let npcCounter = 0;
+
+function ensureStaticNpcsLoaded(): void {
+  if (staticNpcsLoaded) return;
+  staticNpcsLoaded = true;
+  try {
+    const raw = world.getDynamicProperty(STATIC_NPCS_KEY);
+    if (typeof raw === "string" && raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item.recordingName === "string" && loadRecording(item.recordingName)) {
+            staticNpcs.push(item as MocapTrack);
+          }
+        }
+        npcCounter = staticNpcs.length;
+      }
+    }
+  } catch {
+    // Ignore corrupt NPC cache
+  }
+}
+
+function saveStaticNpcs(): void {
+  try {
+    world.setDynamicProperty(STATIC_NPCS_KEY, JSON.stringify(staticNpcs));
+  } catch {
+    // Ignore oversized property
+  }
+}
 
 export function getStudioDraft(): StudioDraft {
   return {
@@ -35,10 +66,12 @@ export function getStudioDraft(): StudioDraft {
 }
 
 export function getStaticNpcs(): MocapTrack[] {
+  ensureStaticNpcsLoaded();
   return [...staticNpcs];
 }
 
 function combinedStageTracks(): MocapTrack[] {
+  ensureStaticNpcsLoaded();
   return [...draft.tracks, ...staticNpcs];
 }
 
@@ -182,26 +215,49 @@ export function summonStaticStudioClone(
   staticNpcs.push(
     makeTrack(clipName, 0, { x: 0, y: 0, z: 0 }, cleanName, skinId, true, isSlim, capeId)
   );
+  saveStaticNpcs();
   refreshStagePreview(0);
   return { cloneNumber: staticNpcs.length, clipName };
 }
 
 export function removeStaticNpc(index: number): boolean {
+  ensureStaticNpcsLoaded();
   if (index < 0 || index >= staticNpcs.length) return false;
   const removed = staticNpcs.splice(index, 1)[0];
   if (removed) deleteRecording(removed.recordingName);
+  saveStaticNpcs();
   refreshStagePreview(0);
   return true;
 }
 
 export function clearAllStaticNpcs(): number {
+  ensureStaticNpcsLoaded();
   const count = staticNpcs.length;
   for (const n of staticNpcs) {
     deleteRecording(n.recordingName);
   }
   staticNpcs.length = 0;
+  saveStaticNpcs();
   refreshStagePreview(0);
   return count;
+}
+
+export function toggleStaticNpcHidden(index: number): boolean | undefined {
+  ensureStaticNpcsLoaded();
+  const tr = staticNpcs[index];
+  if (!tr) return undefined;
+  tr.hidden = !tr.hidden;
+  saveStaticNpcs();
+  refreshStagePreview(0);
+  return tr.hidden;
+}
+
+export function toggleDraftCloneHidden(index: number): boolean | undefined {
+  const tr = draft.tracks[index];
+  if (!tr) return undefined;
+  tr.hidden = !tr.hidden;
+  refreshStagePreview(0);
+  return tr.hidden;
 }
 
 export function updateStaticNpcInPlace(
@@ -211,12 +267,14 @@ export function updateStaticNpcInPlace(
   isSlim?: boolean,
   capeId?: number
 ): boolean {
+  ensureStaticNpcsLoaded();
   const tr = staticNpcs[index];
   if (!tr) return false;
   tr.actorName = actorName.trim() || tr.actorName;
   tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
   if (isSlim !== undefined) tr.isSlim = isSlim;
   if (capeId !== undefined) tr.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
+  saveStaticNpcs();
   return true;
 }
 

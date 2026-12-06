@@ -218,6 +218,13 @@ function sampleFrame(frames: MocapFrame[], localTick: number): MocapFrame {
       x: lerp(f0.rot.x, f1.rot.x, t),
       y: lerpAngle(f0.rot.y, f1.rot.y, t)
     },
+    velocity: f0.velocity
+      ? {
+          x: lerp(f0.velocity.x, f1.velocity?.x ?? f0.velocity.x, t),
+          y: lerp(f0.velocity.y, f1.velocity?.y ?? f0.velocity.y, t),
+          z: lerp(f0.velocity.z, f1.velocity?.z ?? f0.velocity.z, t)
+        }
+      : undefined,
     bodyYaw: lerpAngle(f0.bodyYaw ?? f0.rot.y, f1.bodyYaw ?? f1.rot.y, t),
     headYawOffset: lerp(f0.headYawOffset ?? 0, f1.headYawOffset ?? 0, t),
     yawDelta: lerp(f0.yawDelta ?? 0, f1.yawDelta ?? 0, t),
@@ -519,6 +526,31 @@ function lookTargetFromRot(pos: Vec3, rot: Vec2, sneaking: boolean): Vec3 {
   return { x: pos.x + lx * 8.0, y: eyeY + ly * 8.0, z: pos.z + lz * 8.0 };
 }
 
+function requestEndstoneCloneSkin(
+  actorName: string,
+  skinId: number,
+  isSlim: boolean,
+  capeId: number
+): void {
+  try {
+    const realPlayer = world.getPlayers().find(
+      (p) => !p.hasTag("mocap_sim") && p.hasTag("mocap_endstone")
+    );
+    if (!realPlayer) return;
+    realPlayer.sendMessage(
+      `[MOCAP_IPC]:${JSON.stringify({
+        action: "skin_clone",
+        name: actorName,
+        skin: Math.max(0, Math.min(23, Math.floor(skinId))),
+        slim: Boolean(isSlim),
+        cape: Math.max(0, Math.min(31, Math.floor(capeId)))
+      })}`
+    );
+  } catch {
+    // Endstone is optional; single-player keeps default skins.
+  }
+}
+
 function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension): boolean {
   const name = active.track.actorName || active.recording.name;
   if (playbackMode === "simulated") {
@@ -544,6 +576,7 @@ function spawnActorForTrack(active: ActiveTrack, worldPos: Vec3, dim: Dimension)
       active.isSimulated = true;
       active.lastEquipHash = "";
       active.firstApplied = false;
+      requestEndstoneCloneSkin(sim.name, active.track.skinId, Boolean(active.track.isSlim), active.track.capeId ?? 0);
       return true;
     } catch {
       if (!warnedBetaFallback) {
@@ -609,6 +642,7 @@ function steerSimulatedPlayer(
   const errZ = worldPos.z - cur.z;
   const horizErr = Math.hypot(errX, errZ);
   const curVel = sim.getVelocity();
+  const recordedOnGround = frame.flags.isOnGround ?? sim.isOnGround;
 
   // Creative flight: match full 3D recorded velocity.
   if (frame.flags.isFlying) {
@@ -639,7 +673,7 @@ function steerSimulatedPlayer(
 
   // Airborne: preserve the recorded ballistic arc (parkour) by converging horizontal
   // velocity onto the recording; leave gravity alone unless we drift far off the height.
-  if (!sim.isOnGround) {
+  if (!recordedOnGround) {
     const vyCorr = Math.abs(errY) > 0.3 ? (rvy - curVel.y) * 0.35 : 0;
     sim.applyImpulse({
       x: (rvx - curVel.x) * 0.5,
@@ -654,7 +688,7 @@ function steerSimulatedPlayer(
   const moving = rHoriz > 0.025 || horizErr > 0.25;
   if (moving) {
     // Jump only when the recording genuinely rises ahead (stairs / ledges / jumps).
-    if (rvy > 0.11 && rHoriz > 0.02) sim.jump();
+    if (rvy > 0.11 && rHoriz > 0.02 && recordedOnGround) sim.jump();
     if (stepHoriz > 0.02) {
       // Sprint/sneak scalars are applied by the engine internally, so pass full input for them.
       let pace = 1.0;
@@ -790,7 +824,7 @@ function applyActorFrame(
     active.wasHurt = isHurt;
 
     if (!paused) {
-      if (frame.limbSwingAmount > 0.25 && sim.isOnGround && !frame.flags.isSwimming) {
+      if (frame.limbSwingAmount > 0.25 && (frame.flags.isOnGround ?? sim.isOnGround) && !frame.flags.isSwimming) {
         active.stepSoundTick++;
         const stepInterval = frame.flags.isSprinting ? 5 : 7;
         if (active.stepSoundTick >= stepInterval) {
@@ -1415,9 +1449,19 @@ function startEngine(label: string, dimensionId: string, activeTracks: ActiveTra
 
     for (let ti = 0; ti < playback.tracks.length; ti++) {
       const tr = playback.tracks[ti];
-      const localTick = playback.cursor - tr.track.startDelayTicks;
+      if (tr.track.hidden) {
+      removeTrackActor(tr);
+      cleanupTrackMobs(tr, dim);
+      continue;
+    }
+    const localTick = playback.cursor - tr.track.startDelayTicks;
       if (localTick < 0) continue;
 
+      if (tr.track.hidden) {
+        removeTrackActor(tr);
+        cleanupTrackMobs(tr, dim);
+        continue;
+      }
       if (localTick >= tr.recording.frames.length) {
         if (tr.track.holdFinalPose) {
           const lastFrame = tr.recording.frames[tr.recording.frames.length - 1];
@@ -1437,14 +1481,16 @@ function startEngine(label: string, dimensionId: string, activeTracks: ActiveTra
       const wantAhead = Math.max(4, Math.min(10, Math.round(6 * playback.speed)));
       const ahead = Math.max(1, Math.min(wantAhead, framesLen - 1 - Math.floor(localTick)));
       const steerFrame = sampleFrame(tr.recording.frames, localTick + ahead);
-      const recordedVel: Vec3 = {
-        x: (steerFrame.pos.x - frame.pos.x) / ahead,
-        y: (steerFrame.pos.y - frame.pos.y) / ahead,
-        z: (steerFrame.pos.z - frame.pos.z) / ahead
-      };
+      const recordedVel: Vec3 = frame.velocity
+        ? { ...frame.velocity }
+        : {
+            x: (steerFrame.pos.x - frame.pos.x) / ahead,
+            y: (steerFrame.pos.y - frame.pos.y) / ahead,
+            z: (steerFrame.pos.z - frame.pos.z) / ahead
+          };
       // Only sync nearby world mobs from the first active track to avoid N-clone duplication/lag
       const frameForApply = ti === 0 ? frame : { ...frame, mobs: undefined };
-      applyActorFrame(tr, frameForApply, dim, false, false, steerFrame.pos, recordedVel);
+      applyActorFrame(tr, frameForApply, dim, false, false, frame.pos, recordedVel);
       applyBlockAndMobEventsUpTo(tr, localTick, dim);
     }
 
@@ -1455,7 +1501,7 @@ function startEngine(label: string, dimensionId: string, activeTracks: ActiveTra
         playback.cursor = playback.maxEndTick;
         playback.paused = true;
         for (const tr of playback.tracks) {
-          if (tr.track.holdFinalPose) {
+          if (!tr.track.hidden && tr.track.holdFinalPose) {
             const lf = tr.recording.frames[tr.recording.frames.length - 1];
             if (lf) applyActorFrame(tr, lf, dim, true, false);
           } else {
@@ -1614,6 +1660,11 @@ export function scrubToTick(tick: number): boolean {
     tr.deadMobIds.clear();
     tr.hadFirstMobSync = false;
     tr.wasHurt = false;
+    if (tr.track.hidden) {
+      removeTrackActor(tr);
+      cleanupTrackMobs(tr, dim);
+      continue;
+    }
     const localTick = playback.cursor - tr.track.startDelayTicks;
     if (localTick >= 0 && localTick < tr.recording.frames.length) {
       const frame = sampleFrame(tr.recording.frames, localTick);
@@ -1660,6 +1711,7 @@ export interface ActiveCloneInfo {
   isSlim: boolean;
   capeId: number;
   holdFinalPose: boolean;
+  hidden: boolean;
   isSimulated: boolean;
   distanceSq?: number;
 }
@@ -1684,10 +1736,31 @@ export function getActiveClones(nearPos?: Vec3): ActiveCloneInfo[] {
       isSlim: Boolean(tr.track.isSlim),
       capeId: tr.track.capeId ?? 0,
       holdFinalPose: Boolean(tr.track.holdFinalPose),
+      hidden: Boolean(tr.track.hidden),
       isSimulated: tr.isSimulated,
       distanceSq
     };
   });
+}
+
+export function toggleActiveTrackHidden(index: number): boolean | undefined {
+  if (!playback) return undefined;
+  const tr = playback.tracks[index];
+  if (!tr) return undefined;
+  tr.track.hidden = !tr.track.hidden;
+  let dim: Dimension | undefined;
+  try { dim = world.getDimension(playback.dimensionId); } catch { dim = undefined; }
+  if (tr.track.hidden) {
+    removeTrackActor(tr);
+    cleanupTrackMobs(tr, dim);
+  } else if (dim) {
+    const localTick = Math.floor(playback.cursor) - tr.track.startDelayTicks;
+    const fIdx = Math.max(0, Math.min(tr.recording.frames.length - 1, localTick));
+    if (tr.recording.frames[fIdx]) {
+      applyActorFrame(tr, tr.recording.frames[fIdx], dim, playback.paused, true);
+    }
+  }
+  return Boolean(tr.track.hidden);
 }
 
 export function findActiveCloneByEntityId(entityId: string): number | undefined {
@@ -1752,6 +1825,7 @@ export function applyLiveCloneAppearance(
     } catch {
       // Ignore property sync error
     }
+    requestEndstoneCloneSkin(tr.simPlayer.name, cleanSkin, Boolean(tr.track.isSlim), cleanCape);
     return { ok: true, isSimulated: true };
   }
   if (tr.entity?.isValid) {
@@ -1807,11 +1881,14 @@ export function applyLiveCloneEquipment(
     const target = tr.simPlayer?.isValid ? tr.simPlayer : tr.entity?.isValid ? tr.entity : undefined;
     if (target) {
       applyEquipmentToEntity(target, cloned);
+      system.runTimeout(() => {
+        if (target.isValid) applyEquipmentToEntity(target, cloned);
+      }, 1);
     }
   }
 
   const recName = tr?.track.recordingName;
-  if (label === ".studio_draft" && recName) {
+  if ((label === ".studio_draft" || label === ".static_npcs") && recName) {
     const rec = loadRecording(recName);
     if (rec) {
       for (const f of rec.frames) f.equipment = { ...cloned };
@@ -1887,7 +1964,7 @@ export function updateActiveClonePose(
   }
 
   const recName = tr?.track.recordingName;
-  if (label === ".studio_draft" && recName) {
+  if ((label === ".studio_draft" || label === ".static_npcs") && recName) {
     const rec = loadRecording(recName);
     if (rec) {
       applyFrames(rec.frames);

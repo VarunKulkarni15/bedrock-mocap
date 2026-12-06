@@ -18,7 +18,8 @@
 | Recording + playback of Single Takes & Multi-Clone Studios | ✅ WORKING |
 | **Clone model = REAL `SimulatedPlayer`** (true player + native animations: hit/break/place/eat/swim) | ✅ DEFAULT (`playbackMode = "simulated"`) |
 | **Clone playback smoothness** | ✅ IMPROVED (velocity-matching controller); still capped by 20 TPS |
-| **Custom skins + capes on clones** | ⚠️ Real-Player clones = **default skins**; Mannequin (Director toggle) = custom skins/capes but "floaty" |
+| **Ground-truth recording** | ✅ `isOnGround` + per-tick `velocity` stored per frame (backward-compatible) |
+| **Custom skins + capes on clones** | ✅ Real-Player clones now request Endstone `PlayerList`/`PlayerSkin` injection automatically; Mannequin still available |
 | **Cape glitch (cape on chest/back / baked into skin)** | ⚠️ KNOWN ISSUE — user said DO NOT FIX, just documented (§5) |
 | `/worlds` world switch + in-game world-selector item | ✅ WORKING (chat-IPC bridge) |
 | `/mrec` raw packet recorder + replayer (Hive-style) | ✅ phase 1+2 (best-effort playback) |
@@ -62,10 +63,11 @@ There are **four** moving parts plus third-party packs:
 ## 3. How each part works (detail)
 
 ### 3.1 The Add-on — recording & playback (`BP/`, `RP/`, `src/`)
-- **Recording** (`src/recorder.ts`, `src/types.ts`): samples the player at **20 Hz** (`system.runInterval`) into `MocapFrame[]` (pos, rot, bodyYaw, limbSwing, flags, equipment) plus event lists: `blockChanges`, `blockHits`, `mobHits`, `mobDeaths`, `critHits`, `projectiles`, `itemDrops`, `itemUseEvents`, `attackTicks`, and nearby `mobs`. Stored via `src/storage.ts` as dynamic properties.
-- **Playback** (`src/player.ts`): `startEngine` runs a 20 Hz loop that, per track, samples the frame + a **lookahead** frame, derives the **recorded per-tick velocity**, and calls `applyActorFrame` → `steerSimulatedPlayer` (velocity-matching). It also replays events via `applyBlockAndMobEventsUpTo` (blocks, mobs, **projectiles** (arrows/wind charges via `dim.spawnEntity` + `Projectile.shoot`), crit particles, drops, sounds).
+- **Recording** (`src/recorder.ts`, `src/types.ts`): samples the player at **20 Hz** (`system.runInterval`) into `MocapFrame[]` (pos, rot, bodyYaw, limbSwing, flags, equipment) plus **recorded `isOnGround` and per-tick `velocity`** for accurate ground/air playback, and event lists: `blockChanges`, `blockHits`, `mobHits`, `mobDeaths`, `critHits`, `projectiles`, `itemDrops`, `itemUseEvents`, `attackTicks`, and nearby `mobs`. Stored via `src/storage.ts` as dynamic properties.
+- **Playback** (`src/player.ts`): `startEngine` runs a 20 Hz loop that, per track, samples the frame + a **lookahead** frame, uses the **recorded per-tick velocity** when available, and calls `applyActorFrame` → `steerSimulatedPlayer` (velocity-matching). It also replays events via `applyBlockAndMobEventsUpTo` (blocks, mobs, **projectiles** (arrows/wind charges via `dim.spawnEntity` + `Projectile.shoot`), crit particles, drops, sounds).
+- **Clone skins** (`src/player.ts` → Endstone `on_packet_send`): when a SimulatedPlayer is spawned or edited, the add-on sends a `[MOCAP_IPC]` `skin_clone` request as a system chat message. Endstone intercepts the outgoing Text packet, and `.../__init__.py` builds a 1.26.65 `PlayerListPacket` remove (63) + add (63) + `PlayerSkinPacket` (93) from `RP/textures/entity/mocap/skin_*.png` + `capes/*`, then broadcasts to online viewers (the latest skin per clone is cached and re-pushed to anyone who joins mid-take). Native F5 animations remain untouched.
 - **Two clone backends:**
-  1. **SimulatedPlayer** (`@minecraft/server-gametest` `spawnSimulatedPlayer`) — a REAL `minecraft:player` → native animations + third-party packs. **Default.** Requires **Beta APIs**. Custom skins need server-side `PlayerSkin` injection (not yet done).
+  1. **SimulatedPlayer** (`@minecraft/server-gametest` `spawnSimulatedPlayer`) — a REAL `minecraft:player` → native animations + third-party packs. **Default.** Requires **Beta APIs**. Custom skins/capes come from Endstone raw `PlayerList`+`PlayerSkin` injection (see #6).
   2. **Mannequin** (`mocap:actor` custom entity, `RP/entity/actor.entity.json` + `RP/render_controllers/actor.render_controllers.json`) — supports **skins 0–23 + capes 1–31** with client-side Molang smoothing, but simpler/"floaty" animations. Available via the Director mode toggle.
 - **Server entity props** (`BP/entities/player.json`): `mocap:skin_id` `[-1..23]`, `mocap:is_slim` bool, `mocap:cape_id` `[0..31]` (client_sync).
 - **Tools** (`/mocap:kit`): `mocap:record_tool`, `mocap:clone_tool`, `mocap:director_remote`, `mocap:playback_tool`, `mocap:edit_tool`, `mocap:world_selector`.
@@ -103,9 +105,9 @@ There are **four** moving parts plus third-party packs:
 
 5. **Clone playback jitter / "low-ping" feel / teleport across parkour gaps.** The old steering shoved clones with per-tick position-error impulses *and* `move()`, fought engine physics, mismatched pace, and hard-teleported at `dist > 4.5`. **Fix (in `src/player.ts`):** new `steerSimulatedPlayer()` **velocity-matching** controller (ground = native `move()` paced to recorded speed; airborne = carry recorded ballistic arc; swim/fly handled), stop/start **hysteresis** (`wasMoving`), **predictive lookahead** (4–10 ticks) deriving `recordedVel`, teleport threshold raised `4.5 → 6.0`. **Status:** improved; still bounded by 20 TPS.
 
-6. **Custom skins + capes not applying to SimulatedPlayer clones (default Steve/Alex, no capes).** Root cause: the client files that map `mocap:skin_id`/`mocap:cape_id` to textures/capes for `minecraft:player` were removed (see #2). **Interim fix:** default `playbackMode = "mannequin"` so clones use `mocap:actor` (skins+capes) — but user found the mannequin "floaty"/not real-player. **Reverted** default back to `"simulated"` (true player). **Status:** Real-Player clones = default skins; **correct fix = Endstone `PlayerSkin` injection** (not yet built).
+6. **Custom skins + capes not applying to SimulatedPlayer clones (default Steve/Alex, no capes).** Root cause: the client files that map `mocap:skin_id`/`mocap:cape_id` to textures/capes for `minecraft:player` were removed (see #2). **Fix (built):** the add-on posts a `[MOCAP_IPC]` `skin_clone` request to the auto-tagged Endstone player; `on_packet_send` intercepts that outgoing Text packet, builds a 1.26.65 `PlayerListPacket` remove+add (ID 63) and `PlayerSkinPacket` (ID 93) from the PNGs, and broadcasts them. Native F5 animations are untouched. Serialization is verified against Mojang's `bedrock-protocol-docs` v1.26.65 metadata + gophertunnel: `SerializedSkin` field order = ID, ResourcePatch, Image(w/h/RGBA), animations(0), Cape(w/h/RGBA), GeometryData, GeometryDataMinEngineVersion, AnimationData, CapeID, FullID, ArmSize(u8: Slim 0 / Wide 1), SkinColor(i32), PersonaPieces, PieceTintColors, IsPremium/IsPersona/CapeOnClassic/PrimaryUser/OverrideAppearance (5 bytes), **TrustedSkinFlag as the string `"True"`**, ProfileHash. `PlayerListAddEntry.Action` = 1 byte (`0` add, `1` remove, no legacy byte), ActorUniqueID = zig-zag varint, BuildPlatform = i32 `8` (Win32). PNGs are decoded in pure Python (RGBA/RGB/gray/palette 1–8 bit, non-interlaced — several skins are palette PNGs) and capes are nearest-rescaled to 64×32 (`cape_1/2.png` ship at 256×128). **Status:** implemented; verify visually in a live Endstone session.
 
-7. **In-game world-selector item did nothing ("index" shown, no teleport).** It sent `[MOCAP_IPC]` to the parked proxy. **Fix:** Endstone plugin `on_chat` now catches `[MOCAP_IPC]{action:"switch_world"}` and does the stage+restart; `/worlds` also works. **Status:** resolved.
+7. **In-game world-selector item did nothing ("index" shown, no teleport).** The add-on's `sendMessage("[MOCAP_IPC]:...")` is server→client, so a plain `PlayerChatEvent` handler never saw it. **Fix:** Endstone `on_packet_send` scans outgoing Text packets (ID 9) for `[MOCAP_IPC]:{...}`, cancels them, and performs the stage+restart (typed chat is still accepted as a fallback). `/worlds` also works. **Status:** resolved (same interception path now carries `skin_clone`).
 
 8. **`/mrec` Hive-style packet studio.** Built recorder (`PacketSendEvent` → `.mcr.json`) + scheduler-paced replayer (`/mrec play`) + list/cancel. **Status:** phase 1+2 done; playback is **best-effort** (entity/player movement packets carry the recorded session's runtime/entity IDs, so they may not bind to a different viewer). **Phase 3 (isolated replay BDS + ID remap)** = future.
 
@@ -114,7 +116,7 @@ There are **four** moving parts plus third-party packs:
 ## 5. Known issues (current — NOT fixed)
 
 - **Cape glitch** — see #9 above. Cape on chest/back / merged into skin. **Do not fix per user.**
-- **Skins on Real-Player clones** — default skins only; needs Endstone `PlayerSkin` injection to show custom skins + capes with native animations.
+- **Skins on Real-Player clones** — now injected through Endstone `PlayerList`/`PlayerSkin` packets; if Endstone is not running, single-player clones keep default skins.
 - **20 TPS ceiling** — Script-API playback can't exceed 20 updates/sec; true pixel-perfect needs the Endstone packet path (phase 3).
 - **`/mrec` phase-2 playback** — best-effort; world/block/effect packets replay reliably, entity/player movement may not bind to a viewer.
 - **Mannequin "floaty"** — simpler animations; only use when skins are required and Real-Player skins aren't available.
@@ -164,9 +166,9 @@ endstone_server\.venv\Scripts\python.exe -m pip wheel ./endstone_server/mocap_pl
 | (Parked) proxy / skin-with-cape reference | `proxy/router.ts`, `proxy/skins.ts`, `proxy/recorder.ts` |
 
 ## 8. Roadmap / next steps (priority)
-1. **[HIGH] Skin Real-Player clones** — Endstone `PlayerSkin`/`PlayerList` injection (with `cape_data`) per clone UUID, so clones keep native animations AND show custom skins/capes. Reference `proxy/skins.ts`. (Cape glitch itself stays unfixed per user.)
+1. **[DONE] Skin Real-Player clones** — automatic `[MOCAP_IPC]` `skin_clone` request + Endstone `PlayerList`/`PlayerSkin` injection. Native animations preserved.
 2. **[HIGH] True Hive-grade replay (phase 3)** — isolated replay BDS instance + runtime/entity-ID remap + LevelChunk `(x,z)` de-dup; wire `/mocap:kit` → `[MOCAP_IPC]` → plugin.
-3. **[MED] Record `isOnGround`** in `MocapFrame` for cleaner ground/air switching (backward-compatible read).
+3. **[DONE] Recorded ground truth** — `isOnGround` + per-tick `velocity` in every `MocapFrame`; playback prefers it (lookahead remains the legacy fallback).
 4. **[LOW] Reconcile versions** (`package.json 1.0.0` vs manifests `0.9.4`); keep `.gitignore` heavy runtimes out of git.
 5. **[WONTFIX per user] Cape glitch** — documented only.
 

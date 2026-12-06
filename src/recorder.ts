@@ -398,6 +398,24 @@ function ensureHooks(): void {
     }
   });
 
+  try {
+    (world.afterEvents as unknown as {
+      playerSwingStart?: {
+        subscribe: (cb: (ev: { player?: Player }) => void) => void;
+      };
+    }).playerSwingStart?.subscribe((ev) => {
+      const p = ev?.player;
+      if (p && p.typeId === "minecraft:player" && !p.hasTag("mocap_sim")) {
+        triggerSwing(p.id);
+        if (active && active.playerId === p.id && !active.attackTicks.includes(active.tick)) {
+          active.attackTicks.push(active.tick);
+        }
+      }
+    });
+  } catch {
+    // Ignore on older engine versions without playerSwingStart
+  }
+
   world.afterEvents.itemUse.subscribe((ev) => {
     if (ev.source.typeId === "minecraft:player" && !ev.source.hasTag("mocap_sim")) {
       if (active && ev.source.id === active.playerId && !ev.itemStack.typeId.startsWith("mocap:")) {
@@ -715,12 +733,13 @@ export function startRecording(player: Player): boolean {
     active.strafe += (rawStrafe - active.strafe) * 0.35;
 
     // Landing impact squat (4 ticks decay)
-    let curVelY = 0;
+    let curVel: Vec3 = { x: 0, y: 0, z: 0 };
     try {
-      curVelY = p.getVelocity().y;
+      curVel = p.getVelocity();
     } catch {
-      curVelY = 0;
+      curVel = { x: 0, y: 0, z: 0 };
     }
+    const curVelY = curVel.y;
     if (!active.wasOnGround && p.isOnGround && active.lastVelY < -0.15) {
       active.landTicksRemaining = 4;
     }
@@ -781,6 +800,11 @@ export function startRecording(player: Player): boolean {
     active.frames.push({
       pos: { x: Number(pos.x.toFixed(4)), y: Number(pos.y.toFixed(4)), z: Number(pos.z.toFixed(4)) },
       rot: { x: Number(rot.x.toFixed(2)), y: Number(rot.y.toFixed(2)) },
+      velocity: {
+        x: Number(curVel.x.toFixed(4)),
+        y: Number(curVel.y.toFixed(4)),
+        z: Number(curVel.z.toFixed(4))
+      },
       bodyYaw: Number(active.bodyYaw.toFixed(2)),
       headYawOffset: Number(yawDiff.toFixed(2)),
       yawDelta: Number(active.yawDelta.toFixed(2)),
@@ -795,6 +819,7 @@ export function startRecording(player: Player): boolean {
         isSprinting: p.isSprinting,
         isSwimming: p.isSwimming,
         isFlying: p.isFlying,
+        isOnGround: p.isOnGround,
         isOnFire: Boolean(onFireComp),
         actionState: effectiveAction,
         isHurt

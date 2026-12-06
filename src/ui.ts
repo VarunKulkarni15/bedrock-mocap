@@ -22,6 +22,7 @@ import {
   setPlaybackMode,
   setSpeed,
   stopPlayback,
+  toggleActiveTrackHidden,
   updateActiveClonePose
 } from "./player.js";
 import {
@@ -47,6 +48,8 @@ import {
   startSingleTakeRecording,
   stopSoloTake,
   summonStaticStudioClone,
+  toggleDraftCloneHidden,
+  toggleStaticNpcHidden,
   updateDraftCloneInPlace,
   updateStaticNpcInPlace
 } from "./studio.js";
@@ -481,7 +484,8 @@ export async function openStaticNpcManager(player: Player): Promise<void> {
   form.button("Summon Another Static NPC", "textures/items/clone_tool");
   for (let i = 0; i < npcs.length; i++) {
     const n = npcs[i];
-    form.button(`Edit #${i + 1} ${n.actorName} (${skinName(n.skinId)})`, skinCardIcon(n.skinId));
+    const visTag = n.hidden ? "§7[HIDDEN] " : "§a[VISIBLE] ";
+    form.button(`${visTag}Edit #${i + 1} ${n.actorName} (${skinName(n.skinId)})`, n.hidden ? "textures/ui/mocap/eye_closed" : skinCardIcon(n.skinId));
   }
 
   const res = await form.show(player);
@@ -689,9 +693,10 @@ async function openDraftCloneManager(player: Player): Promise<void> {
     .body("§fPick a clone in this draft to swap Skin Cards, rename, toggle Stay Forever, or delete.");
   for (let i = 0; i < draft.tracks.length; i++) {
     const t = draft.tracks[i];
+    const visTag = t.hidden ? "§7[HIDDEN] " : "§a[VISIBLE] ";
     form.button(
-      `#${i + 1} ${t.actorName} (${skinName(t.skinId)}, ${t.holdFinalPose ? "Forever" : "Normal"})`,
-      skinCardIcon(t.skinId)
+      `${visTag}#${i + 1} ${t.actorName} (${skinName(t.skinId)}, ${t.holdFinalPose ? "Forever" : "Normal"})`,
+      t.hidden ? "textures/ui/mocap/eye_closed" : skinCardIcon(t.skinId)
     );
   }
   const r = await form.show(player);
@@ -710,6 +715,10 @@ async function openDraftCloneManager(player: Player): Promise<void> {
   menu.button(`Toggle Slim Skin (${tr.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`, "textures/items/director_remote");
   menu.button("Rename Clone NameTag", "textures/items/edit_tool");
   menu.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
+  menu.button(
+    tr.hidden ? "Eye: HIDDEN (Click to Show)" : "Eye: VISIBLE (Click to Hide)",
+    tr.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
+  );
   menu.button("Delete Clone From Draft", "textures/ui/mocap/trash");
 
   const act = await menu.show(player);
@@ -751,6 +760,9 @@ async function openDraftCloneManager(player: Player): Promise<void> {
     updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim, curCape);
     applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim, undefined, curCape);
     player.sendMessage(`§a[Studio] Clone #${idx + 1} Stay Forever: ${nextForever ? "ON" : "OFF"}.`);
+  } else if (act.selection === 5) {
+    const nowHidden = toggleDraftCloneHidden(idx);
+    player.sendMessage(nowHidden ? `§7[Eye] Hid Clone #${idx + 1} ('${tr.actorName}').` : `§a[Eye] Showed Clone #${idx + 1} ('${tr.actorName}').`);
   } else {
     removeDraftClone(idx);
     player.sendMessage(`§e[Studio] Deleted Clone #${idx + 1} from draft.`);
@@ -1399,6 +1411,10 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
     `Toggle Stay Forever (${clone.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`,
     "textures/items/playback_tool"
   );
+  menu.button(
+    clone.hidden ? "Eye: HIDDEN (Click to Show)" : "Eye: VISIBLE (Click to Hide)",
+    clone.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
+  );
   if (status.label.startsWith(".")) {
     menu.button("Delete This Clone From Scene", "textures/ui/mocap/trash");
   } else {
@@ -1459,6 +1475,23 @@ async function openQuickEditActiveCloneActions(player: Player, trackIdx: number)
     applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim, undefined, clone.capeId);
     player.sendMessage(`§a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
   } else if (pick.selection === 8) {
+    let nowHidden: boolean | undefined;
+    if (status.label === ".static_npcs") {
+      nowHidden = toggleStaticNpcHidden(trackIdx);
+    } else if (status.label === ".studio_draft") {
+      const draft = getStudioDraft();
+      if (trackIdx < draft.tracks.length) {
+        nowHidden = toggleDraftCloneHidden(trackIdx);
+      } else {
+        nowHidden = toggleStaticNpcHidden(trackIdx - draft.tracks.length);
+      }
+    } else {
+      nowHidden = toggleActiveTrackHidden(trackIdx);
+    }
+    player.sendMessage(
+      nowHidden ? `§7[Eye] Hid '${clone.actorName}' across playback.` : `§a[Eye] Showed '${clone.actorName}'.`
+    );
+  } else if (pick.selection === 9) {
     const okDel = await confirmDeleteModal(
       player,
       status.label.startsWith(".") ? `Remove clone '${clone.actorName}'?` : `Delete recording '${status.label}'?`

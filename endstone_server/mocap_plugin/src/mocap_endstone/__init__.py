@@ -2,8 +2,11 @@ import base64
 import json
 import os
 import re
+import struct
 import subprocess
 import time
+import uuid
+import zlib
 from pathlib import Path
 from endstone import GameMode
 from endstone.command import Command, CommandSender
@@ -16,6 +19,281 @@ from endstone.event import (
 )
 from endstone.form import ActionForm
 from endstone.plugin import Plugin
+
+
+def _varuint(value: int) -> bytes:
+    out = bytearray()
+    while True:
+        b = value & 0x7F
+        value >>= 7
+        if value:
+            out.append(b | 0x80)
+        else:
+            out.append(b)
+            return bytes(out)
+
+
+def _string(value: str) -> bytes:
+    raw = value.encode("utf-8")
+    return _varuint(len(raw)) + raw
+
+
+def _image(width: int, height: int, rgba: bytes) -> bytes:
+    # SkinImage: uint32 width, uint32 height, array<uint8> image bytes.
+    return struct.pack("<II", width, height) + _varuint(len(rgba)) + rgba
+
+
+def _read_png_rgba(path: Path):
+    """Minimal PNG reader for the project's skin/cape files.
+
+    Supports 8-bit RGB/RGBA/grayscale/gray+alpha plus 1/2/4/8-bit palette PNGs
+    (many web-exported pixel-art skins are palette-based). Non-interlaced only.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    pos = 8
+    width = height = depth = color_type = interlace = 0
+    palette = b""
+    trns = b""
+    idat = bytearray()
+    while pos + 8 <= len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        kind = data[pos + 4:pos + 8]
+        chunk = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if kind == b"IHDR":
+            width, height, depth, color_type, _, _, interlace = struct.unpack(">IIBBBBB", chunk[:13])
+        elif kind == b"PLTE":
+            palette = chunk
+        elif kind == b"tRNS":
+            trns = chunk
+        elif kind == b"IDAT":
+            idat.extend(chunk)
+        elif kind == b"IEND":
+            break
+    if width <= 0 or height <= 0 or interlace != 0:
+        return None
+
+    if color_type == 0:
+        if depth != 8:
+            return None
+        channels, stride = 1, width
+    elif color_type == 2:
+        if depth != 8:
+            return None
+        channels, stride = 3, width * 3
+    elif color_type == 3:
+        if depth not in (1, 2, 4, 8) or len(palette) < 3:
+            return None
+        channels, stride = 1, (width * depth + 7) // 8
+    elif color_type == 4:
+        if depth != 8:
+            return None
+        channels, stride = 2, width * 2
+    elif color_type == 6:
+        if depth != 8:
+            return None
+        channels, stride = 4, width * 4
+    else:
+        return None
+
+    try:
+        raw = zlib.decompress(bytes(idat))
+    except Exception:
+        return None
+    if len(raw) < height * (stride + 1):
+        return None
+
+    bpp = max(1, (channels * depth + 7) // 8)
+    out = bytearray(width * height * 4)
+    prev = bytearray(stride)
+    p = 0
+    for y in range(height):
+        f = raw[p]
+        p += 1
+        line = bytearray(raw[p:p + stride])
+        p += stride
+        if f == 1:
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 0xFF
+        elif f == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 0xFF
+        elif f == 3:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + ((a + prev[i]) >> 1)) & 0xFF
+        elif f == 4:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                pp = a + b - c
+                pa, pb, pc = abs(pp - a), abs(pp - b), abs(pp - c)
+                pr = a if pa <= pb and pa <= pc else b if pb <= pc else c
+                line[i] = (line[i] + pr) & 0xFF
+        elif f != 0:
+            return None
+
+        di = y * width * 4
+        if color_type == 6:
+            out[di:di + width * 4] = line
+        elif color_type == 2:
+            for x in range(width):
+                out[di + x * 4:di + x * 4 + 3] = line[x * 3:x * 3 + 3]
+                out[di + x * 4 + 3] = 255
+        elif color_type == 0:
+            for x in range(width):
+                g = line[x]
+                out[di + x * 4] = out[di + x * 4 + 1] = out[di + x * 4 + 2] = g
+                out[di + x * 4 + 3] = 255
+        elif color_type == 4:
+            for x in range(width):
+                g = line[x * 2]
+                out[di + x * 4] = out[di + x * 4 + 1] = out[di + x * 4 + 2] = g
+                out[di + x * 4 + 3] = line[x * 2 + 1]
+        else:  # palette
+            entries = len(palette) // 3
+            for x in range(width):
+                if depth == 8:
+                    idx = line[x]
+                else:
+                    bit = x * depth
+                    idx = (line[bit >> 3] >> (8 - depth - (bit & 7))) & ((1 << depth) - 1)
+                if idx >= entries:
+                    idx = 0
+                pi = idx * 3
+                out[di + x * 4] = palette[pi]
+                out[di + x * 4 + 1] = palette[pi + 1]
+                out[di + x * 4 + 2] = palette[pi + 2]
+                out[di + x * 4 + 3] = trns[idx] if idx < len(trns) else 255
+        prev = line
+    return width, height, bytes(out)
+
+
+def _signed_varint(value: int) -> bytes:
+    # SignedVarLong is zig-zag encoded, then written as a normal varuint.
+    return _varuint((value << 1) ^ (value >> 63))
+
+
+def _resize_nearest(img, target_w: int, target_h: int):
+    """Nearest-neighbour rescale so the client always gets legal skin/cape sizes."""
+    w, h, data = img
+    if (w, h) == (target_w, target_h):
+        return img
+    if w <= 0 or h <= 0:
+        return (target_w, target_h, bytes(target_w * target_h * 4))
+    out = bytearray(target_w * target_h * 4)
+    for y in range(target_h):
+        sy = min(h - 1, y * h // target_h)
+        for x in range(target_w):
+            sx = min(w - 1, x * w // target_w)
+            si = (sy * w + sx) * 4
+            di = (y * target_w + x) * 4
+            out[di:di + 4] = data[si:si + 4]
+    return target_w, target_h, bytes(out)
+
+
+def _project_root() -> Path:
+    """Locate the repo root from the server working directory (or its parents)."""
+    here = Path.cwd()
+    for base in (here, *here.parents):
+        if (base / "RP" / "textures" / "entity" / "mocap").is_dir():
+            return base
+    return here.parent.parent
+
+
+def _serialized_skin(player_uuid: str, skin_index: int, is_slim: bool, cape_id: int) -> tuple[str, bytes]:
+    project_root = _project_root()
+    skin_dir = project_root / "RP" / "textures" / "entity" / "mocap"
+    skin_path = skin_dir / (f"skin_{skin_index}.png" if skin_index <= 15 else f"custom/custom_{skin_index - 15}.png")
+    cape_path = skin_dir / "capes" / (f"cape_{cape_id}.png" if cape_id <= 23 else f"custom/custom_cape_{cape_id - 23}.png")
+    cape_raw = _read_png_rgba(cape_path) if cape_id > 0 else None
+    skin_img = _resize_nearest(_read_png_rgba(skin_path) or (64, 64, bytes(64 * 64 * 4)), 64, 64)
+    cape_img = _resize_nearest(cape_raw, 64, 32) if cape_raw else None
+    skin_id = f"mocap_skin_{skin_index}_{cape_id}_{player_uuid[:8]}"
+    geometry = "geometry.humanoid.customSlim" if is_slim else "geometry.humanoid.custom"
+    patch = {"geometry": {"default": geometry}}
+    if cape_id > 0:
+        patch["geometry"]["cape"] = "geometry.cape"
+    payload = bytearray()
+    payload += _string(skin_id)  # ID
+    payload += _string(json.dumps(patch, separators=(",", ":")))  # ResourcePatch
+    payload += _image(*skin_img)  # ImageData
+    payload += _varuint(0)  # AnimatedImageData[]
+    payload += _image(*cape_img) if cape_img else _image(0, 0, b"")  # CapeImageData
+    payload += _string("")  # GeometryData
+    payload += _string("1.26.60")  # GeometryDataMinEngineVersion
+    payload += _string("")  # AnimationData
+    payload += _string(f"mocap_cape_{cape_id}" if cape_id > 0 else "")  # CapeID
+    payload += _string(skin_id)  # FullID
+    payload += bytes([0 if is_slim else 1])  # ArmSize: 0 = Slim, 1 = Wide
+    payload += struct.pack("<i", 0)  # SkinColor
+    payload += _varuint(0)  # PersonaPieces[]
+    payload += _varuint(0)  # PieceTintColors{}
+    payload += bytes([0, 0, 1 if cape_id > 0 else 0, 0, 1])  # IsPremium, IsPersona, IsPersonaCapeOnClassicSkin, IsPrimaryUser, OverridesPlayerAppearance
+    payload += _string("True")  # TrustedSkinFlag
+    payload += _string("")  # ProfileHash
+    return skin_id, bytes(payload)
+
+
+def _skin_packet(player_uuid: str, skin_index: int, is_slim: bool, cape_id: int) -> bytes:
+    skin_id, skin = _serialized_skin(player_uuid, skin_index, is_slim, cape_id)
+    u = uuid.UUID(player_uuid)
+    return u.bytes + skin + _string(skin_id) + _string("")
+
+
+def _player_list_remove_packet(player_uuid: str) -> bytes:
+    entry = bytearray()
+    entry += bytes([1])  # Action: Remove (1.26.60+)
+    entry += uuid.UUID(player_uuid).bytes
+    return _varuint(1) + bytes(entry)
+
+
+def _player_list_packet(player, skin_index: int, is_slim: bool, cape_id: int) -> bytes:
+    skin_id, skin = _serialized_skin(str(player.unique_id), skin_index, is_slim, cape_id)
+    entry = bytearray()
+    entry += bytes([0])  # Action: Add (1.26.60+)
+    entry += uuid.UUID(str(player.unique_id)).bytes
+    entry += _signed_varint(int(player.id))
+    entry += _string(player.name)
+    entry += _string(getattr(player, "xuid", "") or "")  # XBL XUID
+    entry += _string("")  # PlayFab ID
+    entry += _string("")  # Platform Online ID
+    entry += struct.pack("<i", 8)  # BuildPlatform: Win32 (1.26.60+)
+    entry += skin
+    entry += bytes([0, 0, 0])  # teacher, host, subclient
+    entry += struct.pack("<i", 0)  # player colour
+    return _varuint(1) + bytes(entry)
+
+
+def _extract_ipc(payload: bytes) -> dict | None:
+    """Find a [MOCAP_IPC]:{json} marker inside an outgoing Text packet payload."""
+    marker = b"[MOCAP_IPC]:"
+    at = payload.find(marker)
+    if at < 0:
+        return None
+    start = payload.find(b"{", at + len(marker))
+    if start < 0:
+        return None
+    depth = 0
+    for i in range(start, len(payload)):
+        c = payload[i]
+        if c == 0x7B:  # {
+            depth += 1
+        elif c == 0x7D:  # }
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(payload[start:i + 1].decode("utf-8"))
+                except Exception:
+                    return None
+    return None
+
 
 
 class MocapEndstonePlugin(Plugin):
@@ -63,6 +341,8 @@ class MocapEndstonePlugin(Plugin):
         self._play_idx = 0
         self._play_elapsed = 0
         self._play_speed = 1.0
+        # Latest requested skin per clone name, re-pushed to players that join mid-take.
+        self._clone_skins = {}
         # Connection-lifecycle packets we must NOT replay into a live session
         self._PLAY_SKIP = {1, 2, 3, 4, 5, 6, 7, 8, 11}
         self.logger.info("MocapEndstonePlugin enabled (Auto-OP + /worlds switcher + packet recorder ready)!")
@@ -70,6 +350,10 @@ class MocapEndstonePlugin(Plugin):
     @event_handler
     def on_player_join(self, event: PlayerJoinEvent) -> None:
         player = event.player
+        try:
+            player.add_scoreboard_tag("mocap_endstone")
+        except Exception:
+            pass
         try:
             player.is_op = True
         except Exception:
@@ -85,10 +369,41 @@ class MocapEndstonePlugin(Plugin):
         player.send_message(
             "§a[Mocap Endstone] Auto-OP active! Run §e/worlds§a to switch worlds or §b/mocap:kit§a for tools."
         )
+        # A player joining mid-playback needs the clones' injected skins again.
+        sched = getattr(self.server, "scheduler", None)
+        if sched is not None:
+            try:
+                sched.run_task(self, self._repush_clone_skins, delay=20)
+            except Exception:
+                pass
+
+    def _repush_clone_skins(self) -> None:
+        for name, payload in list(self._clone_skins.items()):
+            target = self.server.get_player(name)
+            if target is None:
+                self._clone_skins.pop(name, None)
+                continue
+            self._apply_skin_clone(payload, target)
 
     # ---- Packet studio: raw S2C recorder (Hive-style, verified PacketSendEvent API) ----
     @event_handler
     def on_packet_send(self, event: PacketSendEvent) -> None:
+        # Script-API `sendMessage("[MOCAP_IPC]:...")` arrives here as a Text packet (ID 9).
+        # Intercept and swallow it, then apply the requested skin/world action.
+        ipc = None
+        try:
+            if int(event.packet_id) == 9:
+                ipc = _extract_ipc(bytes(event.payload))
+        except Exception:
+            ipc = None
+        if ipc is not None:
+            try:
+                event.is_cancelled = True
+            except Exception:
+                pass
+            self._handle_ipc(ipc, getattr(event, "player", None))
+            return
+
         if self._rec_target_xuid is None:
             return
         p = getattr(event, "player", None)
@@ -102,7 +417,73 @@ class MocapEndstonePlugin(Plugin):
         except Exception:
             pass
 
-    # ---- Chat IPC: lets the in-game mocap:world_selector item drive Endstone world switching ----
+    def _handle_ipc(self, payload: dict, source_player=None) -> None:
+        if payload.get("action") == "skin_clone":
+            self._schedule_skin_clone(payload)
+            return
+        if payload.get("action") == "switch_world":
+            if source_player is None:
+                return
+            manifest = self._endstone_root() / "worlds_manifest.json"
+            if not manifest.exists():
+                source_player.send_message("§c[Worlds] worlds_manifest.json missing. Run 'npm run scan'.")
+                return
+            worlds = json.loads(manifest.read_text(encoding="utf-8"))
+            idx = int(payload.get("index", -1))
+            if 0 <= idx < len(worlds):
+                self._stage_and_restart(source_player, worlds[idx])
+            else:
+                source_player.send_message("§c[Worlds] Invalid world index.")
+
+    def _schedule_skin_clone(self, payload: dict, attempt: int = 0) -> None:
+        """Delay the skin push a few ticks so the clone's AddPlayer reaches clients first."""
+        sched = getattr(self.server, "scheduler", None)
+
+        def run() -> None:
+            target = self.server.get_player(str(payload.get("name", "")))
+            if target is None:
+                if attempt < 6:
+                    self._schedule_skin_clone(payload, attempt + 1)
+                else:
+                    try:
+                        names = ", ".join(p.name for p in self.server.online_players)
+                    except Exception:
+                        names = "?"
+                    self.logger.warning(
+                        f"Skin IPC: clone '{payload.get('name')}' not found (online: {names})"
+                    )
+                return
+            self._apply_skin_clone(payload, target)
+
+        if sched is None:
+            run()
+            return
+        try:
+            sched.run_task(self, run, delay=5 if attempt == 0 else 10)
+        except Exception:
+            run()
+
+    def _apply_skin_clone(self, payload: dict, target) -> None:
+        try:
+            skin_index = int(payload.get("skin", 0))
+            is_slim = bool(payload.get("slim", False))
+            cape_id = int(payload.get("cape", 0))
+            skin_data = _skin_packet(str(target.unique_id), skin_index, is_slim, cape_id)
+            remove_data = _player_list_remove_packet(str(target.unique_id))
+            list_data = _player_list_packet(target, skin_index, is_slim, cape_id)
+        except Exception as e:
+            self.logger.warning(f"Skin packet build failed: {e}")
+            return
+        self._clone_skins[str(target.name)] = payload
+        for viewer in self.server.online_players:
+            try:
+                viewer.send_packet(63, remove_data)
+                viewer.send_packet(63, list_data)
+                viewer.send_packet(93, skin_data)
+            except Exception:
+                pass
+
+    # ---- Chat IPC: also accept messages a client actually types ----
     @event_handler
     def on_chat(self, event: PlayerChatEvent) -> None:
         msg = event.message or ""
@@ -116,17 +497,7 @@ class MocapEndstonePlugin(Plugin):
             payload = json.loads(msg[len("[MOCAP_IPC]:"):])
         except Exception:
             return
-        if payload.get("action") == "switch_world":
-            manifest = self._endstone_root() / "worlds_manifest.json"
-            if not manifest.exists():
-                event.player.send_message("§c[Worlds] worlds_manifest.json missing. Run 'npm run scan'.")
-                return
-            worlds = json.loads(manifest.read_text(encoding="utf-8"))
-            idx = int(payload.get("index", -1))
-            if 0 <= idx < len(worlds):
-                self._stage_and_restart(event.player, worlds[idx])
-            else:
-                event.player.send_message("§c[Worlds] Invalid world index.")
+        self._handle_ipc(payload, event.player)
 
     def _stage_and_restart(self, player, chosen: dict) -> None:
         name = chosen.get("name") or chosen.get("id")

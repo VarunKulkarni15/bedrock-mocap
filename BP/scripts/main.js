@@ -1,5 +1,5 @@
 // src/main.ts
-import { system as system4, world as world5 } from "@minecraft/server";
+import { system as system4, world as world6 } from "@minecraft/server";
 
 // src/recorder.ts
 import {
@@ -553,6 +553,18 @@ function ensureHooks() {
       }
     }
   });
+  try {
+    world2.afterEvents.playerSwingStart?.subscribe((ev) => {
+      const p = ev?.player;
+      if (p && p.typeId === "minecraft:player" && !p.hasTag("mocap_sim")) {
+        triggerSwing(p.id);
+        if (active && active.playerId === p.id && !active.attackTicks.includes(active.tick)) {
+          active.attackTicks.push(active.tick);
+        }
+      }
+    });
+  } catch {
+  }
   world2.afterEvents.itemUse.subscribe((ev) => {
     if (ev.source.typeId === "minecraft:player" && !ev.source.hasTag("mocap_sim")) {
       if (active && ev.source.id === active.playerId && !ev.itemStack.typeId.startsWith("mocap:")) {
@@ -837,12 +849,13 @@ function startRecording(player) {
     const rightDot = dx * -Math.cos(rad) + dz * -Math.sin(rad);
     const rawStrafe = dist > 0.01 ? Math.max(-1, Math.min(1, rightDot / Math.max(0.05, dist))) : 0;
     active.strafe += (rawStrafe - active.strafe) * 0.35;
-    let curVelY = 0;
+    let curVel = { x: 0, y: 0, z: 0 };
     try {
-      curVelY = p.getVelocity().y;
+      curVel = p.getVelocity();
     } catch {
-      curVelY = 0;
+      curVel = { x: 0, y: 0, z: 0 };
     }
+    const curVelY = curVel.y;
     if (!active.wasOnGround && p.isOnGround && active.lastVelY < -0.15) {
       active.landTicksRemaining = 4;
     }
@@ -892,6 +905,11 @@ function startRecording(player) {
     active.frames.push({
       pos: { x: Number(pos.x.toFixed(4)), y: Number(pos.y.toFixed(4)), z: Number(pos.z.toFixed(4)) },
       rot: { x: Number(rot.x.toFixed(2)), y: Number(rot.y.toFixed(2)) },
+      velocity: {
+        x: Number(curVel.x.toFixed(4)),
+        y: Number(curVel.y.toFixed(4)),
+        z: Number(curVel.z.toFixed(4))
+      },
       bodyYaw: Number(active.bodyYaw.toFixed(2)),
       headYawOffset: Number(yawDiff.toFixed(2)),
       yawDelta: Number(active.yawDelta.toFixed(2)),
@@ -906,6 +924,7 @@ function startRecording(player) {
         isSprinting: p.isSprinting,
         isSwimming: p.isSwimming,
         isFlying: p.isFlying,
+        isOnGround: p.isOnGround,
         isOnFire: Boolean(onFireComp),
         actionState: effectiveAction,
         isHurt
@@ -1088,6 +1107,11 @@ function sampleFrame(frames, localTick) {
       x: lerp(f0.rot.x, f1.rot.x, t),
       y: lerpAngle(f0.rot.y, f1.rot.y, t)
     },
+    velocity: f0.velocity ? {
+      x: lerp(f0.velocity.x, f1.velocity?.x ?? f0.velocity.x, t),
+      y: lerp(f0.velocity.y, f1.velocity?.y ?? f0.velocity.y, t),
+      z: lerp(f0.velocity.z, f1.velocity?.z ?? f0.velocity.z, t)
+    } : void 0,
     bodyYaw: lerpAngle(f0.bodyYaw ?? f0.rot.y, f1.bodyYaw ?? f1.rot.y, t),
     headYawOffset: lerp(f0.headYawOffset ?? 0, f1.headYawOffset ?? 0, t),
     yawDelta: lerp(f0.yawDelta ?? 0, f1.yawDelta ?? 0, t),
@@ -1374,6 +1398,24 @@ function lookTargetFromRot(pos, rot, sneaking) {
   const eyeY = pos.y + (sneaking ? 1.27 : 1.62);
   return { x: pos.x + lx * 8, y: eyeY + ly * 8, z: pos.z + lz * 8 };
 }
+function requestEndstoneCloneSkin(actorName, skinId, isSlim, capeId) {
+  try {
+    const realPlayer = world3.getPlayers().find(
+      (p) => !p.hasTag("mocap_sim") && p.hasTag("mocap_endstone")
+    );
+    if (!realPlayer) return;
+    realPlayer.sendMessage(
+      `[MOCAP_IPC]:${JSON.stringify({
+        action: "skin_clone",
+        name: actorName,
+        skin: Math.max(0, Math.min(23, Math.floor(skinId))),
+        slim: Boolean(isSlim),
+        cape: Math.max(0, Math.min(31, Math.floor(capeId)))
+      })}`
+    );
+  } catch {
+  }
+}
 function spawnActorForTrack(active2, worldPos, dim) {
   const name = active2.track.actorName || active2.recording.name;
   if (playbackMode === "simulated") {
@@ -1398,6 +1440,7 @@ function spawnActorForTrack(active2, worldPos, dim) {
       active2.isSimulated = true;
       active2.lastEquipHash = "";
       active2.firstApplied = false;
+      requestEndstoneCloneSkin(sim.name, active2.track.skinId, Boolean(active2.track.isSlim), active2.track.capeId ?? 0);
       return true;
     } catch {
       if (!warnedBetaFallback) {
@@ -1439,6 +1482,7 @@ function steerSimulatedPlayer(sim, active2, worldPos, steerPos, recordedVel, fra
   const errZ = worldPos.z - cur.z;
   const horizErr = Math.hypot(errX, errZ);
   const curVel = sim.getVelocity();
+  const recordedOnGround = frame.flags.isOnGround ?? sim.isOnGround;
   if (frame.flags.isFlying) {
     sim.fly();
     sim.applyImpulse({
@@ -1462,7 +1506,7 @@ function steerSimulatedPlayer(sim, active2, worldPos, steerPos, recordedVel, fra
     active2.wasMoving = rHoriz > 0.02;
     return;
   }
-  if (!sim.isOnGround) {
+  if (!recordedOnGround) {
     const vyCorr = Math.abs(errY) > 0.3 ? (rvy - curVel.y) * 0.35 : 0;
     sim.applyImpulse({
       x: (rvx - curVel.x) * 0.5,
@@ -1474,7 +1518,7 @@ function steerSimulatedPlayer(sim, active2, worldPos, steerPos, recordedVel, fra
   }
   const moving = rHoriz > 0.025 || horizErr > 0.25;
   if (moving) {
-    if (rvy > 0.11 && rHoriz > 0.02) sim.jump();
+    if (rvy > 0.11 && rHoriz > 0.02 && recordedOnGround) sim.jump();
     if (stepHoriz > 0.02) {
       let pace = 1;
       if (!frame.flags.isSprinting && !frame.flags.isSneaking) {
@@ -1588,7 +1632,7 @@ function applyActorFrame(active2, frame, dim, paused, forceSnap = false, steerPo
     }
     active2.wasHurt = isHurt2;
     if (!paused) {
-      if (frame.limbSwingAmount > 0.25 && sim.isOnGround && !frame.flags.isSwimming) {
+      if (frame.limbSwingAmount > 0.25 && (frame.flags.isOnGround ?? sim.isOnGround) && !frame.flags.isSwimming) {
         active2.stepSoundTick++;
         const stepInterval = frame.flags.isSprinting ? 5 : 7;
         if (active2.stepSoundTick >= stepInterval) {
@@ -2184,8 +2228,18 @@ function startEngine(label, dimensionId, activeTracks) {
     const dim = world3.getDimension(playback.dimensionId);
     for (let ti = 0; ti < playback.tracks.length; ti++) {
       const tr = playback.tracks[ti];
+      if (tr.track.hidden) {
+        removeTrackActor(tr);
+        cleanupTrackMobs(tr, dim);
+        continue;
+      }
       const localTick = playback.cursor - tr.track.startDelayTicks;
       if (localTick < 0) continue;
+      if (tr.track.hidden) {
+        removeTrackActor(tr);
+        cleanupTrackMobs(tr, dim);
+        continue;
+      }
       if (localTick >= tr.recording.frames.length) {
         if (tr.track.holdFinalPose) {
           const lastFrame = tr.recording.frames[tr.recording.frames.length - 1];
@@ -2201,13 +2255,13 @@ function startEngine(label, dimensionId, activeTracks) {
       const wantAhead = Math.max(4, Math.min(10, Math.round(6 * playback.speed)));
       const ahead = Math.max(1, Math.min(wantAhead, framesLen - 1 - Math.floor(localTick)));
       const steerFrame = sampleFrame(tr.recording.frames, localTick + ahead);
-      const recordedVel = {
+      const recordedVel = frame.velocity ? { ...frame.velocity } : {
         x: (steerFrame.pos.x - frame.pos.x) / ahead,
         y: (steerFrame.pos.y - frame.pos.y) / ahead,
         z: (steerFrame.pos.z - frame.pos.z) / ahead
       };
       const frameForApply = ti === 0 ? frame : { ...frame, mobs: void 0 };
-      applyActorFrame(tr, frameForApply, dim, false, false, steerFrame.pos, recordedVel);
+      applyActorFrame(tr, frameForApply, dim, false, false, frame.pos, recordedVel);
       applyBlockAndMobEventsUpTo(tr, localTick, dim);
     }
     playback.cursor += playback.speed;
@@ -2217,7 +2271,7 @@ function startEngine(label, dimensionId, activeTracks) {
         playback.cursor = playback.maxEndTick;
         playback.paused = true;
         for (const tr of playback.tracks) {
-          if (tr.track.holdFinalPose) {
+          if (!tr.track.hidden && tr.track.holdFinalPose) {
             const lf = tr.recording.frames[tr.recording.frames.length - 1];
             if (lf) applyActorFrame(tr, lf, dim, true, false);
           } else {
@@ -2339,6 +2393,11 @@ function scrubToTick(tick) {
     tr.deadMobIds.clear();
     tr.hadFirstMobSync = false;
     tr.wasHurt = false;
+    if (tr.track.hidden) {
+      removeTrackActor(tr);
+      cleanupTrackMobs(tr, dim);
+      continue;
+    }
     const localTick = playback.cursor - tr.track.startDelayTicks;
     if (localTick >= 0 && localTick < tr.recording.frames.length) {
       const frame = sampleFrame(tr.recording.frames, localTick);
@@ -2395,10 +2454,34 @@ function getActiveClones(nearPos) {
       isSlim: Boolean(tr.track.isSlim),
       capeId: tr.track.capeId ?? 0,
       holdFinalPose: Boolean(tr.track.holdFinalPose),
+      hidden: Boolean(tr.track.hidden),
       isSimulated: tr.isSimulated,
       distanceSq
     };
   });
+}
+function toggleActiveTrackHidden(index) {
+  if (!playback) return void 0;
+  const tr = playback.tracks[index];
+  if (!tr) return void 0;
+  tr.track.hidden = !tr.track.hidden;
+  let dim;
+  try {
+    dim = world3.getDimension(playback.dimensionId);
+  } catch {
+    dim = void 0;
+  }
+  if (tr.track.hidden) {
+    removeTrackActor(tr);
+    cleanupTrackMobs(tr, dim);
+  } else if (dim) {
+    const localTick = Math.floor(playback.cursor) - tr.track.startDelayTicks;
+    const fIdx = Math.max(0, Math.min(tr.recording.frames.length - 1, localTick));
+    if (tr.recording.frames[fIdx]) {
+      applyActorFrame(tr, tr.recording.frames[fIdx], dim, playback.paused, true);
+    }
+  }
+  return Boolean(tr.track.hidden);
 }
 function findActiveCloneByEntityId(entityId) {
   if (!playback) return void 0;
@@ -2445,6 +2528,7 @@ function applyLiveCloneAppearance(index, actorName, skinId, holdFinalPose, isSli
       tr.simPlayer.setProperty("mocap:cape_id", cleanCape);
     } catch {
     }
+    requestEndstoneCloneSkin(tr.simPlayer.name, cleanSkin, Boolean(tr.track.isSlim), cleanCape);
     return { ok: true, isSimulated: true };
   }
   if (tr.entity?.isValid) {
@@ -2491,10 +2575,13 @@ function applyLiveCloneEquipment(label, index, nextEq) {
     const target = tr.simPlayer?.isValid ? tr.simPlayer : tr.entity?.isValid ? tr.entity : void 0;
     if (target) {
       applyEquipmentToEntity(target, cloned);
+      system2.runTimeout(() => {
+        if (target.isValid) applyEquipmentToEntity(target, cloned);
+      }, 1);
     }
   }
   const recName = tr?.track.recordingName;
-  if (label === ".studio_draft" && recName) {
+  if ((label === ".studio_draft" || label === ".static_npcs") && recName) {
     const rec = loadRecording(recName);
     if (rec) {
       for (const f of rec.frames) f.equipment = { ...cloned };
@@ -2564,7 +2651,7 @@ function updateActiveClonePose(label, index, opts) {
     }
   }
   const recName = tr?.track.recordingName;
-  if (label === ".studio_draft" && recName) {
+  if ((label === ".studio_draft" || label === ".static_npcs") && recName) {
     const rec = loadRecording(recName);
     if (rec) {
       applyFrames(rec.frames);
@@ -3286,6 +3373,7 @@ function registerCommands() {
 }
 
 // src/studio.ts
+import { world as world5 } from "@minecraft/server";
 var draft = {
   active: false,
   draftId: "",
@@ -3293,8 +3381,35 @@ var draft = {
   recordingClone: false,
   activeDelayTick: 0
 };
+var STATIC_NPCS_KEY = "mocap:static_npcs";
 var staticNpcs = [];
+var staticNpcsLoaded = false;
 var npcCounter = 0;
+function ensureStaticNpcsLoaded() {
+  if (staticNpcsLoaded) return;
+  staticNpcsLoaded = true;
+  try {
+    const raw = world5.getDynamicProperty(STATIC_NPCS_KEY);
+    if (typeof raw === "string" && raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item.recordingName === "string" && loadRecording(item.recordingName)) {
+            staticNpcs.push(item);
+          }
+        }
+        npcCounter = staticNpcs.length;
+      }
+    }
+  } catch {
+  }
+}
+function saveStaticNpcs() {
+  try {
+    world5.setDynamicProperty(STATIC_NPCS_KEY, JSON.stringify(staticNpcs));
+  } catch {
+  }
+}
 function getStudioDraft() {
   return {
     active: draft.active,
@@ -3305,9 +3420,11 @@ function getStudioDraft() {
   };
 }
 function getStaticNpcs() {
+  ensureStaticNpcsLoaded();
   return [...staticNpcs];
 }
 function combinedStageTracks() {
+  ensureStaticNpcsLoaded();
   return [...draft.tracks, ...staticNpcs];
 }
 function refreshStagePreview(previewTick = 0) {
@@ -3422,32 +3539,55 @@ function summonStaticStudioClone(player, actorName, skinId, isSlim, capeId = 0, 
   staticNpcs.push(
     makeTrack(clipName, 0, { x: 0, y: 0, z: 0 }, cleanName, skinId, true, isSlim, capeId)
   );
+  saveStaticNpcs();
   refreshStagePreview(0);
   return { cloneNumber: staticNpcs.length, clipName };
 }
 function removeStaticNpc(index) {
+  ensureStaticNpcsLoaded();
   if (index < 0 || index >= staticNpcs.length) return false;
   const removed = staticNpcs.splice(index, 1)[0];
   if (removed) deleteRecording(removed.recordingName);
+  saveStaticNpcs();
   refreshStagePreview(0);
   return true;
 }
 function clearAllStaticNpcs() {
+  ensureStaticNpcsLoaded();
   const count = staticNpcs.length;
   for (const n of staticNpcs) {
     deleteRecording(n.recordingName);
   }
   staticNpcs.length = 0;
+  saveStaticNpcs();
   refreshStagePreview(0);
   return count;
 }
+function toggleStaticNpcHidden(index) {
+  ensureStaticNpcsLoaded();
+  const tr = staticNpcs[index];
+  if (!tr) return void 0;
+  tr.hidden = !tr.hidden;
+  saveStaticNpcs();
+  refreshStagePreview(0);
+  return tr.hidden;
+}
+function toggleDraftCloneHidden(index) {
+  const tr = draft.tracks[index];
+  if (!tr) return void 0;
+  tr.hidden = !tr.hidden;
+  refreshStagePreview(0);
+  return tr.hidden;
+}
 function updateStaticNpcInPlace(index, actorName, skinId, isSlim, capeId) {
+  ensureStaticNpcsLoaded();
   const tr = staticNpcs[index];
   if (!tr) return false;
   tr.actorName = actorName.trim() || tr.actorName;
   tr.skinId = Math.max(0, Math.min(23, Math.floor(skinId)));
   if (isSlim !== void 0) tr.isSlim = isSlim;
   if (capeId !== void 0) tr.capeId = Math.max(0, Math.min(31, Math.floor(capeId)));
+  saveStaticNpcs();
   return true;
 }
 function finalizeStudioDraft(studioName) {
@@ -3827,7 +3967,8 @@ async function openStaticNpcManager(player) {
   form.button("Summon Another Static NPC", "textures/items/clone_tool");
   for (let i = 0; i < npcs.length; i++) {
     const n = npcs[i];
-    form.button(`Edit #${i + 1} ${n.actorName} (${skinName(n.skinId)})`, skinCardIcon(n.skinId));
+    const visTag = n.hidden ? "\xA77[HIDDEN] " : "\xA7a[VISIBLE] ";
+    form.button(`${visTag}Edit #${i + 1} ${n.actorName} (${skinName(n.skinId)})`, n.hidden ? "textures/ui/mocap/eye_closed" : skinCardIcon(n.skinId));
   }
   const res = await form.show(player);
   if (res.canceled || res.selection === void 0) return;
@@ -3989,9 +4130,10 @@ async function openDraftCloneManager(player) {
   const form = new ActionFormData2().title("mcp:Edit Draft Clones").body("\xA7fPick a clone in this draft to swap Skin Cards, rename, toggle Stay Forever, or delete.");
   for (let i = 0; i < draft2.tracks.length; i++) {
     const t = draft2.tracks[i];
+    const visTag = t.hidden ? "\xA77[HIDDEN] " : "\xA7a[VISIBLE] ";
     form.button(
-      `#${i + 1} ${t.actorName} (${skinName(t.skinId)}, ${t.holdFinalPose ? "Forever" : "Normal"})`,
-      skinCardIcon(t.skinId)
+      `${visTag}#${i + 1} ${t.actorName} (${skinName(t.skinId)}, ${t.holdFinalPose ? "Forever" : "Normal"})`,
+      t.hidden ? "textures/ui/mocap/eye_closed" : skinCardIcon(t.skinId)
     );
   }
   const r = await form.show(player);
@@ -4009,6 +4151,10 @@ async function openDraftCloneManager(player) {
   menu.button(`Toggle Slim Skin (${tr.isSlim ? "ON: Slim 3px -> Wide" : "OFF: Wide 4px -> Slim"})`, "textures/items/director_remote");
   menu.button("Rename Clone NameTag", "textures/items/edit_tool");
   menu.button(`Toggle Stay Forever (${tr.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`, "textures/items/playback_tool");
+  menu.button(
+    tr.hidden ? "Eye: HIDDEN (Click to Show)" : "Eye: VISIBLE (Click to Hide)",
+    tr.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
+  );
   menu.button("Delete Clone From Draft", "textures/ui/mocap/trash");
   const act = await menu.show(player);
   if (act.canceled || act.selection === void 0) return;
@@ -4046,6 +4192,9 @@ async function openDraftCloneManager(player) {
     updateDraftCloneInPlace(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim, curCape);
     applyLiveCloneAppearance(idx, tr.actorName, tr.skinId, nextForever, tr.isSlim, void 0, curCape);
     player.sendMessage(`\xA7a[Studio] Clone #${idx + 1} Stay Forever: ${nextForever ? "ON" : "OFF"}.`);
+  } else if (act.selection === 5) {
+    const nowHidden = toggleDraftCloneHidden(idx);
+    player.sendMessage(nowHidden ? `\xA77[Eye] Hid Clone #${idx + 1} ('${tr.actorName}').` : `\xA7a[Eye] Showed Clone #${idx + 1} ('${tr.actorName}').`);
   } else {
     removeDraftClone(idx);
     player.sendMessage(`\xA7e[Studio] Deleted Clone #${idx + 1} from draft.`);
@@ -4566,6 +4715,10 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
     `Toggle Stay Forever (${clone.holdFinalPose ? "ON -> OFF" : "OFF -> ON"})`,
     "textures/items/playback_tool"
   );
+  menu.button(
+    clone.hidden ? "Eye: HIDDEN (Click to Show)" : "Eye: VISIBLE (Click to Hide)",
+    clone.hidden ? "textures/ui/mocap/eye_closed" : "textures/ui/mocap/eye_open"
+  );
   if (status.label.startsWith(".")) {
     menu.button("Delete This Clone From Scene", "textures/ui/mocap/trash");
   } else {
@@ -4622,6 +4775,23 @@ async function openQuickEditActiveCloneActions(player, trackIdx) {
     applyLiveCloneAppearance(trackIdx, clone.actorName, clone.skinId, nextForever, clone.isSlim, void 0, clone.capeId);
     player.sendMessage(`\xA7a[Mocap] Stay Forever: ${nextForever ? "ON" : "OFF"} (saved in place).`);
   } else if (pick.selection === 8) {
+    let nowHidden;
+    if (status.label === ".static_npcs") {
+      nowHidden = toggleStaticNpcHidden(trackIdx);
+    } else if (status.label === ".studio_draft") {
+      const draft2 = getStudioDraft();
+      if (trackIdx < draft2.tracks.length) {
+        nowHidden = toggleDraftCloneHidden(trackIdx);
+      } else {
+        nowHidden = toggleStaticNpcHidden(trackIdx - draft2.tracks.length);
+      }
+    } else {
+      nowHidden = toggleActiveTrackHidden(trackIdx);
+    }
+    player.sendMessage(
+      nowHidden ? `\xA77[Eye] Hid '${clone.actorName}' across playback.` : `\xA7a[Eye] Showed '${clone.actorName}'.`
+    );
+  } else if (pick.selection === 9) {
     const okDel = await confirmDeleteModal(
       player,
       status.label.startsWith(".") ? `Remove clone '${clone.actorName}'?` : `Delete recording '${status.label}'?`
@@ -4762,7 +4932,7 @@ async function openSavedSingleTakeManager(player) {
 // src/main.ts
 registerCommands();
 var editDebounce = /* @__PURE__ */ new Map();
-world5.afterEvents.playerInteractWithEntity.subscribe((ev) => {
+world6.afterEvents.playerInteractWithEntity.subscribe((ev) => {
   const player = ev.player;
   if (player.typeId !== "minecraft:player" || player.hasTag("mocap_sim")) return;
   if (ev.itemStack?.typeId !== "mocap:edit_tool") return;
@@ -4770,7 +4940,7 @@ world5.afterEvents.playerInteractWithEntity.subscribe((ev) => {
   const trackIdx = findActiveCloneByEntityId(ev.target.id);
   void openQuickEditCloneFlow(player, trackIdx);
 });
-world5.afterEvents.itemUse.subscribe((ev) => {
+world6.afterEvents.itemUse.subscribe((ev) => {
   const player = ev.source;
   if (player.typeId !== "minecraft:player" || player.hasTag("mocap_sim")) return;
   const typeId = ev.itemStack.typeId;
