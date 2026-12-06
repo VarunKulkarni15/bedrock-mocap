@@ -2634,8 +2634,7 @@ function applyEquipmentToEntity(entity, eqSnap) {
       }
 
       if (eq) { try { eq.setEquipment(EquipmentSlot2.Mainhand, mhStack); } catch {} }
-      sim.selectedSlotIndex = 1;
-      system2.run(() => { if (entity.isValid) try { entity.selectedSlotIndex = 0; } catch {} });
+      sim.selectedSlotIndex = 0;
     } catch {
 
     }
