@@ -6,9 +6,9 @@ Multi-clone motion capture studio for Minecraft Bedrock (`1.21.120+`), created b
 
 ## Showcase
 
+![Bedrock Mocap Preview 3](docs/media/preview_3.png)
 ![Bedrock Mocap Preview 1](docs/media/preview_1.png)
 ![Bedrock Mocap Preview 2](docs/media/preview_2.png)
-![Bedrock Mocap Preview 3](docs/media/preview_3.png)
 
 ## Download
 
