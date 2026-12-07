@@ -2,14 +2,13 @@
 
 Multi-clone motion capture studio for Minecraft Bedrock (`1.21.120+`), created by **NotVictno**.
 
-![Bedrock Mocap Preview 1](docs/media/preview_1.png)
+![Bedrock Mocap Gameplay](docs/media/hero_loop.gif)
 
 ## Showcase
 
+![Bedrock Mocap Preview 1](docs/media/preview_1.png)
 ![Bedrock Mocap Preview 2](docs/media/preview_2.png)
 ![Bedrock Mocap Preview 3](docs/media/preview_3.png)
-
-[Gameplay Loop Video](docs/hero_loop.mp4)
 
 ## Download
 
