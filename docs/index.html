@@ -189,8 +189,11 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
     }
     .feat-card {
       padding: 18px;
@@ -250,6 +253,7 @@
         </p>
         <div class="btn-row">
           <a class="btn btn-primary mc-font" href="https://github.com/VarunKulkarni15/bedrock-mocap/raw/main/versions/v1/BedrockMocap_Beta.mcaddon">Download Beta</a>
+          <a class="btn btn-secondary" href="https://www.curseforge.com/minecraft/mc-addons/bedrockmotioncapture" target="_blank" rel="noopener">CurseForge</a>
           <a class="btn btn-secondary" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">YouTube</a>
           <a class="btn btn-secondary" href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank" rel="noopener">GitHub</a>
         </div>
@@ -284,6 +288,7 @@
 
   <footer>
     <span>NotVictno</span>
+    <a href="https://www.curseforge.com/minecraft/mc-addons/bedrockmotioncapture" target="_blank" rel="noopener">CurseForge</a>
     <a href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">YouTube</a>
     <a href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank" rel="noopener">GitHub</a>
   </footer>
