@@ -1,1680 +1,291 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder (bedrockmocap.qd.je)</title>
-  <link rel="canonical" href="https://bedrockmocap.qd.je/" />
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <meta name="description"
-    content="Official companion studio and download hub for Bedrock Motion Capture Studio by NotVictno. Record real SimulatedPlayer clones in Minecraft Bedrock Edition, customize 24 skins and 32 per-clone capes (including official and custom Cosmos/Laby capes), and merge skins/capes into Actions &amp; Stuff or any animation pack in your browser." />
-  <meta name="keywords"
-    content="Bedrock Motion Capture Studio, Bedrock Mocap, bedrockmocap.qd.je, Minecraft Bedrock motion capture addon, SimulatedPlayer clone recorder, Replay Mod Minecraft Bedrock, Minecraft Bedrock custom cape maker, Actions and Stuff compatible skin pack, NotVictno" />
-  <meta name="author" content="NotVictno" />
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-  <meta name="theme-color" content="#38a6f0" />
-
-  <!-- Open Graph / Social -->
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Bedrock Motion Capture Studio" />
-  <meta property="og:url" content="https://bedrockmocap.qd.je/" />
-  <meta property="og:title" content="Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder" />
-  <meta property="og:description"
-    content="Record real SimulatedPlayer clones in Minecraft Bedrock, customize per-clone skins &amp; 3D flapping capes, and merge custom skins/capes into Actions &amp; Stuff locally in your browser." />
-  <meta property="og:image" content="https://bedrockmocap.qd.je/og-preview.png" />
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Bedrock Motion Capture Studio — Skins, Capes &amp; Clone Recorder" />
-  <meta name="twitter:description"
-    content="Build custom Minecraft Bedrock clone skin &amp; cape .mcpack files and merge external player animation packs locally on bedrockmocap.qd.je." />
-  <meta name="twitter:image" content="https://bedrockmocap.qd.je/og-preview.png" />
-
-  <!-- Structured Data for Google Search & AI Overviews -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebSite",
-        "name": "Bedrock Motion Capture Studio",
-        "alternateName": ["Bedrock Mocap", "Bedrock Mocap Skin & Cape Studio"],
-        "url": "https://bedrockmocap.qd.je/",
-        "creator": {
-          "@type": "Person",
-          "name": "NotVictno",
-          "url": "https://www.youtube.com/@NotVictno"
-        }
-      },
-      {
-        "@type": "WebApplication",
-        "name": "Bedrock Mocap Skin & Cape Studio",
-        "url": "https://bedrockmocap.qd.je/",
-        "applicationCategory": "GameUtility",
-        "operatingSystem": "Windows, Android, iOS, macOS, Any Browser",
-        "browserRequirements": "Requires modern browser with Web Streams and Canvas support",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "featureList": [
-          "Pack up to 8 custom 64x64 or 64x32 Minecraft skins into ordered clone slots",
-          "Pack up to 8 custom 2:1 Bedrock, Cosmos, or Laby cape PNGs into per-clone slots",
-          "Merge custom skins and capes directly into Actions & Stuff or any player animation .mcpack while keeping the original pack name and icon",
-          "100% client-side ZIP processing inside the browser with no file uploads to any server"
-        ]
-      },
-      {
-        "@type": "SoftwareApplication",
-        "name": "Bedrock Motion Capture Studio Add-On",
-        "softwareVersion": "Beta v0.9.5",
-        "applicationCategory": "GameApplication",
-        "operatingSystem": "Minecraft Bedrock Edition 1.26+",
-        "downloadUrl": "https://github.com/VarunKulkarni15/bedrock-mocap/releases/latest",
-        "url": "https://github.com/VarunKulkarni15/bedrock-mocap",
-        "author": {
-          "@type": "Person",
-          "name": "NotVictno",
-          "url": "https://www.youtube.com/@NotVictno"
-        },
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
-      },
-      {
-        "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "What is Bedrock Motion Capture Studio?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Bedrock Motion Capture Studio (by NotVictno) is a free Minecraft Bedrock Edition add-on and web studio at bedrockmocap.qd.je that lets creators record real SimulatedPlayer clones at 20Hz, stage multi-clone scenes with pause and tick scrubbing, and customize each clone independently with 24 skins and 32 per-clone 3D capes."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How do I use Actions & Stuff or other animation packs with custom Mocap skins and capes?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Drop your animation pack (.mcpack or .zip) into the left panel on bedrockmocap.qd.je along with up to 8 custom skins and 8 custom capes, click Download .mcpack, import it into Minecraft Bedrock, and place that pack above Bedrock Motion Capture in Resource Packs."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Do custom capes apply to every clone or only individual clones?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Capes are configured per clone inside the Edit Clone menu. Giving one clone a cape (built-in or custom) does not apply it to other clones or to real players."
-            }
-          }
-        ]
-      }
-    ]
-  }
-  </script>
+  <title>Bedrock Mocap — Motion Capture Studio for Minecraft Bedrock</title>
+  <meta name="description" content="Multi-clone motion capture studio, Static NPCs, custom skins & capes, and Flarial Replay support for Minecraft Bedrock. Created by NotVictno." />
+  <link rel="icon" type="image/png" href="pack_icon.png" />
+  <meta property="og:title" content="Bedrock Mocap — Beta" />
+  <meta property="og:description" content="Multi-clone motion capture studio for Minecraft Bedrock by NotVictno." />
+  <meta property="og:image" content="pack_icon.png" />
   <style>
     @font-face {
-      font-family: 'MinecraftFive';
-      src: url('./fonts/minecraft-five-bold.otf') format('opentype');
-      font-weight: 700;
+      font-family: "MinecraftTen";
+      src: url("fonts/MinecraftTen.woff2") format("woff2"), url("fonts/MinecraftTen.ttf") format("truetype");
       font-display: swap;
     }
-
-    @font-face {
-      font-family: 'PoppinsUi';
-      src: url('./fonts/Poppins-Medium.ttf') format('truetype');
-      font-weight: 500;
-      font-display: swap;
+    :root {
+      --bg: #0a0e0e;
+      --bg-deep: #121818;
+      --card: #1c2626;
+      --card-hover: #243232;
+      --teal-mid: #3b5c5a;
+      --teal-act: #4a7572;
+      --teal-hi: #6d9b98;
+      --teal-bright: #7fb0ad;
+      --cream: #f5e6c8;
+      --muted: #9fd3cf;
     }
-
-    @font-face {
-      font-family: 'PoppinsUi';
-      src: url('./fonts/Poppins-SemiBold.ttf') format('truetype');
-      font-weight: 600;
-      font-display: swap;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'PoppinsUi', 'Segoe UI', sans-serif;
-      font-weight: 500;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(56, 166, 240, 0.08), transparent 45%),
-        #0a0c12;
-      color: #eef4ff;
-      min-height: 100vh;
-      padding: 20px 14px 48px;
+      background: var(--bg-deep);
+      color: #eef5f4;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    .mc-font {
+      font-family: "MinecraftTen", "Segoe UI", sans-serif;
+      letter-spacing: 0.03em;
+    }
+    .bevel {
+      background: var(--card);
+      border: 3px solid var(--bg);
+      box-shadow: inset 2px 2px 0 var(--teal-mid), inset -2px -2px 0 var(--bg-deep);
+    }
+    .bevel-bar {
+      background: var(--teal-mid);
+      border: 3px solid var(--bg);
+      box-shadow: inset 2px 2px 0 var(--teal-bright), inset -2px -2px 0 #213534;
+    }
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 520px;
       display: flex;
-      justify-content: center;
-      align-items: flex-start;
+      align-items: center;
+      overflow: hidden;
+      border-bottom: 4px solid var(--bg);
+      background: var(--bg-deep);
     }
-
-    .font-display {
-      font-family: 'MinecraftFive', 'PoppinsUi', sans-serif;
-      letter-spacing: 0.05em;
-    }
-
-    .pixelated {
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-
-    /* Authentic Bedrockmetica 45-degree Chamfered Outer Plate */
-    .plate-window {
+    .hero video {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      max-width: 1160px;
-      background: #0a0c12;
-      padding: 4px;
-      clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      z-index: 0;
     }
-
-    .plate-window-inner {
-      background: linear-gradient(180deg, #1a1f2d 0%, #141824 100%);
-      border-top: 2px solid #485470;
-      border-bottom: 2px solid #0c0f16;
-      padding: 14px;
-      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
-      display: grid;
-      gap: 14px;
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        #121818 0%,
+        rgba(18, 24, 24, 0.92) 34%,
+        rgba(18, 24, 24, 0.52) 62%,
+        rgba(18, 24, 24, 0.08) 100%
+      );
+      backdrop-filter: blur(1px);
+      z-index: 1;
     }
-
-    /* Top Header Plate */
-    .plate-header {
-      background: #0a3666;
-      padding: 3px;
-      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 48px 24px;
     }
-
-    .plate-header-inner {
-      background: linear-gradient(180deg, #38a6f0 0%, #38a6f0 50%, #1e86d6 50%, #1e86d6 100%);
-      border-top: 2px solid #9ce2ff;
-      border-bottom: 2px solid #105292;
-      padding: 10px 14px;
-      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    .hero-card {
+      max-width: 540px;
+      padding: 24px;
+      background: rgba(28, 38, 38, 0.86);
+      backdrop-filter: blur(8px);
+      border: 3px solid var(--bg);
+      box-shadow: inset 2px 2px 0 var(--teal-hi), inset -2px -2px 0 var(--bg-deep);
     }
-
-    .brand-left {
+    .brand-row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
+      margin-bottom: 16px;
     }
-
-    .brand-logo {
-      width: 34px;
-      height: 34px;
-      background: #0e1119;
-      border: 2px solid #0a3666;
-      display: grid;
-      place-items: center;
+    .pack-icon {
+      width: 72px;
+      height: 72px;
+      image-rendering: pixelated;
+      border: 3px solid var(--bg);
+      box-shadow: inset 0 0 0 2px var(--teal-mid);
       flex-shrink: 0;
     }
-
-    .header-title {
-      font-size: 1.12rem;
-      color: #ffffff;
-      text-shadow: 0 2px 0 #0a3666;
-      line-height: 1.15;
+    .title-wrap h1 {
+      font-size: clamp(1.75rem, 3.5vw, 2.35rem);
+      color: var(--cream);
+      line-height: 1.1;
     }
-
-    .header-sub {
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
       font-size: 0.78rem;
-      color: #e6f5ff;
-      font-weight: 500;
-      margin-top: 2px;
+      font-weight: 700;
+      color: var(--cream);
+      background: var(--teal-act);
+      border: 2px solid var(--bg);
     }
-
-    .header-pills {
+    .creator-tag {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .hero-desc {
+      color: #d6e4e3;
+      font-size: 0.98rem;
+      margin-bottom: 20px;
+    }
+    .btn-row {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
-
-    .plate-pill {
-      padding: 2px;
-      background: #683e04;
-      clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
-      text-decoration: none;
-      display: inline-block;
-    }
-
-    .plate-pill-inner {
-      background: linear-gradient(180deg, #fcc638 0%, #fcc638 50%, #eca018 50%, #eca018 100%);
-      border-top: 1px solid #ffec94;
-      border-bottom: 1px solid #aa6c0c;
-      color: #2b1802;
-      padding: 4px 10px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+    .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-    }
-
-    .plate-pill.slate {
-      background: #0c0f16;
-    }
-
-    .plate-pill.slate .plate-pill-inner {
-      background: linear-gradient(180deg, #2e364c 0%, #2e364c 50%, #22283a 50%, #22283a 100%);
-      border-top-color: #566486;
-      border-bottom-color: #141822;
-      color: #eef4ff;
-    }
-
-    /* Main Split Studio Grid */
-    .studio-layout {
-      display: grid;
-      grid-template-columns: 310px 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-
-    @media (max-width: 860px) {
-      .studio-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* Slate Card Plates */
-    .plate-card {
-      background: #0c0f16;
-      padding: 3px;
-      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
-    }
-
-    .plate-card-inner {
-      background: linear-gradient(180deg, #202636 0%, #181d2a 100%);
-      border-top: 2px solid #424e6c;
-      border-bottom: 2px solid #10131c;
-      padding: 14px;
-      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
-      display: grid;
-      gap: 12px;
-    }
-
-    .sec-title {
-      font-size: 0.85rem;
-      color: #fcc638;
-      display: flex;
-      align-items: center;
       gap: 8px;
-    }
-
-    .hint-copy {
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      line-height: 1.5;
-    }
-
-    /* Dark Inset Dropzones matching PlateId::DarkInset */
-    .plate-inset {
-      background: #0a0c12;
-      padding: 2px;
-      clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
-    }
-
-    .drop-well {
-      background: #0e1119;
-      border-top: 2px solid #242c3e;
-      padding: 16px 12px;
-      text-align: center;
-      cursor: pointer;
-      display: grid;
-      justify-items: center;
-      gap: 6px;
-      transition: background 0.12s, border-color 0.12s;
-    }
-
-    .drop-well:hover,
-    .drop-well.dragover {
-      background: #141926;
-      border-top-color: #38a6f0;
-    }
-
-    .drop-well strong {
-      font-size: 0.84rem;
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    .drop-well span {
-      font-size: 0.74rem;
-      color: #94a3b8;
-    }
-
-    .status-chip {
-      padding: 6px 10px;
-      background: #0e1119;
-      border: 1px solid #242c3e;
-      font-size: 0.75rem;
-      color: #94a3b8;
-      word-break: break-word;
-    }
-
-    .status-chip.ok {
-      border-color: #167636;
-      color: #42dc70;
-    }
-
-    .status-chip.err {
-      border-color: #6b1216;
-      color: #ff7a7a;
-    }
-
-    /* Form Controls */
-    .field-lbl {
-      display: grid;
-      gap: 5px;
-      font-size: 0.72rem;
-      color: #cbd5e1;
-      font-weight: 600;
-    }
-
-    input[type="text"] {
-      background: #0e1119;
-      border: 2px solid #242c3e;
-      color: #ffffff;
-      padding: 8px 10px;
-      font-family: 'PoppinsUi', sans-serif;
-      font-size: 0.82rem;
-      outline: none;
-      width: 100%;
-    }
-
-    input[type="text"]:focus {
-      border-color: #38a6f0;
-    }
-
-    input[type="text"]:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #0e1119;
-      border: 1px solid #242c3e;
-      padding: 8px 10px;
-      font-size: 0.77rem;
-      color: #e2e8f0;
-      cursor: pointer;
-    }
-
-    .check-row:hover {
-      border-color: #38a6f0;
-    }
-
-    input[type="checkbox"] {
-      width: 15px;
-      height: 15px;
-      accent-color: #42dc70;
-      cursor: pointer;
-    }
-
-    /* Authentic Two-Tone Chamfered Action Buttons from UiAssets.cpp */
-    .btn-wrap {
-      display: inline-block;
-      padding: 3px;
-      cursor: pointer;
-      clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
-      border: none;
-      transition: filter 0.1s, transform 0.06s;
-    }
-
-    .btn-wrap:hover:not(:disabled) {
-      filter: brightness(1.08);
-    }
-
-    .btn-wrap:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    .btn-wrap:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
-
-    .btn-face {
-      padding: 8px 13px;
-      clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      font-size: 0.78rem;
-      color: #ffffff;
-    }
-
-    .btn-green {
-      background: #0e4e22;
-    }
-
-    .btn-green .btn-face {
-      background: linear-gradient(180deg, #42dc70 0%, #42dc70 50%, #26b652 50%, #26b652 100%);
-      border-top: 2px solid #b0ffc8;
-      border-bottom: 2px solid #147434;
-      color: #062811;
-    }
-
-    .btn-blue {
-      background: #0a3666;
-    }
-
-    .btn-blue .btn-face {
-      background: linear-gradient(180deg, #38a6f0 0%, #38a6f0 50%, #1e86d6 50%, #1e86d6 100%);
-      border-top: 2px solid #9ce2ff;
-      border-bottom: 2px solid #105292;
-      color: #ffffff;
-    }
-
-    .btn-red {
-      background: #6b1216;
-    }
-
-    .btn-red .btn-face {
-      background: linear-gradient(180deg, #ec4646 0%, #ec4646 50%, #d42a2e 50%, #d42a2e 100%);
-      border-top: 2px solid #ffa498;
-      border-bottom: 2px solid #91181c;
-      color: #ffffff;
-    }
-
-    .btn-slate {
-      background: #0e1119;
-    }
-
-    .btn-slate .btn-face {
-      background: linear-gradient(180deg, #2e364c 0%, #2e364c 50%, #22283a 50%, #22283a 100%);
-      border-top: 2px solid #566486;
-      border-bottom: 2px solid #141822;
-      color: #eef4ff;
-    }
-
-    .stack-btns {
-      display: grid;
-      gap: 8px;
-    }
-
-    .stack-btns .btn-wrap {
-      width: 100%;
-    }
-
-    /* Skin Cards Grid */
-    .slots-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .slots-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      gap: 10px;
-    }
-
-    .slot-item {
-      background: #0c0f16;
-      padding: 2px;
-      clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
-    }
-
-    .slot-item.filled {
-      background: #1e86d6;
-    }
-
-    .slot-item-inner {
-      background: #141824;
-      border-top: 2px solid #30394e;
-      padding: 10px;
-      clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
-      display: grid;
-      gap: 8px;
-    }
-
-    .slot-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.76rem;
-    }
-
-    .slot-num {
-      color: #fcc638;
-    }
-
-    .slot-arm {
-      font-size: 0.68rem;
-      font-weight: 600;
-      color: #94a3b8;
-    }
-
-    .slot-arm.slim {
-      color: #38a6f0;
-    }
-
-    .slot-arm.wide {
-      color: #42dc70;
-    }
-
-    .preview-well {
-      height: 124px;
-      background: #0a0c12;
-      border: 2px solid #22293a;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-
-    .preview-well:hover {
-      border-color: #38a6f0;
-    }
-
-    .preview-well canvas {
-      height: 108px;
-      width: auto;
-    }
-
-    .empty-slot-msg {
-      display: grid;
-      justify-items: center;
-      gap: 4px;
-      color: #64748b;
-      font-size: 0.72rem;
-    }
-
-    .slot-name {
-      font-size: 0.72rem;
-      color: #cbd5e1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-height: 16px;
-    }
-
-    .slot-controls {
-      display: grid;
-      grid-template-columns: 1fr auto auto auto;
-      gap: 4px;
-    }
-
-    .slot-controls .btn-wrap {
-      padding: 2px;
-    }
-
-    .slot-controls .btn-face {
-      padding: 5px 7px;
-      font-size: 0.7rem;
-    }
-
-    .steps-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 0.75rem;
-      color: #94a3b8;
-      border-top: 1px solid #262e42;
-      padding-top: 10px;
-    }
-
-    .steps-strip strong {
-      color: #eef4ff;
-    }
-
-    /* About / Add-on Download & FAQ Card below Studio */
-    .info-section {
-      display: grid;
-      gap: 12px;
-      user-select: text;
-    }
-
-    .info-section * {
-      user-select: text;
-    }
-
-    .info-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .info-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .info-actions a {
+      padding: 10px 18px;
+      font-weight: 700;
+      font-size: 0.92rem;
       text-decoration: none;
+      border: 3px solid var(--bg);
+      cursor: pointer;
     }
+    .btn-primary {
+      background: var(--teal-act);
+      color: var(--cream);
+      box-shadow: inset 2px 2px 0 var(--teal-bright), inset -2px -2px 0 #213534;
+    }
+    .btn-primary:hover { background: var(--teal-hi); }
+    .btn-secondary {
+      background: var(--card);
+      color: #eef5f4;
+      box-shadow: inset 2px 2px 0 var(--teal-mid), inset -2px -2px 0 var(--bg-deep);
+    }
+    .btn-secondary:hover { background: var(--card-hover); color: var(--cream); }
 
-    .info-grid {
+    /* Content */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 44px 24px 64px;
+    }
+    .section-bar {
+      padding: 10px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .section-bar h2 {
+      font-size: 1.1rem;
+      color: var(--cream);
+    }
+    .grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
     }
-
-    @media (max-width: 860px) {
-      .info-grid {
-        grid-template-columns: 1fr;
+    .feat-card {
+      padding: 18px;
+    }
+    .feat-card h3 {
+      color: var(--cream);
+      font-size: 1.02rem;
+      margin-bottom: 6px;
+    }
+    .feat-card p {
+      color: #b7cbca;
+      font-size: 0.9rem;
+    }
+    footer {
+      border-top: 3px solid var(--bg);
+      background: #0d1212;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer a {
+      color: var(--cream);
+      text-decoration: none;
+      margin: 0 10px;
+      font-weight: 600;
+    }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 640px) {
+      .hero { min-height: 440px; }
+      .hero-scrim {
+        background: linear-gradient(180deg, rgba(18,24,24,0.35) 0%, #121818 70%);
       }
-    }
-
-    .info-box {
-      background: #0e1119;
-      border: 1px solid #242c3e;
-      border-top: 2px solid #30394e;
-      padding: 12px;
-      display: grid;
-      gap: 6px;
-      align-content: start;
-    }
-
-    .info-box h3 {
-      font-size: 0.78rem;
-      color: #38a6f0;
-      letter-spacing: 0.04em;
-    }
-
-    .info-box p {
-      font-size: 0.77rem;
-      color: #cbd5e1;
-      line-height: 1.5;
     }
   </style>
 </head>
-
 <body>
-  <div class="plate-window">
-    <div class="plate-window-inner">
-      <!-- Title Plate -->
-      <div class="plate-header">
-        <div class="plate-header-inner">
-          <div class="brand-left">
-            <div class="brand-logo">
-              <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
-                <rect width="16" height="16" fill="#0E1119" />
-                <rect x="12" y="2" width="2" height="2" fill="#EC4646" />
-                <rect x="2" y="4" width="3" height="3" fill="#342270" />
-                <rect x="5" y="4" width="3" height="3" fill="#8A5CF4" />
-                <rect x="8" y="4" width="4" height="4" fill="#F5F8FF" />
-                <rect x="8" y="8" width="4" height="4" fill="#C6D2E8" />
-                <rect x="4" y="8" width="3" height="4" fill="#8A5CF4" />
-                <rect x="2" y="8" width="2" height="4" fill="#342270" />
-                <rect x="8" y="12" width="1" height="2" fill="#F5F8FF" />
-                <rect x="11" y="12" width="1" height="2" fill="#F5F8FF" />
-              </svg>
-            </div>
-            <div>
-              <div class="header-title font-display">BEDROCK MOCAP SKIN &amp; CAPE STUDIO</div>
-              <div class="header-sub">Create custom clone skins &amp; capes or combine them with any animation pack.
-              </div>
-            </div>
-          </div>
-
-          <div class="header-pills">
-            <span class="plate-pill slate"><span class="plate-pill-inner font-display">BETA v0.9.5</span></span>
-            <a class="plate-pill" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">
-              <span class="plate-pill-inner font-display">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="#2b1802">
-                  <path
-                    d="M23 7s-.2-1.7-.9-2.4c-.9-.9-1.9-.9-2.4-1C16.3 3.3 12 3.3 12 3.3h0s-4.3 0-7.7.3c-.5.1-1.5.1-2.4 1C1.2 5.3 1 7 1 7S.8 9 .8 11v2c0 2 .2 4 .2 4s.2 1.7.9 2.4c.9.9 2.1.9 2.6 1 1.9.2 7.5.2 7.5.2s4.3 0 7.7-.3c.5-.1 1.5-.1 2.4-1 .7-.7.9-2.4.9-2.4s.2-2 .2-4v-2c0-2-.2-4-.2-4zM9.7 15.2V8.8l6.1 3.2-6.1 3.2z" />
-                </svg>
-                NOTVICTNO
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Studio Workspace -->
-      <div class="studio-layout">
-        <!-- Left Sidebar: Animation Pack + Export Controls -->
-        <div class="plate-card">
-          <div class="plate-card-inner">
-            <div class="sec-title font-display">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L2 7l10 5 10-5-10-5zm0 10l-10 5 10 5 10-5-10-5z" stroke="#fcc638" stroke-width="2"
-                  stroke-linejoin="round" />
-              </svg>
-              ANIMATION PACK (OPTIONAL)
-            </div>
-            <p class="hint-copy">
-              Already use Actions &amp; Stuff or another player animation pack? Drop it here so it keeps working
-              alongside your Mocap skins and capes.
-            </p>
-
-            <div class="plate-inset">
-              <div class="drop-well" id="animDropzone">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#fcc638"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <strong>Drop .mcpack or .zip</strong>
-                <span>Click to browse</span>
-                <input type="file" id="animInput" accept=".mcpack,.zip,.mcaddon" hidden />
-              </div>
-            </div>
-
-            <div class="status-chip" id="animPackStatus">No animation pack selected</div>
-
-            <button class="btn-wrap btn-red" id="clearAnimBtn" disabled style="width:100%;">
-              <span class="btn-face font-display">REMOVE ANIMATION PACK</span>
-            </button>
-
-            <hr style="border:none; border-top:1px solid #262e42; margin: 2px 0;" />
-
-            <div class="sec-title font-display">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="#fcc638" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" />
-              </svg>
-              EXPORT PACK
-            </div>
-
-            <label class="field-lbl">
-              <span id="packNameLabel">Pack Name</span>
-              <input type="text" id="packNameInput" value="Custom Clone Skins &amp; Capes" maxlength="48" />
-            </label>
-
-            <label class="check-row">
-              <input type="checkbox" id="overrideSteveCheck" />
-              <span>Use Skin #1 as default player fallback</span>
-            </label>
-
-            <input type="checkbox" id="customFolderCheck" checked hidden />
-
-            <div class="stack-btns">
-              <button class="btn-wrap btn-green" id="exportMcpackBtn">
-                <span class="btn-face font-display">DOWNLOAD .MCPACK</span>
-              </button>
-              <button class="btn-wrap btn-blue" id="exportPngsBtn">
-                <span class="btn-face font-display">DOWNLOAD PNG FILES</span>
-              </button>
-              <button class="btn-wrap btn-red" id="clearAllBtn">
-                <span class="btn-face font-display">CLEAR ACTIVE SLOTS</span>
-              </button>
+  <header class="hero">
+    <video autoplay loop muted playsinline preload="auto" poster="pack_icon.png">
+      <source src="hero_loop.mp4" type="video/mp4" />
+    </video>
+    <div class="hero-scrim"></div>
+    <div class="hero-inner">
+      <div class="hero-card">
+        <div class="brand-row">
+          <img class="pack-icon" src="pack_icon.png" alt="Bedrock Mocap" />
+          <div class="title-wrap">
+            <h1 class="mc-font">BEDROCK MOCAP</h1>
+            <div class="meta-row">
+              <span class="badge mc-font">BETA</span>
+              <span class="creator-tag">NotVictno</span>
             </div>
           </div>
         </div>
-
-        <!-- Right Panel: 8 Skin Slots + 8 Cape Slots Tabs -->
-        <div class="plate-card">
-          <div class="plate-card-inner">
-            <div class="slots-top">
-              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                <button class="btn-wrap btn-blue" id="tabSkinsBtn">
-                  <span class="btn-face font-display">CUSTOM SKINS (<span id="filledCount">0 / 8</span>)</span>
-                </button>
-                <button class="btn-wrap btn-slate" id="tabCapesBtn">
-                  <span class="btn-face font-display">CUSTOM CAPES (<span id="filledCapesCount">0 / 8</span>)</span>
-                </button>
-              </div>
-              <span class="hint-copy" id="statusText">Drop Minecraft skin PNGs below in order.</span>
-            </div>
-
-            <div class="plate-inset">
-              <div class="drop-well" id="dropzone">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#38a6f0"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <strong id="dropTitle">Drop Skin PNG Files Here (or Click to Browse)</strong>
-                <span id="dropSub">Standard 64x64 or 64x32 PNG files — assigned to slots 1 to 8 automatically</span>
-                <input type="file" id="multiInput" accept="image/png,.png" multiple hidden />
-              </div>
-            </div>
-
-            <div class="slots-grid" id="slotsGrid"></div>
-
-            <div class="steps-strip">
-              <span><strong>1.</strong> Add custom skins or 2:1 cape PNGs in order.</span>
-              <span><strong>2.</strong> Optionally attach an animation pack on the left.</span>
-              <span><strong>3.</strong> Download, double-click to import into Minecraft, and place it above Bedrock
-                Motion Capture.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- About, Add-On Download & FAQ Section (for Visitors & Search Indexing) -->
-      <div class="plate-card">
-        <div class="plate-card-inner info-section">
-          <div class="info-head">
-            <div class="sec-title font-display">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="#fcc638" stroke-width="2" />
-                <path d="M12 10v6m0-9h.01" stroke="#fcc638" stroke-width="2" stroke-linecap="round" />
-              </svg>
-              ABOUT BEDROCK MOTION CAPTURE STUDIO
-            </div>
-            <div class="info-actions">
-              <a class="btn-wrap btn-green" href="https://github.com/VarunKulkarni15/bedrock-mocap/releases/latest"
-                target="_blank" rel="noopener">
-                <span class="btn-face font-display">DOWNLOAD ADD-ON (.MCADDON)</span>
-              </a>
-              <a class="btn-wrap btn-blue" href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank"
-                rel="noopener">
-                <span class="btn-face font-display">GITHUB REPOSITORY</span>
-              </a>
-            </div>
-          </div>
-
-          <div class="info-grid">
-            <div class="info-box">
-              <h3 class="font-display">IN-GAME CLONE RECORDER</h3>
-              <p>
-                Record real Minecraft Bedrock player movement at 20Hz into replayable SimulatedPlayer clones with
-                multi-clone Studios, armor/item sync, block &amp; projectile playback, pause/scrub controls, and
-                per-clone skin + slim-arm selection.
-              </p>
-            </div>
-            <div class="info-box">
-              <h3 class="font-display">24 SKINS + 32 PER-CLONE CAPES</h3>
-              <p>
-                Pick from 24 built-in skins and 24 built-in capes (official Minecraft Bedrock/MineCon capes plus HD
-                shield &amp; experience capes), or add up to 8 custom skins and 8 custom 2:1 capes right here on
-                bedrockmocap.qd.je — each applied per clone.
-              </p>
-            </div>
-            <div class="info-box">
-              <h3 class="font-display">ANIMATION PACK COMPATIBILITY</h3>
-              <p>
-                Everything runs locally in your browser with zero server uploads. Drop Actions &amp; Stuff or any custom
-                player animation pack on the left to merge your custom skins and capes cleanly while preserving that
-                pack's name, icon, and subpacks.
-              </p>
-            </div>
-          </div>
+        <p class="hero-desc">
+          Multi-clone motion capture studio for Minecraft Bedrock — record takes, summon Static NPCs, customize 24 skins &amp; 32 capes, and capture clean Flarial Replays.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-primary mc-font" href="https://github.com/VarunKulkarni15/bedrock-mocap/raw/main/versions/v1/BedrockMocap_Beta.mcaddon">Download Beta</a>
+          <a class="btn btn-secondary" href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">YouTube</a>
+          <a class="btn btn-secondary" href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank" rel="noopener">GitHub</a>
         </div>
       </div>
     </div>
-  </div>
+  </header>
 
-  <input type="file" id="singleInput" accept="image/png,.png" hidden />
+  <main class="container">
+    <div class="bevel-bar section-bar">
+      <h2 class="mc-font">FEATURES</h2>
+      <span class="creator-tag">Bedrock 1.21.120+</span>
+    </div>
+    <div class="grid">
+      <div class="bevel feat-card">
+        <h3 class="mc-font">Multi-Clone Studio</h3>
+        <p>Record solo takes or layer multiple clones together with 20Hz capture, timeline scrub, speed control, and block restoration.</p>
+      </div>
+      <div class="bevel feat-card">
+        <h3 class="mc-font">Static NPCs &amp; Villager Actor</h3>
+        <p>Summon persistent Static NPCs and AI-free villager actors that replay exact paths, combat, and Mace smash effects.</p>
+      </div>
+      <div class="bevel feat-card">
+        <h3 class="mc-font">24 Skins &amp; 32 Capes</h3>
+        <p>Swap per-clone skins (Slim 3px / Wide 4px), 3D capes, held items, offhand gear, and full armor sets live.</p>
+      </div>
+      <div class="bevel feat-card">
+        <h3 class="mc-font">Flarial Replay Ready</h3>
+        <p>Syncs equipment &amp; offhand packets cleanly, supports Eye hide/show suppression, and records water/lava MLG &amp; Spear charges.</p>
+      </div>
+    </div>
+  </main>
 
-  <script>
-    const SLOT_COUNT = 8;
-
-    /** @type {Array<{ name: string, bytes: Uint8Array, width: number, height: number, isSlim: boolean, img: HTMLImageElement } | null>} */
-    const slots = Array(SLOT_COUNT).fill(null);
-    const capeSlots = Array(SLOT_COUNT).fill(null);
-    let activeTab = "skins";
-    let activePickSlot = 0;
-
-    /** @type {{ fileName: string, manifestName: string, entries: Array<{ name: string, lower: string, method: number, crc: number, compSize: number, uncompSize: number, localOff: number, compressedBytes: Uint8Array, textData?: string }> } | null} */
-    let loadedPack = null;
-
-    const slotsGrid = document.getElementById("slotsGrid");
-    const dropzone = document.getElementById("dropzone");
-    const dropTitle = document.getElementById("dropTitle");
-    const dropSub = document.getElementById("dropSub");
-    const multiInput = document.getElementById("multiInput");
-    const singleInput = document.getElementById("singleInput");
-    const tabSkinsBtn = document.getElementById("tabSkinsBtn");
-    const tabCapesBtn = document.getElementById("tabCapesBtn");
-    const animDropzone = document.getElementById("animDropzone");
-    const animInput = document.getElementById("animInput");
-    const animPackStatus = document.getElementById("animPackStatus");
-    const clearAnimBtn = document.getElementById("clearAnimBtn");
-    const statusText = document.getElementById("statusText");
-    const filledCountEl = document.getElementById("filledCount");
-    const filledCapesCountEl = document.getElementById("filledCapesCount");
-    const packNameInput = document.getElementById("packNameInput");
-    const packNameLabel = document.getElementById("packNameLabel");
-    const customFolderCheck = document.getElementById("customFolderCheck");
-    const overrideSteveCheck = document.getElementById("overrideSteveCheck");
-    const exportMcpackBtn = document.getElementById("exportMcpackBtn");
-    const exportPngsBtn = document.getElementById("exportPngsBtn");
-    const clearAllBtn = document.getElementById("clearAllBtn");
-
-    function setStatus(msg) {
-      statusText.textContent = msg;
-    }
-
-    function detectSlimFromImage(img) {
-      if (img.naturalWidth !== 64 || img.naturalHeight !== 64) return false;
-      const c = document.createElement("canvas");
-      c.width = 64; c.height = 64;
-      const ctx = c.getContext("2d");
-      ctx.drawImage(img, 0, 0);
-      const data = ctx.getImageData(54, 20, 2, 12).data;
-      let maxA = 0;
-      for (let i = 3; i < data.length; i += 4) {
-        if (data[i] > maxA) maxA = data[i];
-      }
-      return maxA < 10;
-    }
-
-    async function readSkinFile(file) {
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      const sig = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-      for (let i = 0; i < sig.length; i++) {
-        if (bytes[i] !== sig[i]) throw new Error(`'${file.name}' is not a valid PNG file.`);
-      }
-      const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
-      try {
-        const img = await new Promise((resolve, reject) => {
-          const im = new Image();
-          im.onload = () => resolve(im);
-          im.onerror = () => reject(new Error(`Could not decode '${file.name}'.`));
-          im.src = url;
-        });
-        return {
-          name: file.name,
-          bytes,
-          width: img.naturalWidth,
-          height: img.naturalHeight,
-          isSlim: detectSlimFromImage(img),
-          img
-        };
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    }
-
-    async function readCapeFile(file) {
-      const s = await readSkinFile(file);
-      if (s.width !== s.height * 2) {
-        throw new Error(`'${file.name}' is ${s.width}x${s.height}. Expected a 2:1 Bedrock cape PNG (e.g. 64x32 or 256x128).`);
-      }
-      return s;
-    }
-
-    function drawCapePreview(canvas, cape) {
-      const ctx = canvas.getContext("2d");
-      canvas.width = 20; canvas.height = 32;
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, 20, 32);
-      const sx = cape.width / 64, sy = cape.height / 32;
-      ctx.drawImage(cape.img, 1 * sx, 1 * sy, 10 * sx, 16 * sy, 0, 0, 20, 32);
-    }
-
-    function drawSkinPreview(canvas, skin) {
-      const ctx = canvas.getContext("2d");
-      canvas.width = 16; canvas.height = 32;
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, 16, 32);
-
-      const img = skin.img;
-      const sx = skin.width / 64;
-      const sy = skin.height >= 64 ? skin.height / 64 : skin.height / 32;
-      const isModern = skin.height === skin.width;
-
-      ctx.drawImage(img, 8 * sx, 8 * sy, 8 * sx, 8 * sy, 4, 0, 8, 8);
-      ctx.drawImage(img, 40 * sx, 8 * sy, 8 * sx, 8 * sy, 4, 0, 8, 8);
-      ctx.drawImage(img, 20 * sx, 20 * sy, 8 * sx, 12 * sy, 4, 8, 8, 12);
-      if (isModern) ctx.drawImage(img, 20 * sx, 36 * sy, 8 * sx, 12 * sy, 4, 8, 8, 12);
-
-      ctx.drawImage(img, 44 * sx, 20 * sy, 4 * sx, 12 * sy, 0, 8, 4, 12);
-      if (isModern) {
-        ctx.drawImage(img, 44 * sx, 36 * sy, 4 * sx, 12 * sy, 0, 8, 4, 12);
-        ctx.drawImage(img, 36 * sx, 52 * sy, 4 * sx, 12 * sy, 12, 8, 4, 12);
-        ctx.drawImage(img, 52 * sx, 52 * sy, 4 * sx, 12 * sy, 12, 8, 4, 12);
-      } else {
-        ctx.drawImage(img, 44 * sx, 20 * sy, 4 * sx, 12 * sy, 12, 8, 4, 12);
-      }
-
-      ctx.drawImage(img, 4 * sx, 20 * sy, 4 * sx, 12 * sy, 4, 20, 4, 12);
-      if (isModern) {
-        ctx.drawImage(img, 4 * sx, 36 * sy, 4 * sx, 12 * sy, 4, 20, 4, 12);
-        ctx.drawImage(img, 20 * sx, 52 * sy, 4 * sx, 12 * sy, 8, 20, 4, 12);
-        ctx.drawImage(img, 4 * sx, 52 * sy, 4 * sx, 12 * sy, 8, 20, 4, 12);
-      } else {
-        ctx.drawImage(img, 4 * sx, 20 * sy, 4 * sx, 12 * sy, 8, 20, 4, 12);
-      }
-    }
-
-    function updateControlsState() {
-      const loadedSkins = slots.filter(Boolean).length;
-      const loadedCapes = capeSlots.filter(Boolean).length;
-      filledCountEl.textContent = `${loadedSkins} / ${SLOT_COUNT}`;
-      filledCapesCountEl.textContent = `${loadedCapes} / ${SLOT_COUNT}`;
-      const activeArr = activeTab === "capes" ? capeSlots : slots;
-      const loadedActive = activeArr.filter(Boolean).length;
-      exportMcpackBtn.disabled = loadedSkins === 0 && loadedCapes === 0 && !loadedPack;
-      exportPngsBtn.disabled = loadedActive === 0;
-      tabSkinsBtn.className = `btn-wrap ${activeTab === "skins" ? "btn-blue" : "btn-slate"}`;
-      tabCapesBtn.className = `btn-wrap ${activeTab === "capes" ? "btn-blue" : "btn-slate"}`;
-      dropTitle.textContent = activeTab === "capes"
-        ? "Drop Cape PNG Files Here (or Click to Browse)"
-        : "Drop Skin PNG Files Here (or Click to Browse)";
-      dropSub.textContent = activeTab === "capes"
-        ? "Bedrock 2:1 cape PNG files (64x32, 128x64, or 256x128) — assigned to custom cape slots 1 to 8"
-        : "Standard 64x64 or 64x32 PNG files — assigned to slots 1 to 8 automatically";
-      if (loadedPack) {
-        packNameInput.value = loadedPack.manifestName || loadedPack.fileName.replace(/\.mcpack$|\.zip$/i, "");
-        packNameInput.disabled = true;
-        packNameLabel.textContent = "Pack Name (from uploaded pack)";
-      } else {
-        packNameInput.disabled = false;
-        packNameLabel.textContent = "Pack Name";
-      }
-    }
-
-    function makeSmallBtn(cls, html, title, disabled, onClick) {
-      const btn = document.createElement("button");
-      btn.className = `btn-wrap ${cls}`;
-      btn.title = title;
-      btn.disabled = disabled;
-      btn.innerHTML = `<span class="btn-face font-display">${html}</span>`;
-      btn.onclick = onClick;
-      return btn;
-    }
-
-    function renderSlots() {
-      slotsGrid.innerHTML = "";
-      const activeArr = activeTab === "capes" ? capeSlots : slots;
-      const isCapeTab = activeTab === "capes";
-      for (let i = 0; i < SLOT_COUNT; i++) {
-        const item = activeArr[i];
-        const card = document.createElement("div");
-        card.className = `slot-item${item ? " filled" : ""}`;
-
-        const inner = document.createElement("div");
-        inner.className = "slot-item-inner";
-
-        const head = document.createElement("div");
-        head.className = "slot-head";
-        const badgeCls = item ? (isCapeTab ? "slim" : (item.isSlim ? "slim" : "wide")) : "";
-        const badgeText = item ? (isCapeTab ? `${item.width}x${item.height}` : (item.isSlim ? "SLIM" : "WIDE")) : "EMPTY";
-        head.innerHTML = `<span class="slot-num font-display">${isCapeTab ? `CAPE ${i + 1}` : `CUSTOM ${i + 1}`}</span>
-          <span class="slot-arm ${badgeCls}">${badgeText}</span>`;
-        inner.appendChild(head);
-
-        const preview = document.createElement("div");
-        preview.className = "preview-well";
-        preview.onclick = () => { activePickSlot = i; singleInput.value = ""; singleInput.click(); };
-        if (item) {
-          const canvas = document.createElement("canvas");
-          canvas.className = "pixelated";
-          if (isCapeTab) drawCapePreview(canvas, item);
-          else drawSkinPreview(canvas, item);
-          preview.appendChild(canvas);
-        } else {
-          const hint = document.createElement("div");
-          hint.className = "empty-slot-msg";
-          hint.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg><span>${isCapeTab ? "Add Cape" : "Add Skin"}</span>`;
-          preview.appendChild(hint);
-        }
-        inner.appendChild(preview);
-
-        const nm = document.createElement("div");
-        nm.className = "slot-name";
-        nm.textContent = item ? item.name : "Slot unused";
-        nm.title = item ? item.name : "";
-        inner.appendChild(nm);
-
-        const ctrl = document.createElement("div");
-        ctrl.className = "slot-controls";
-        ctrl.appendChild(makeSmallBtn("btn-slate", item ? "CHANGE" : "UPLOAD", "Choose PNG", false, () => {
-          activePickSlot = i; singleInput.value = ""; singleInput.click();
-        }));
-        ctrl.appendChild(makeSmallBtn(
-          "btn-slate",
-          `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0l6-6m-6 6l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-          "Move left",
-          i === 0 || (!item && !activeArr[i - 1]),
-          () => { [activeArr[i - 1], activeArr[i]] = [activeArr[i], activeArr[i - 1]]; renderSlots(); }
-        ));
-        ctrl.appendChild(makeSmallBtn(
-          "btn-slate",
-          `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-          "Move right",
-          i === SLOT_COUNT - 1 || (!item && !activeArr[i + 1]),
-          () => { [activeArr[i + 1], activeArr[i]] = [activeArr[i], activeArr[i + 1]]; renderSlots(); }
-        ));
-        ctrl.appendChild(makeSmallBtn(
-          "btn-red",
-          `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 18L18 6M6 6l12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-          "Clear",
-          !item,
-          () => { activeArr[i] = null; renderSlots(); }
-        ));
-
-        inner.appendChild(ctrl);
-        card.appendChild(inner);
-        slotsGrid.appendChild(card);
-      }
-      updateControlsState();
-    }
-
-    async function handleFilesInOrder(fileList, startSlot = null) {
-      const files = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".png") || f.type === "image/png");
-      if (files.length === 0) { setStatus("No PNG files selected."); return; }
-      const targetArr = activeTab === "capes" ? capeSlots : slots;
-      const reader = activeTab === "capes" ? readCapeFile : readSkinFile;
-      let target = startSlot !== null ? startSlot : 0;
-      let assigned = 0;
-      for (const file of files) {
-        if (startSlot === null) { while (target < SLOT_COUNT && targetArr[target] !== null) target++; }
-        if (target >= SLOT_COUNT) break;
-        try {
-          targetArr[target] = await reader(file);
-          assigned++;
-          target++;
-        } catch (err) {
-          setStatus(err.message);
-        }
-      }
-      renderSlots();
-      setStatus(`Added ${assigned} ${activeTab === "capes" ? "cape(s)" : "skin(s)"}.`);
-    }
-
-    tabSkinsBtn.addEventListener("click", () => { activeTab = "skins"; renderSlots(); setStatus("Viewing Custom Skins (1-8)."); });
-    tabCapesBtn.addEventListener("click", () => { activeTab = "capes"; renderSlots(); setStatus("Viewing Custom Capes (1-8)."); });
-
-    dropzone.addEventListener("click", () => { multiInput.value = ""; multiInput.click(); });
-    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-    dropzone.addEventListener("drop", (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); handleFilesInOrder(e.dataTransfer.files); });
-    multiInput.addEventListener("change", (e) => handleFilesInOrder(e.target.files));
-
-    singleInput.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const targetArr = activeTab === "capes" ? capeSlots : slots;
-      const reader = activeTab === "capes" ? readCapeFile : readSkinFile;
-      try {
-        targetArr[activePickSlot] = await reader(file);
-        renderSlots();
-        setStatus(`Updated ${activeTab === "capes" ? "Cape" : "Custom"} ${activePickSlot + 1}.`);
-      } catch (err) {
-        setStatus(err.message);
-      }
-    });
-
-    clearAllBtn.addEventListener("click", () => {
-      if (activeTab === "capes") capeSlots.fill(null);
-      else slots.fill(null);
-      renderSlots();
-      setStatus(`Cleared all ${activeTab === "capes" ? "capes" : "skins"}.`);
-    });
-
-    // ---- JSONC Stripper & ZIP Pass-Through Engine ----
-    function stripJsonComments(str) {
-      let out = "", inStr = false, esc = false;
-      for (let i = 0; i < str.length; i++) {
-        const ch = str[i], nx = str[i + 1];
-        if (inStr) {
-          out += ch;
-          if (esc) esc = false;
-          else if (ch === "\\") esc = true;
-          else if (ch === "\"") inStr = false;
-          continue;
-        }
-        if (ch === "\"") { inStr = true; out += ch; continue; }
-        if (ch === "/" && nx === "/") { while (i < str.length && str[i] !== "\n") i++; out += "\n"; continue; }
-        if (ch === "/" && nx === "*") { i += 2; while (i < str.length && !(str[i] === "*" && str[i + 1] === "/")) i++; i++; continue; }
-        out += ch;
-      }
-      return out.replace(/,\s*([}\]])/g, "$1");
-    }
-
-    async function inflateSlice(entry, u8, view) {
-      const lNameLen = view.getUint16(entry.localOff + 26, true);
-      const lExtraLen = view.getUint16(entry.localOff + 28, true);
-      const dataStart = entry.localOff + 30 + lNameLen + lExtraLen;
-      const slice = u8.subarray(dataStart, dataStart + entry.compSize);
-      if (entry.method === 0) return slice;
-      if (entry.method === 8) {
-        if (typeof DecompressionStream === "undefined") throw new Error("Browser does not support deflate decompression.");
-        const ds = new DecompressionStream("deflate-raw");
-        const w = ds.writable.getWriter();
-        w.write(slice);
-        w.close();
-        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
-      }
-      throw new Error(`Unsupported ZIP compression (${entry.method}).`);
-    }
-
-    async function parseFullMcpack(buf, fileName) {
-      const view = new DataView(buf);
-      const u8 = new Uint8Array(buf);
-      let eocd = -1;
-      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65560); i--) {
-        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-      }
-      if (eocd < 0) throw new Error("Invalid .mcpack or .zip archive.");
-
-      const totalEntries = view.getUint16(eocd + 10, true);
-      let cdOff = view.getUint32(eocd + 16, true);
-      const dec = new TextDecoder("utf-8");
-
-      const entries = [];
-      for (let i = 0; i < totalEntries; i++) {
-        if (view.getUint32(cdOff, true) !== 0x02014b50) break;
-        const method = view.getUint16(cdOff + 10, true);
-        const crc = view.getUint32(cdOff + 16, true);
-        const compSize = view.getUint32(cdOff + 20, true);
-        const uncompSize = view.getUint32(cdOff + 24, true);
-        const nameLen = view.getUint16(cdOff + 28, true);
-        const extraLen = view.getUint16(cdOff + 30, true);
-        const commentLen = view.getUint16(cdOff + 32, true);
-        const localOff = view.getUint32(cdOff + 42, true);
-        const name = dec.decode(u8.subarray(cdOff + 46, cdOff + 46 + nameLen)).replace(/\\/g, "/");
-        cdOff += 46 + nameLen + extraLen + commentLen;
-        if (name.endsWith("/")) continue;
-
-        const lNameLen = view.getUint16(localOff + 26, true);
-        const lExtraLen = view.getUint16(localOff + 28, true);
-        const dataStart = localOff + 30 + lNameLen + lExtraLen;
-        entries.push({
-          name, lower: name.toLowerCase(), method, crc, compSize, uncompSize, localOff,
-          compressedBytes: u8.subarray(dataStart, dataStart + compSize)
-        });
-      }
-
-      const peCount = entries.filter((e) => e.lower.endsWith("entity/player.entity.json")).length;
-      if (peCount === 0) throw new Error("This pack does not change player models — just activate Mocap above it!");
-
-      let manifestName = fileName.replace(/\.mcpack$|\.zip$/i, "");
-      let rootPrefix = "";
-      const mEntry = entries.find((e) => e.lower === "manifest.json")
-        || entries.filter((e) => e.lower.endsWith("/manifest.json")).sort((a, b) => a.name.length - b.name.length)[0];
-      if (mEntry) {
-        rootPrefix = mEntry.name.slice(0, mEntry.name.length - "manifest.json".length);
-        try {
-          const raw = dec.decode(await inflateSlice(mEntry, u8, view));
-          const m = JSON.parse(stripJsonComments(raw));
-          if (m?.header?.name) manifestName = String(m.header.name);
-        } catch { /* ignore */ }
-      }
-
-      for (const e of entries) {
-        if (e.lower.endsWith("entity/player.entity.json") || e.lower.endsWith("render_controllers/player.render_controllers.json")) {
-          e.textData = dec.decode(await inflateSlice(e, u8, view));
-        }
-      }
-      return { fileName, manifestName, rootPrefix, entries };
-    }
-
-    function patchPlayerEntityString(rawText) {
-      const pe = JSON.parse(stripJsonComments(rawText));
-      const desc = pe["minecraft:client_entity"]?.description;
-      if (!desc) return rawText;
-
-      desc.materials = desc.materials || {};
-      if (!desc.materials.cape) desc.materials.cape = "entity_alphatest";
-      desc.geometry = desc.geometry || {};
-      if (!desc.geometry.slim) desc.geometry.slim = "geometry.humanoid.customSlim";
-      if (!desc.geometry.mocap_cape) desc.geometry.mocap_cape = "geometry.mocap.cape";
-      desc.textures = desc.textures || {};
-      for (let i = 0; i < 16; i++) desc.textures[`skin_${i}`] = `textures/entity/mocap/skin_${i}`;
-      for (let i = 1; i <= 8; i++) desc.textures[`skin_${15 + i}`] = `textures/entity/mocap/custom/custom_${i}`;
-      for (let i = 1; i <= 23; i++) desc.textures[`cape_${i}`] = `textures/entity/mocap/capes/cape_${i}`;
-      for (let i = 1; i <= 8; i++) desc.textures[`cape_${23 + i}`] = `textures/entity/mocap/capes/custom/custom_cape_${i}`;
-
-      const simCapeCondition = "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0 && query.property('mocap:cape_id') > 0 && query.get_equipped_item_name('chest') != 'elytra' && !query.is_invisible";
-      const patchedRcList = [];
-      let addedSimRc = false;
-      for (const rcEntry of (desc.render_controllers || [])) {
-        if (typeof rcEntry === "string") {
-          if (rcEntry.includes("third_person") && !rcEntry.includes("spectator")) {
-            patchedRcList.push({ [rcEntry]: "query.property('mocap:skin_id') < 0" });
-            patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
-            patchedRcList.push({ "controller.render.mocap.sim_cape": simCapeCondition });
-            addedSimRc = true;
-          } else {
-            patchedRcList.push(rcEntry);
-          }
-        } else if (rcEntry && typeof rcEntry === "object") {
-          const obj = {};
-          let matchedThird = false;
-          for (const [k, v] of Object.entries(rcEntry)) {
-            if (k.includes("third_person") && !k.includes("spectator")) {
-              obj[k] = `(${v}) && query.property('mocap:skin_id') < 0`;
-              matchedThird = true;
-            } else {
-              obj[k] = v;
-            }
-          }
-          patchedRcList.push(obj);
-          if (matchedThird) {
-            patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
-            patchedRcList.push({ "controller.render.mocap.sim_cape": simCapeCondition });
-            addedSimRc = true;
-          }
-        }
-      }
-      if (!addedSimRc) {
-        patchedRcList.push({ "controller.render.mocap.sim_player": "!variable.is_first_person && !variable.map_face_icon && !query.is_spectator && query.property('mocap:skin_id') >= 0" });
-        patchedRcList.push({ "controller.render.mocap.sim_cape": simCapeCondition });
-      }
-      desc.render_controllers = patchedRcList;
-      return JSON.stringify(pe, null, 2);
-    }
-
-    function patchPlayerRcString(rawText) {
-      const rcOut = rawText ? JSON.parse(stripJsonComments(rawText)) : { format_version: "1.8.0", render_controllers: {} };
-      rcOut.render_controllers = rcOut.render_controllers || {};
-      const thirdCtrl = rcOut.render_controllers["controller.render.player.third_person"];
-      const inheritedPv = thirdCtrl?.part_visibility || [
-        { "*": true },
-        { "helmet": "variable.helmet_layer_visible" },
-        { "leftLegging": "variable.leg_layer_visible" },
-        { "rightLegging": "variable.leg_layer_visible" },
-        { "leftBoot": "variable.boot_layer_visible" },
-        { "rightBoot": "variable.boot_layer_visible" },
-        { "bodyArmor": "variable.chest_layer_visible" },
-        { "leftArmArmor": "variable.chest_layer_visible" },
-        { "rightArmArmor": "variable.chest_layer_visible" }
-      ];
-      rcOut.render_controllers["controller.render.mocap.sim_player"] = {
-        arrays: {
-          geometries: { "Array.geos": ["Geometry.default", "Geometry.slim"] },
-          textures: { "Array.skins": Array.from({ length: 24 }, (_, i) => `Texture.skin_${i}`) }
-        },
-        geometry: "Array.geos[query.property('mocap:is_slim') ? 1 : 0]",
-        materials: [{ "*": "Material.default" }],
-        textures: ["Array.skins[math.clamp(query.property('mocap:skin_id'), 0, 23)]"],
-        part_visibility: inheritedPv
-      };
-      rcOut.render_controllers["controller.render.mocap.sim_cape"] = {
-        arrays: {
-          textures: { "Array.capes": Array.from({ length: 31 }, (_, i) => `Texture.cape_${i + 1}`) }
-        },
-        geometry: "Geometry.cape",
-        materials: [{ "*": "Material.cape" }],
-        textures: ["Array.capes[math.clamp(query.property('mocap:cape_id') - 1, 0, 30)]"]
-      };
-      return JSON.stringify(rcOut, null, 2);
-    }
-
-    async function handleAnimPack(file) {
-      try {
-        animPackStatus.className = "status-chip";
-        animPackStatus.textContent = `Reading '${file.name}'...`;
-        loadedPack = await parseFullMcpack(await file.arrayBuffer(), file.name);
-        animPackStatus.className = "status-chip ok";
-        animPackStatus.textContent = loadedPack.manifestName;
-        clearAnimBtn.disabled = false;
-        updateControlsState();
-        setStatus(`Attached '${loadedPack.manifestName}'. Ready to download.`);
-      } catch (err) {
-        loadedPack = null;
-        animPackStatus.className = "status-chip err";
-        animPackStatus.textContent = err.message;
-        clearAnimBtn.disabled = true;
-        updateControlsState();
-        setStatus(err.message);
-      }
-    }
-
-    animDropzone.addEventListener("click", () => { animInput.value = ""; animInput.click(); });
-    animDropzone.addEventListener("dragover", (e) => { e.preventDefault(); animDropzone.classList.add("dragover"); });
-    animDropzone.addEventListener("dragleave", () => animDropzone.classList.remove("dragover"));
-    animDropzone.addEventListener("drop", (e) => { e.preventDefault(); animDropzone.classList.remove("dragover"); if (e.dataTransfer.files[0]) handleAnimPack(e.dataTransfer.files[0]); });
-    animInput.addEventListener("change", (e) => { if (e.target.files[0]) handleAnimPack(e.target.files[0]); });
-    clearAnimBtn.addEventListener("click", () => {
-      loadedPack = null;
-      animPackStatus.className = "status-chip";
-      animPackStatus.textContent = "No animation pack selected";
-      clearAnimBtn.disabled = true;
-      packNameInput.value = "Custom Clone Skins & Capes";
-      updateControlsState();
-      setStatus("Animation pack removed.");
-    });
-
-    const crcTable = (() => {
-      const tbl = new Uint32Array(256);
-      for (let i = 0; i < 256; i++) {
-        let c = i;
-        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-        tbl[i] = c >>> 0;
-      }
-      return tbl;
-    })();
-
-    function crc32(bytes) {
-      let c = 0xFFFFFFFF;
-      for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
-      return (c ^ 0xFFFFFFFF) >>> 0;
-    }
-
-    function buildHybridZip(entries) {
-      const encoder = new TextEncoder();
-      const chunks = [], central = [];
-      let offset = 0;
-      for (const entry of entries) {
-        const nameBytes = encoder.encode(entry.path);
-        const method = entry.method ?? 0;
-        const payload = entry.compressedBytes ?? entry.bytes;
-        const crc = entry.crc !== undefined ? entry.crc : crc32(entry.bytes);
-        const uncompSize = entry.uncompSize !== undefined ? entry.uncompSize : entry.bytes.length;
-        const compSize = payload.length;
-
-        const local = new Uint8Array(30 + nameBytes.length);
-        const lv = new DataView(local.buffer);
-        lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
-        lv.setUint16(8, method, true); lv.setUint16(12, 0x5421, true); lv.setUint32(14, crc, true);
-        lv.setUint32(18, compSize, true); lv.setUint32(22, uncompSize, true);
-        lv.setUint16(26, nameBytes.length, true);
-        local.set(nameBytes, 30);
-        chunks.push(local, payload);
-
-        const ch = new Uint8Array(46 + nameBytes.length);
-        const cv = new DataView(ch.buffer);
-        cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-        cv.setUint16(8, 0x0800, true); cv.setUint16(10, method, true); cv.setUint16(14, 0x5421, true);
-        cv.setUint32(16, crc, true); cv.setUint32(20, compSize, true); cv.setUint32(24, uncompSize, true);
-        cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true);
-        ch.set(nameBytes, 46);
-        central.push(ch);
-        offset += local.length + payload.length;
-      }
-      const centralSize = central.reduce((s, c) => s + c.length, 0);
-      const eocd = new Uint8Array(22);
-      const ev = new DataView(eocd.buffer);
-      ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true);
-      ev.setUint16(10, entries.length, true); ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
-      return new Blob([...chunks, ...central, eocd], { type: "application/octet-stream" });
-    }
-
-    function uuidv4() {
-      if (crypto.randomUUID) return crypto.randomUUID();
-      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0;
-        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
-      });
-    }
-
-    async function buildPackIconBytes() {
-      const c = document.createElement("canvas");
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#141824"; ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = "#38a6f0"; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 236, 236);
-      const firstSkin = slots.find(Boolean);
-      if (firstSkin) {
-        ctx.imageSmoothingEnabled = false;
-        const sx = firstSkin.width / 64, sy = firstSkin.height >= 64 ? firstSkin.height / 64 : firstSkin.height / 32;
-        ctx.drawImage(firstSkin.img, 8 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 38, 160, 160);
-        ctx.drawImage(firstSkin.img, 40 * sx, 8 * sy, 8 * sx, 8 * sy, 48, 38, 160, 160);
-      } else {
-        ctx.fillStyle = "#ffffff"; ctx.font = "bold 40px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SKINS", 128, 138);
-      }
-      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
-      return new Uint8Array(await blob.arrayBuffer());
-    }
-
-    async function buildCardPreviewBytes(skin) {
-      const c = document.createElement("canvas");
-      c.width = 64; c.height = 64;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#0e1119"; ctx.fillRect(0, 0, 64, 64);
-      const p = document.createElement("canvas");
-      drawSkinPreview(p, skin);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(p, 0, 0, 16, 32, 16, 0, 32, 64);
-      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
-      return new Uint8Array(await blob.arrayBuffer());
-    }
-
-    async function buildCapeCardPreviewBytes(cape) {
-      const c = document.createElement("canvas");
-      c.width = 64; c.height = 64;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#0e1119"; ctx.fillRect(0, 0, 64, 64);
-      const p = document.createElement("canvas");
-      drawCapePreview(p, cape);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(p, 0, 0, 20, 32, 17, 8, 30, 48);
-      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
-      return new Uint8Array(await blob.arrayBuffer());
-    }
-
-    const MOCAP_CAPE_GEO_JSON = JSON.stringify({
-      format_version: "1.8.0",
-      "geometry.mocap.cape": {
-        texturewidth: 64,
-        textureheight: 32,
-        bones: [
-          { name: "root", pivot: [0.0, 0.0, 0.0] },
-          { name: "waist", parent: "root", neverRender: true, pivot: [0.0, 12.0, 0.0] },
-          { name: "body", parent: "waist", pivot: [0.0, 24.0, 0.0] },
-          {
-            name: "cape",
-            parent: "body",
-            pivot: [0.0, 24.0, 3.0],
-            bind_pose_rotation: [0.0, 180.0, 0.0],
-            cubes: [{ origin: [-5.0, 8.0, 3.0], size: [10, 16, 1], uv: [0, 0] }]
-          }
-        ]
-      }
-    }, null, 2);
-
-    function triggerDownload(blob, filename) {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 250);
-    }
-
-    exportMcpackBtn.addEventListener("click", async () => {
-      const enc = new TextEncoder();
-      const assetEntries = new Map();
-
-      let skinCount = 0;
-      for (let i = 0; i < SLOT_COUNT; i++) {
-        if (!slots[i]) continue;
-        assetEntries.set(`textures/entity/mocap/custom/custom_${i + 1}.png`, slots[i].bytes);
-        assetEntries.set(`textures/ui/mocap/skins/card_${16 + i}.png`, await buildCardPreviewBytes(slots[i]));
-        skinCount++;
-      }
-      let capeCount = 0;
-      for (let i = 0; i < SLOT_COUNT; i++) {
-        if (!capeSlots[i]) continue;
-        assetEntries.set(`textures/entity/mocap/capes/custom/custom_cape_${i + 1}.png`, capeSlots[i].bytes);
-        assetEntries.set(`textures/ui/mocap/capes/card_${24 + i}.png`, await buildCapeCardPreviewBytes(capeSlots[i]));
-        capeCount++;
-      }
-      if (overrideSteveCheck.checked && slots[0]) {
-        assetEntries.set("textures/entity/steve.png", slots[0].bytes);
-        assetEntries.set("textures/entity/alex.png", slots[0].bytes);
-      }
-
-      if (loadedPack) {
-        const rp = loadedPack.rootPrefix || "";
-        const mergedMap = new Map();
-        for (const [p, b] of assetEntries.entries()) mergedMap.set(`${rp}${p}`, b);
-        const outEntries = [];
-        for (const orig of loadedPack.entries) {
-          if (mergedMap.has(orig.name)) continue;
-
-          if (orig.lower.endsWith("entity/player.entity.json") && orig.textData) {
-            outEntries.push({ path: orig.name, bytes: enc.encode(patchPlayerEntityString(orig.textData)) });
-            const prefix = orig.name.slice(0, orig.name.length - "entity/player.entity.json".length);
-            const rcPath = `${prefix}render_controllers/player.render_controllers.json`;
-            if (!loadedPack.entries.some((e) => e.lower === rcPath.toLowerCase())) {
-              outEntries.push({ path: rcPath, bytes: enc.encode(patchPlayerRcString(null)) });
-            }
-          } else if (orig.lower.endsWith("render_controllers/player.render_controllers.json") && orig.textData) {
-            outEntries.push({ path: orig.name, bytes: enc.encode(patchPlayerRcString(orig.textData)) });
-          } else {
-            outEntries.push({
-              path: orig.name, method: orig.method, crc: orig.crc, uncompSize: orig.uncompSize, compressedBytes: orig.compressedBytes
-            });
-          }
-        }
-        const capeGeoPath = `${rp}models/entity/mocap_cape.geo.json`;
-        if (!loadedPack.entries.some((e) => e.lower === capeGeoPath.toLowerCase())) {
-          outEntries.push({ path: capeGeoPath, bytes: enc.encode(MOCAP_CAPE_GEO_JSON) });
-        }
-        for (const [p, b] of mergedMap.entries()) outEntries.push({ path: p, bytes: b });
-        triggerDownload(buildHybridZip(outEntries), loadedPack.fileName);
-        setStatus(`Exported '${loadedPack.fileName}'.`);
-        return;
-      }
-
-      const packName = packNameInput.value.trim() || "Custom Clone Skins & Capes";
-      const outEntries = [
-        {
-          path: "manifest.json",
-          bytes: enc.encode(JSON.stringify({
-            format_version: 2,
-            header: {
-              name: packName,
-              description: "Custom Clone Skins & Capes.",
-              uuid: uuidv4(),
-              version: [1, 0, 0],
-              min_engine_version: [1, 21, 120]
-            },
-            capabilities: ["pbr"],
-            modules: [{ type: "resources", uuid: uuidv4(), version: [1, 0, 0] }]
-          }, null, 2))
-        },
-        { path: "pack_icon.png", bytes: await buildPackIconBytes() }
-      ];
-      for (const [p, b] of assetEntries.entries()) outEntries.push({ path: p, bytes: b });
-      const safeName = packName.replace(/[^a-z0-9_-]+/gi, "_");
-      triggerDownload(buildHybridZip(outEntries), `${safeName}.mcpack`);
-      setStatus(`Exported ${safeName}.mcpack (${skinCount} skin(s), ${capeCount} cape(s)).`);
-    });
-
-    exportPngsBtn.addEventListener("click", () => {
-      const targetArr = activeTab === "capes" ? capeSlots : slots;
-      const prefix = activeTab === "capes" ? "custom_cape_" : "custom_";
-      let delay = 0, count = 0;
-      for (let i = 0; i < SLOT_COUNT; i++) {
-        const s = targetArr[i];
-        if (!s) continue;
-        count++;
-        setTimeout(() => triggerDownload(new Blob([s.bytes], { type: "image/png" }), `${prefix}${i + 1}.png`), delay);
-        delay += 180;
-      }
-      setStatus(`Downloaded ${count} PNG file(s).`);
-    });
-
-    renderSlots();
-  </script>
+  <footer>
+    <span>NotVictno</span>
+    <a href="https://www.youtube.com/@NotVictno" target="_blank" rel="noopener">YouTube</a>
+    <a href="https://github.com/VarunKulkarni15/bedrock-mocap" target="_blank" rel="noopener">GitHub</a>
+  </footer>
 </body>
-
 </html>
