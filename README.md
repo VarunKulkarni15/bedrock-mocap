@@ -1,5 +1,7 @@
 # Bedrock Mocap (Beta)
 
+[![Download on CurseForge](https://img.shields.io/badge/Download%20on-CurseForge-F16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft-bedrock/addons/motioncapturebedrock)
+
 Multi-clone motion capture studio for Minecraft Bedrock (`1.21.120+`), created by **NotVictno**.
 
 ![Bedrock Mocap Gameplay](docs/media/hero_loop.gif)
